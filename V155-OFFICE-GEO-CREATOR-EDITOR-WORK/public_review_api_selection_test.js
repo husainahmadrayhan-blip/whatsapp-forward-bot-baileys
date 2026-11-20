@@ -1,0 +1,16 @@
+const fs=require('fs');const path=require('path');const assert=require('assert');
+const root=__dirname;
+const proxy=fs.readFileSync(path.join(root,'V153-Engine/src/public-review-tunnel.js'),'utf8');
+const jsx=fs.readFileSync(path.join(root,'V153-Engine/react-parser/main.jsx'),'utf8');
+const batch=fs.readFileSync(path.join(root,'RUN-ALL-WINDOWS.bat'),'utf8');
+assert(proxy.includes("u.pathname==='/'||u.pathname==='/index.html'"),'public review must use the original React app route');
+assert(proxy.includes("path.join(__dirname,'..','react-parser','dist','index.html')"),'public review must serve the original built React UI');
+assert(!proxy.includes("u.pathname==='/public-review.html'"),'standalone redesigned page route must not be exposed');
+assert(jsx.includes('async function parseReview()'),'React UI must support parsing from a review link');
+assert(jsx.includes('/api/reviews/'+"'+encodeURIComponent(reviewToken)+'/parse"),'review parse must use the selected saved local provider');
+assert(jsx.includes('reviewProviders.map(provider=>'),'provider list must show only saved providers');
+assert(jsx.includes('Bot PC-তে সেভ করা Key'),'public UI must explain local saved keys');
+assert(jsx.includes("+'/approve',{method:'POST'"),'verified JSON approval must be available');
+assert(batch.includes('call npm run build'),'Bot startup must rebuild the original React UI');
+assert(batch.includes('no layout redesign'),'startup comment must make UI preservation explicit');
+console.log('PASS: original React UI route, local saved-provider selection, review parsing, approval, and startup build');

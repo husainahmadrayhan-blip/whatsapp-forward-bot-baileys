@@ -1,0 +1,9 @@
+V279 Nextsoft verification compatibility update
+- Preserves six persistent authenticated worker tabs and existing queue scheduler.
+- Reuses the working legacy in-page XMLHttpRequest strategy (CSRF cookie/meta, optional socket ID, form payload).
+- Adds retry for detached browser execution contexts.
+- Supports multiple observed response wrappers and alternate field names.
+- Requires BRN and DOB from actual upstream response to match the requested identity; never fabricates them.
+- Preserves required person-field checks and V277 office/address guard; falls back to BDRIS if missing.
+- Adds safe verification failure diagnostics without cookies, passwords, BRN or DOB.
+Note: Live verification against Nextsoft was not possible in this environment. Test with authorized records.

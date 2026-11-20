@@ -1,0 +1,1 @@
+const r=require('./V153-Engine/src/react-application');for(const n of ['07','08','09','10']){const cmd='/আবেদন জোন-'+n;try{let p=r.parseCommand(cmd);console.log(n,'PASS',p.office.name,p.office.id)}catch(e){console.log(n,'FAIL',JSON.stringify(cmd),e.message)}}

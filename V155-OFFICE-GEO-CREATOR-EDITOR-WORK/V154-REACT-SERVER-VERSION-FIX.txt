@@ -1,0 +1,26 @@
+V154 React / Python parser version mismatch fix
+
+Cause:
+- Python parser server reports VERSION=v59-playwright-live-status.
+- React client version guard expected a different version (v337 or older source version).
+- The client therefore displayed: "অন্য সার্ভার চলছে (v59-playwright-live-status)" even though it was the intended server on 127.0.0.1:62529.
+
+Fix:
+- Aligned React source version guards with v59-playwright-live-status.
+- Aligned the served dist bundle version guard with v59-playwright-live-status.
+- Kept the Bot build/version metadata separate; only the React-to-parser API compatibility guard was aligned.
+
+Validation:
+- Node syntax check on served dist bundle: passed.
+- Python syntax compile for server.py: passed.
+- Source and built-bundle version tokens verified.
+- ZIP integrity: checked after packaging.
+
+Install:
+- Back up the existing project.
+- Extract this ZIP over the same project folder, preserving .env and user data.
+- Restart the local React parser/Bot.
+- Hard refresh the React page (Ctrl+F5) so cached JS is not reused.
+
+Note:
+- This fixes the false version-mismatch warning. It does not change or stop a real process that owns port 62529.

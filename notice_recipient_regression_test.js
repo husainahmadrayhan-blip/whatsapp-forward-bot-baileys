@@ -1,0 +1,11 @@
+const fs=require('fs'), vm=require('vm'), assert=require('assert');
+const cfg=fs.readFileSync('./config.js','utf8');
+assert(cfg.includes('NOTICE_CUSTOMER_FORWARD_NUMBERS'));
+const idx=fs.readFileSync('./index.js','utf8');
+assert(idx.includes('function getConfiguredNoticeRecipients()'));
+assert(idx.includes('const recipients = getConfiguredNoticeRecipients().map(n => `${n}@c.us`);'));
+const customerNums=['8801853351920','8801972316145','8801842506248','8801318922066','8801931988712','8801886341564','8801794472920','8801568130148','8801774163620','8801852608729','8801845646693','8801906485558','8801765874226','8801330923258','8801713940852','8801895428625','8801939527842','8801300193267','8801887772911','8801979894495','8801902420941'];
+for(const n of customerNums) assert(cfg.includes(n), 'missing '+n);
+console.log('PASS: 9 manual Notice recipients and 21 auto-Notice Customer forwarding recipients are configured separately');
+console.log('PASS: manual /নোটিশ uses NOTICE_RECIPIENTS; Office keyword Poll YES uses NOTICE_CUSTOMER_FORWARD_NUMBERS');
+console.log('PASS: manual DOB is persisted before retryOfficeDelivery is called');

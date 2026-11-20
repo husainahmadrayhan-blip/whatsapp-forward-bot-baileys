@@ -1,0 +1,13 @@
+V337 Public Review Funnel বনাম Local Bot API Fix
+
+সমস্যা: Bot-এর reviewApi ভুল করে Public Funnel/Proxy URL ব্যবহার করলে Proxy নিরাপত্তার কারণে 403 দেয়: এই API Public Funnel দিয়ে ব্যবহার করা যাবে না।
+
+Fix:
+- Bot-এর Review API origin কেবল http://127.0.0.1:62529 হবে।
+- Public Funnel কেবল token-ভিত্তিক Browser Review page-এর জন্য থাকবে।
+- reviewApi-তে loopback URL validation যোগ করা হয়েছে; public host হলে request পাঠানোর আগেই স্পষ্ট error হবে।
+- Local Parser-এর Port স্থায়ী 62529; অন্য Port-এ auto-fallback/scan করে server বেছে নেওয়া হবে না।
+- 62529-এ compatible parser থাকলে সেটি reuse হবে; occupied কিন্তু incompatible হলে PID check নির্দেশসহ fail করবে।
+- Funnel port 10000 এবং Review Proxy 10059 অপরিবর্তিত।
+
+পরীক্ষা: Node syntax check এবং source assertions চালানো হয়েছে। Windows/Tailscale live end-to-end test করা হয়নি।

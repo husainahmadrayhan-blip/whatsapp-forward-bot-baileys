@@ -1,0 +1,24 @@
+V324 — Shared AI gateway + additional Free API backups
+
+এই version V323-এর উপর। Bot বন্ধ করুন, পুরোনো folder-এর backup নিন, ZIP আগের folder-এ extract/replace করুন, RUN-LOCAL-WINDOWS.bat চালান। API settings শুধু Bot PC-এর Local React URL-এ দিন। Public Review-তে key/settings খোলা হয়নি।
+
+Text provider priority: Gemini → Groq → OpenRouter Free → Mistral → Cloudflare → SambaNova → local rules/manual review। অন্য provider প্রথম পছন্দ করলে সেটি আগে, তারপর বাকি configured providers। শুধু rules নির্বাচন করলে format parser-এর AI বন্ধ থাকবে।
+
+Image task priority: Gemini → OpenRouter Free (vision-capable routing)। বর্তমান Groq/Mistral/Cloudflare models text-only হিসেবে রাখা হয়েছে; image ওই model-এ পাঠানো হয় না। /make-এ বিদ্যমান PaddleOCR কাজ আগে চলবে; AI প্রয়োজন হলে shared gateway-তে যাবে। Parent image AI helper-ও shared gateway-তে যায়। Office AI-তে configured xAI key থাকলে আগের explicit xAI route থাকে; Gemini route বা xAI key না থাকলে gateway ব্যবহৃত হয়।
+
+Key setup:
+- Groq: https://console.groq.com/keys
+- OpenRouter: https://openrouter.ai/settings/keys (model openrouter/free)
+- SambaNova: https://cloud.sambanova.ai/ (Free Tier, selected model-এর ছোট quota; payment method ছাড়া account)
+- Mistral: https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key (Free mode; নিজের account quota দেখুন)
+- Cloudflare: https://developers.cloudflare.com/workers-ai/get-started/rest-api/ (Workers AI token + 32-character Account ID; Workers Free allocation)
+
+Key সেভ/পরীক্ষা → AI Provider Auto নির্বাচন → একই format দিন। Key Test শুধু authentication/model access পরীক্ষা করে; Live Parse-ও করুন।
+
+Gemini key আলাদা /make/Office settings-এ আগে থেকে থাকলে migration compatibility হিসেবে সেটি ঐ task-এ ব্যবহার হয়। অন্য provider keys Local React-এ saved key/env থেকে নেওয়া হয়। সফল task-এর provider পরের ৫ মিনিট আগে চেষ্টা হবে, যাতে ব্যর্থ Gemini-তে বারবার অপেক্ষা না হয়। Settings/key বদলালে এই পছন্দ নতুন করে নির্ধারণ হবে। Key বদলালে পুরোনো error cooldown reset হয়। 401/403-এ দীর্ঘ cooldown, timeout/5xx-এ ছোট cooldown; পরের configured provider চেষ্টা হয়। [AI GATEWAY] task/provider/elapsed/status CMD-তে দেখা যাবে। Raw names, document content বা API key diagnostic log-এ যোগ করা হয়নি।
+
+Source validation: Gemini, OpenRouter, Mistral এবং Cloudflare text extraction-এর personal values মূল লেখার সঙ্গে যাচাই হয়। Groq-এর existing source validator থাকে। Geo hierarchy আগের local data দিয়ে যাচাই হয়। Image-derived BRN/DOB-এর existing format checks ও review flow থাকে; ছবি থেকে নিখুঁত OCR নিশ্চয়তা দেওয়া যায় না।
+
+নিয়মিত ফ্রি allocation থাকলেও quota/service availability বদলাতে পারে। সব provider ব্যর্থ হলে local rules/manual correction প্রয়োজন। Server outage, ISP, exhausted quota কোনো ZIP দিয়ে স্থায়ীভাবে দূর করা যায় না। বড় formats-এর ক্ষেত্রে 500 daily requests সব free account মিলিয়ে নিশ্চিত নয়। Paid mode/auto top-up চালু না করে Free account quota ব্যবহার করুন।
+
+Verification: mocked provider failover, text/image capability skips, auth/cooldown/key change, Make/parent-image production hooks, compatible adapters source validation, local HTTP key persistence, delayed Gemini (>12s), production React build। Actual provider keys দিয়ে Live test করা হয়নি।

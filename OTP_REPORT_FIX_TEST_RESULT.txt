@@ -1,0 +1,5 @@
+PASS
+265545630904405@lid accepted
+045798 counted once per day
+other IDs ignored
+Daily report recipient configured: 8801331167629@c.us

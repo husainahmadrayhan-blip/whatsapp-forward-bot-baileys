@@ -1,0 +1,23 @@
+OFFICE DOCUMENT FORWARDING POLICY FIX
+
+Requested behavior:
+- Zone-07 / Zon-07: send Application information only; never forward customer Documents.
+- Zone-01 / জুন-০১ / জুন/১: send Application information only; never forward customer Documents.
+- All other Offices retain the existing Application + Document workflow.
+
+Implementation:
+- Added a final Office-specific guard in processApplicationBatch before any document marker or media is sent.
+- The guard still sends the accepted Application text and reserves/uses the existing Office serial.
+- For the two blocked Offices, queued documents are cleared from the Office-forwarding batch and no "Documents" marker, file marker, media, or document-progress acknowledgement is sent to the Office.
+- Customer application acceptance and other Office routing are unchanged.
+- The guard checks the canonical Office ID/name fields only, not arbitrary text in the application body.
+
+Validation:
+- node --check index.js: PASS
+- office_document_block_test.js: PASS (Zone-07 blocked, June/Zone-01 blocked, Zone-09 unaffected)
+- v333-documents-test.js: PASS
+- v333-entry-test.js: PASS
+- v333-routing-test.js: PASS (38 assertions)
+
+Note:
+- This policy affects new/pending document forwarding processed after installing this update. It cannot recall documents already sent to an Office.

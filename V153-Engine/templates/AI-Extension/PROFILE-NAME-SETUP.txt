@@ -1,0 +1,18 @@
+Chrome-এর আসল Profile Name দেখানোর সেটআপ
+
+1) Chrome-এ chrome://extensions খুলুন।
+2) Developer mode চালু রাখুন।
+3) BDRIS AutoFill AI Extension-এর ৩২ অক্ষরের ID কপি করুন।
+4) এই ফোল্ডারের INSTALL-PROFILE-NAME.bat চালান।
+5) Extension ID চাইলে কপি করা ID paste করুন।
+6) সফল হলে Extension Reload করুন এবং V153 Bot restart করুন।
+7) প্রতিটি Chrome profile-এ Extension চালু/Reload থাকলে Bot-এ সেই profile-এর Chrome Local State display name পাঠাবে।
+
+কীভাবে কাজ করে:
+- Native Messaging Host Chrome-এর Local State profile.info_cache থেকে Chrome-এর আসল profile display name পড়ে।
+- Bot profileId অনুযায়ী নাম সংরক্ষণ করে, তাই একই Gmail-এর একাধিক Chrome profile আলাদা নামে দেখাতে পারে।
+- Gmail address এবং 'খালি' / status text Profile তালিকায় দেখানো হয় না।
+- Chrome-এর process command line-এ profile directory নির্ভরযোগ্যভাবে পাওয়া না গেলে ভুল নাম অনুমান না করে fallback 'Chrome Profile N' দেখাবে।
+
+প্রয়োজনীয়তা: Windows, Google Chrome, Windows PowerShell 5.1 এবং Extension ID।
+Uninstall: HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.rt.bdris_profile_name registry key এবং %LOCALAPPDATA%\\BDRIS-AutoFill\\NativeProfileHost ফোল্ডার মুছুন।

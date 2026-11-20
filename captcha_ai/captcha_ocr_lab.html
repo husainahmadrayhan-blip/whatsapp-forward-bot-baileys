@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAPTCHA AI — PaddleOCR + Clean Black Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --panel-2:#162033; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#22c55e; --warn:#f59e0b; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:20px; font-family:"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:var(--text); }
+    .container { max-width:1180px; margin:0 auto; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; background:var(--panel); border:1px solid var(--border); border-radius:12px; margin-bottom:18px; }
+    header h1 { margin:0; font-size:20px; color:var(--accent); }
+    header p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+    .badge { font-size:12px; padding:6px 12px; border-radius:999px; background:rgba(56,189,248,.14); color:var(--accent); border:1px solid rgba(56,189,248,.35); font-weight:600; }
+    .grid-2 { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; margin-bottom:16px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px; }
+    @media (max-width:900px) { .grid-2,.grid-3 { grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .card h2 { margin:0 0 12px; font-size:15px; }
+    .dropzone { border:2px dashed var(--border); border-radius:10px; padding:20px; text-align:center; background:var(--panel-2); cursor:pointer; }
+    .dropzone input[type="file"] { display:none; }
+    .controls { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:14px; }
+    .control { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+    .control label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    .control input[type="range"] { width:100%; accent-color:var(--accent); }
+    .checkbox-row { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; font-size:13px; }
+    .btn-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    button { border:none; border-radius:8px; padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+    .btn-primary { background:var(--accent); color:#082f49; }
+    .btn-success { background:var(--accent-2); color:#052e16; }
+    .btn-secondary { background:#334155; color:var(--text); }
+    .preview-box { background:#fff; border:1px solid var(--border); border-radius:8px; min-height:92px; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden; }
+    .preview-box img,.preview-box canvas { max-width:100%; max-height:110px; }
+    .meta { margin-top:8px; font-size:12px; color:var(--muted); }
+    .ocr-box { background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    .expr-display { font-size:24px; font-weight:700; color:var(--accent); margin:4px 0; }
+    .ans-display { font-size:18px; font-weight:700; color:var(--accent-2); }
+    .status-line { font-size:12px; color:var(--warn); margin-top:6px; }
+    pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:12px; color:#cbd5e1; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:12px; max-height:220px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>CAPTCHA AI — PaddleOCR + Clean Black Lab</h1>
+        <p>লোকাল PaddleOCR (PP-OCRv5) + Clean Black Shape দিয়ে সরাসরি OCR যাচাই করুন</p>
+      </div>
+      <div class="badge" id="ocrEngineBadge">PaddleOCR: Checking...</div>
+    </header>
+    <div class="grid-2">
+      <section class="card">
+        <h2>১. ক্যাপচা আপলোড ও ক্লিন সেটিংস</h2>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*" />
+          <strong>ছবি নির্বাচন করুন, ড্রাগ করুন অথবা Ctrl+V পেস্ট করুন</strong>
+          <div class="meta">PNG, JPG, WEBP</div>
+        </div>
+        <div class="controls">
+          <div class="control"><label><span>Blue Dominance</span><span id="blueVal">24</span></label><input type="range" id="blueThresh" min="5" max="70" value="24" /></div>
+          <div class="control"><label><span>Green Suppress</span><span id="greenVal">10</span></label><input type="range" id="greenThresh" min="0" max="40" value="10" /></div>
+          <div class="control"><label><span>Dilation Radius (শেপ জোড়া লাগানো)</span><span id="dilateVal">1</span></label><input type="range" id="dilateRadius" min="0" max="3" value="1" /></div>
+          <div class="control"><label><span>Min Dot Area (ছোট ডট বাদ)</span><span id="minAreaVal">12</span></label><input type="range" id="minArea" min="1" max="50" value="12" /></div>
+        </div>
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="usePaddleFirst" checked /> PaddleOCR (লোকাল সার্ভার) ব্যবহার করুন</label>
+          <label><input type="checkbox" id="autoRunOcr" checked /> অটো OCR</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="btnNormalize">ক্লিন ব্ল্যাক করুন</button>
+          <button class="btn-success" id="btnRunOcr">PaddleOCR চালান</button>
+          <button class="btn-secondary" id="btnSample">ডেমো ক্যাপচা</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>২. লাইভ OCR রেজাল্ট</h2>
+        <div class="ocr-box">
+          <div class="meta">এক্সপ্রেশন:</div>
+          <div class="expr-display" id="exprOut">—</div>
+          <div class="meta">উত্তর:</div>
+          <div class="ans-display" id="ansOut">—</div>
+          <div class="status-line" id="statusOut">ছবি আপলোড করুন বা ডেমো ক্যাপচা চাপুন।</div>
+        </div>
+      </section>
+    </div>
+    <div class="grid-3">
+      <section class="card"><h2>Original Image</h2><div class="preview-box" id="origBox"><span class="meta">কোনো ছবি নেই</span></div><div class="meta" id="origMeta">সাইজ: —</div></section>
+      <section class="card"><h2>Clean Black Image</h2><div class="preview-box"><canvas id="solidCanvas" width="440" height="110"></canvas></div><div class="meta" id="solidMeta">নয়েজ-মুক্ত ব্ল্যাক আউটপুট: —</div></section>
+      <section class="card"><h2>Detected Expression</h2><div class="preview-box"><canvas id="fontCanvas" width="440" height="110"></canvas></div><div class="meta" id="fontMeta">ফন্ট রেন্ডার: —</div></section>
+    </div>
+    <section class="card"><h2>৩. OCR লগ</h2><pre id="logOut">লগ এখানে দেখা যাবে...</pre></section>
+  </div>
+  <script>
+    const proto = location.protocol === 'file:' ? 'http:' : location.protocol;
+    const hostName = location.hostname || '127.0.0.1';
+    const PADDLE_CANDIDATES = [
+      proto + '//127.0.0.1:8789',
+      proto + '//' + hostName + ':8789',
+      proto + '//localhost:8789'
+    ];
+    let PADDLE_BASE = PADDLE_CANDIDATES[0];
+    const els = {
+      dropzone:document.getElementById('dropzone'), fileInput:document.getElementById('fileInput'),
+      blueThresh:document.getElementById('blueThresh'), greenThresh:document.getElementById('greenThresh'),
+      dilateRadius:document.getElementById('dilateRadius'), minArea:document.getElementById('minArea'),
+      blueVal:document.getElementById('blueVal'), greenVal:document.getElementById('greenVal'),
+      dilateVal:document.getElementById('dilateVal'), minAreaVal:document.getElementById('minAreaVal'),
+      usePaddleFirst:document.getElementById('usePaddleFirst'), autoRunOcr:document.getElementById('autoRunOcr'),
+      btnNormalize:document.getElementById('btnNormalize'), btnRunOcr:document.getElementById('btnRunOcr'),
+      btnSample:document.getElementById('btnSample'), exprOut:document.getElementById('exprOut'),
+      ansOut:document.getElementById('ansOut'), statusOut:document.getElementById('statusOut'),
+      origBox:document.getElementById('origBox'), origMeta:document.getElementById('origMeta'),
+      solidCanvas:document.getElementById('solidCanvas'), solidMeta:document.getElementById('solidMeta'),
+      fontCanvas:document.getElementById('fontCanvas'), fontMeta:document.getElementById('fontMeta'),
+      logOut:document.getElementById('logOut'), ocrEngineBadge:document.getElementById('ocrEngineBadge')
+    };
+    let currentImg = null, currentDataUrl = '', ocrBusy = false, sharedWorker = null;
+
+    function logMsg(line){ els.logOut.textContent = '[' + new Date().toLocaleTimeString() + '] ' + line + '\n' + els.logOut.textContent; }
+    function syncLabels(){
+      els.blueVal.textContent = els.blueThresh.value; els.greenVal.textContent = els.greenThresh.value;
+      els.dilateVal.textContent = els.dilateRadius.value; els.minAreaVal.textContent = els.minArea.value;
+    }
+
+    async function checkPaddleHealth(){
+      for (const base of PADDLE_CANDIDATES) {
+        try {
+          const r = await fetch(base + '/health', { cache: 'no-store' });
+          if (r.ok) {
+            PADDLE_BASE = base;
+            els.ocrEngineBadge.textContent = 'PaddleOCR: Online (:8789)';
+            return true;
+          }
+        } catch (_) {}
+      }
+      els.ocrEngineBadge.textContent = 'PaddleOCR: Offline (Tesseract Fallback)';
+      return false;
+    }
+
+    function dilateDarkPixels(bin, w, h, r){
+      if(r <= 0) return bin;
+      const out = new Uint8Array(bin.length);
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        let hit = 0;
+        for(let dy=-r;dy<=r&&!hit;dy++){ const ny=y+dy; if(ny<0||ny>=h) continue;
+          for(let dx=-r;dx<=r;dx++){ const nx=x+dx; if(nx>=0&&nx<w&&bin[ny*w+nx]===1){ hit=1; break; } }
+        }
+        out[y*w+x] = hit;
+      }
+      return out;
+    }
+
+    function removeSpeckles(bin, w, h, minArea){
+      if(minArea <= 1) return bin;
+      const visited = new Uint8Array(bin.length);
+      const out = new Uint8Array(bin.length);
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(let i=0;i<bin.length;i++){
+        if(bin[i] !== 1 || visited[i]) continue;
+        const q = [i], comp = [i];
+        visited[i] = 1;
+        for(let head=0;head<q.length;head++){
+          const cur = q[head], cx = cur % w, cy = (cur - cx) / w;
+          for(const [dx,dy] of dirs){
+            const nx = cx + dx, ny = cy + dy;
+            if(nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+            const ni = ny * w + nx;
+            if(bin[ni] === 1 && !visited[ni]){ visited[ni] = 1; q.push(ni); comp.push(ni); }
+          }
+        }
+        if(comp.length >= minArea) for(const idx of comp) out[idx] = 1;
+      }
+      return out;
+    }
+
+    function normalizeCleanBlack(img){
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+      const tctx = tmp.getContext('2d'); tctx.drawImage(img, 0, 0, w, h);
+      const data = tctx.getImageData(0, 0, w, h).data;
+      const blueDom = Number(els.blueThresh.value), greenSup = Number(els.greenThresh.value);
+      const radius = Number(els.dilateRadius.value), minArea = Number(els.minArea.value);
+
+      let mask = new Uint8Array(w*h);
+      for(let i=0,p=0;i<data.length;i+=4,p++){
+        const r=data[i], g=data[i+1], b=data[i+2], gray=0.299*r+0.587*g+0.114*b;
+        const isGreen = (g>r+greenSup && g>b+Math.max(4,greenSup-2)) || (g>85 && r<125 && b<125);
+        const isBlue = !isGreen && gray<172 && b>68 && (b-Math.max(r,g))>=blueDom && r<190;
+        const isDark = !isGreen && gray<110;
+        mask[p] = (isBlue || isDark) ? 1 : 0;
+      }
+      mask = removeSpeckles(mask, w, h, Math.max(4, Math.floor(minArea * 0.6)));
+      mask = dilateDarkPixels(mask, w, h, radius);
+      mask = removeSpeckles(mask, w, h, minArea);
+
+      const sctx = els.solidCanvas.getContext('2d'), cw = els.solidCanvas.width, ch = els.solidCanvas.height;
+      sctx.fillStyle = '#fff'; sctx.fillRect(0, 0, cw, ch);
+      const fullCan = document.createElement('canvas'); fullCan.width = w; fullCan.height = h;
+      const fctx = fullCan.getContext('2d'), fImg = fctx.createImageData(w, h);
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        const v = mask[y*w+x]===1 ? 0 : 255, idx = (y*w+x)*4;
+        fImg.data[idx]=v; fImg.data[idx+1]=v; fImg.data[idx+2]=v; fImg.data[idx+3]=255;
+      }
+      fctx.putImageData(fImg, 0, 0);
+      const sc = Math.min(cw / w, ch / h);
+      sctx.drawImage(fullCan, Math.round((cw - w*sc)/2), Math.round((ch - h*sc)/2), Math.round(w*sc), Math.round(h*sc));
+      els.solidMeta.textContent = 'Clean Black Shape | Dilation:' + radius + ', MinArea:' + minArea;
+    }
+
+    function parseMathExpression(rawText){
+      const cleaned = String(rawText||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .replace(/[−–—]/g,'-').replace(/=\s*\??|\?+\s*=*|=+/g,' ').replace(/\s+/g,' ').trim();
+      const m = cleaned.match(/(\d{1,3})\s*([+\-])\s*(\d{1,3})/);
+      if(m){ const a=Number(m[1]), op=m[2], b=Number(m[3]); return {ok:true,expr:a+' '+op+' '+b,ans:String(op==='+'?a+b:a-b),rescued:false}; }
+      const nums = [...cleaned.matchAll(/\b(\d{1,2})\b/g)].map(x=>Number(x[1]));
+      if(nums.length===2) return {ok:true,expr:nums[0]+' + '+nums[1],ans:String(nums[0]+nums[1]),rescued:true};
+      return {ok:false,expr:'—',ans:'—',rescued:false};
+    }
+
+    async function getTesseractWorker(){
+      if(sharedWorker) return sharedWorker;
+      const w = await Tesseract.createWorker('eng');
+      await w.setParameters({ tessedit_char_whitelist: '0123456789+-=? ', tessedit_pageseg_mode: '7' });
+      sharedWorker = w;
+      return sharedWorker;
+    }
+
+    async function callPaddleServer(){
+      const res = await fetch(PADDLE_BASE + '/api/paddle-ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: currentDataUrl,
+          blueDom: Number(els.blueThresh.value),
+          greenSup: Number(els.greenThresh.value),
+          dilateRadius: Number(els.dilateRadius.value),
+          minArea: Number(els.minArea.value),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json || !json.ok) throw new Error((json && json.error) || ('HTTP ' + res.status));
+      return json;
+    }
+
+    async function runOcr(){
+      if(!currentImg || ocrBusy) return;
+      ocrBusy = true; els.ocrEngineBadge.textContent = 'PaddleOCR: Running...';
+      try {
+        let engineUsed = 'PaddleOCR';
+        let rawText = '';
+        let parsed = { ok:false, expr:'—', ans:'—', rescued:false };
+        let attemptsInfo = '';
+
+        if (els.usePaddleFirst.checked) {
+          try {
+            const pRes = await callPaddleServer();
+            els.ocrEngineBadge.textContent = 'PaddleOCR: Online (:8789)';
+            rawText = pRes.rawText || (pRes.lines || []).join(' ');
+            parsed = parseMathExpression(rawText);
+            attemptsInfo = JSON.stringify(pRes.attempts || []);
+          } catch (paddleErr) {
+            els.ocrEngineBadge.textContent = 'PaddleOCR Offline -> Tesseract';
+            engineUsed = 'Tesseract (Fallback)';
+            logMsg('PaddleOCR server unavailable (' + paddleErr.message + '), using Tesseract fallback');
+          }
+        }
+
+        if (!parsed.ok && (!els.usePaddleFirst.checked || engineUsed.startsWith('Tesseract'))) {
+          engineUsed = 'Tesseract.js';
+          const w = await getTesseractWorker();
+          const tRes = await w.recognize(els.solidCanvas.toDataURL('image/png'));
+          rawText = (tRes && tRes.data && tRes.data.text) || '';
+          parsed = parseMathExpression(rawText);
+        }
+
+        const fctx = els.fontCanvas.getContext('2d');
+        fctx.fillStyle = '#fff'; fctx.fillRect(0, 0, els.fontCanvas.width, els.fontCanvas.height);
+        if(parsed.ok){
+          fctx.fillStyle = '#000'; fctx.font = 'bold 40px Arial, sans-serif'; fctx.textBaseline = 'middle';
+          fctx.fillText(parsed.expr, 24, els.fontCanvas.height / 2);
+          els.fontMeta.textContent = 'Detected (' + engineUsed + '): "' + parsed.expr + '"';
+        } else {
+          els.fontMeta.textContent = 'ফন্ট রেন্ডার: —';
+        }
+
+        els.exprOut.textContent = parsed.ok ? parsed.expr : 'পড়া যায়নি';
+        els.ansOut.textContent = parsed.ok ? parsed.ans : '—';
+        els.statusOut.textContent = parsed.ok ? (engineUsed + ' দিয়ে সফলভাবে পড়া হয়েছে') : (engineUsed + ' এক্সপ্রেশন ধরতে পারেনি');
+        logMsg('[' + engineUsed + '] Raw="' + rawText.trim() + '" -> ' + JSON.stringify(parsed) + ' ' + attemptsInfo);
+      } catch(e){
+        logMsg('ERROR: ' + (e && e.message ? e.message : e));
+      } finally {
+        ocrBusy = false;
+        checkPaddleHealth();
+      }
+    }
+
+    function loadImageFromUrl(url, label){
+      const img = new Image();
+      img.onload = () => {
+        currentImg = img; currentDataUrl = url;
+        els.origBox.innerHTML = '<img src="' + url + '" />';
+        els.origMeta.textContent = label + ' | ' + img.naturalWidth + '×' + img.naturalHeight + 'px';
+        normalizeCleanBlack(img); if(els.autoRunOcr.checked) runOcr();
+      };
+      img.src = url;
+    }
+
+    function generateDemoCaptcha(){
+      const a=Math.floor(Math.random()*70)+15, b=Math.floor(Math.random()*14)+1;
+      const expr=Math.random()>0.4?(a+'-'+b+'=?'):(a+'+'+b+'=?');
+      const c=document.createElement('canvas'); c.width=200; c.height=50;
+      const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,200,50);
+      for(let i=0;i<160;i++){ ctx.fillStyle=Math.random()>0.5?'rgba(65,160,70,0.55)':'rgba(50,55,70,0.45)'; ctx.fillRect(Math.random()*200,Math.random()*50,2,2); }
+      ctx.font='bold italic 26px Arial, sans-serif'; ctx.fillStyle='#1428a0'; ctx.fillText(expr,Math.floor(Math.random()*25)+6,34);
+      loadImageFromUrl(c.toDataURL('image/png'),'Demo (' + expr + ')');
+    }
+
+    els.dropzone.addEventListener('click',()=>els.fileInput.click());
+    els.fileInput.addEventListener('change',e=>{const f=e.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=()=>loadImageFromUrl(r.result,f.name); r.readAsDataURL(f);});
+    window.addEventListener('paste',e=>{for(const it of(e.clipboardData?.items||[])) if(it.type?.startsWith('image/')){const r=new FileReader(); r.onload=()=>loadImageFromUrl(r.result,'Pasted'); r.readAsDataURL(it.getAsFile()); break;}});
+    [els.blueThresh,els.greenThresh,els.dilateRadius,els.minArea,els.usePaddleFirst].forEach(el=>el.addEventListener('change',()=>{syncLabels();if(currentImg){normalizeCleanBlack(currentImg);if(els.autoRunOcr.checked)runOcr();}}));
+    els.btnNormalize.addEventListener('click',()=>{if(currentImg)normalizeCleanBlack(currentImg);});
+    els.btnRunOcr.addEventListener('click',runOcr);
+    els.btnSample.addEventListener('click',generateDemoCaptcha);
+    syncLabels(); checkPaddleHealth(); generateDemoCaptcha();
+  </script>
+</body>
+</html>

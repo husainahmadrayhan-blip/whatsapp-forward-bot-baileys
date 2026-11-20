@@ -1,0 +1,18 @@
+AI EXTRACTION PROMPT + GEO FLOW UPDATE
+
+Changed:
+- Reworked Gemini extraction prompt to focus on correct person/field assignment, exact name spacing/source characters, date/BRN assignment, and separate address sections.
+- Clarified that address components are hints only; local Geo Data resolves canonical administrative values and order. AI must not invent Geo IDs or cross-copy addresses.
+- Relaxed three brittle source checks: a cited source excerpt may contain multiple dates or BRNs when the requested value itself is present; a valid gender does not fail merely because another gender term exists elsewhere in the cited context.
+- Kept source-excerpt check and format checks in place; no broad address-mismatch rejection was added.
+- Existing successful-submit flow sends the final birthplace address only after the BDRIS submit result is confirmed. This logic was inspected and not moved earlier.
+
+Files changed:
+- V153-Engine/react-parser/gemini_bridge.py
+- V153-Engine/react-parser/AI-EXTRACTION-PROMPT-GEO-FLOW-FIX.txt
+
+Validation:
+- Python syntax checked.
+- Prompt/schema payload, name spacing, date membership, gender and BRN source-evidence cases unit-tested.
+- Archive integrity checked.
+- Live Gemini API / live BDRIS submission not run in this environment.

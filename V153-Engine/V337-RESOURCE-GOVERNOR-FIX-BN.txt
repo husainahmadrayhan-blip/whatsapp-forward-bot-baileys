@@ -1,0 +1,20 @@
+V337 RESOURCE GOVERNOR FIX
+
+যা পরিবর্তন হয়েছে:
+1) WhatsApp React Review screenshot-এর জন্য প্রতিটি request-এ আলাদা Chrome process চালু করা বন্ধ।
+2) একটি shared headless Chromium process ব্যবহার হবে।
+3) একসঙ্গে সর্বোচ্চ ২টি temporary render page চলবে; অতিরিক্ত request queue-তে অপেক্ষা করবে, drop হবে না।
+4) প্রতিটি render শেষে শুধু তার নিজের page বন্ধ হবে। Shared Chromium অন্য render-এর কাজ চললে বন্ধ হবে না।
+5) ৪৫ সেকেন্ড review render idle থাকলে shared headless Chromium বন্ধ হবে। পরের request এলে আবার চালু হবে।
+6) Existing BDRIS user Chrome profile, WhatsApp session, OTP, Submit বা active application browser বন্ধ করার কোনো global kill command যোগ করা হয়নি।
+7) Existing per-profile application lease/queue logic অপরিবর্তিত রাখা হয়েছে। একই profile-এ একাধিক application ঢুকিয়ে session mix করা হবে না।
+
+Environment override:
+REVIEW_RENDER_CONCURRENCY=2
+REVIEW_RENDER_IDLE_CLOSE_MS=45000
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+- ১০০টি request একসঙ্গে এলে সব ১০০টি Chrome page একসঙ্গে চালানো হবে না। Render request queue হবে; ২টি করে কাজ চলবে। এতে PC overload কমে, কিন্তু queue-তে থাকা request-এর অপেক্ষা থাকতে পারে।
+- ৩০০–৫০০ MB পুরো PC-এর মোট RAM সীমা হিসেবে নিশ্চিত করা সম্ভব নয়। Windows, WhatsApp, Chrome profiles, Node, WSL/Docker এবং BDRIS page-এর নিজস্ব memory প্রয়োজন আছে। এই patch শুধু React Review screenshot-এর অতিরিক্ত Chrome process কমায়।
+- WSL/Docker-কে স্বয়ংক্রিয়ভাবে shutdown করা হয়নি, কারণ এতে অন্য চলমান service/container বন্ধ হয়ে যেতে পারে।
+- Live Windows Task Manager, ১০০-user load test, real BDRIS submit test এই environment-এ চালানো হয়নি।

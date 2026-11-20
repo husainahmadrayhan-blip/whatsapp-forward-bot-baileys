@@ -1,0 +1,399 @@
+[
+  {
+    "archive": "V250-EXTENSION-DOCUMENT-ERROR-OTP-ADDRESS-PARTIAL.zip",
+    "files": 382,
+    "identical": 373,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js",
+      "delivery_accounting.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V251-PERMANENT-DELIVERY-LEDGER-PADDLE-OCR.zip",
+    "files": 383,
+    "identical": 374,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "delivery_accounting.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V252-NEW-OFFICE-LEDGER-REGRESSION.zip",
+    "files": 385,
+    "identical": 376,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "delivery_accounting.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V253-FAILED-OFFICE-IMAGE-RECOVERY-PADDLE-DOB.zip",
+    "files": 388,
+    "identical": 379,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "delivery_accounting.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V254-GROUP-AUTO-APPLICATION-COLLAGE.zip",
+    "files": 390,
+    "identical": 381,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js",
+      "delivery_accounting.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V255-MAKE-MENTION-GEMINI-ONLY.zip",
+    "files": 390,
+    "identical": 381,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js",
+      "delivery_accounting.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V256-MAKE-VERIFIED-NAME-TRAILING-ONLY.zip",
+    "files": 390,
+    "identical": 381,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js",
+      "delivery_accounting.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V257-PROFILE-REACTION-RETRY.zip",
+    "files": 390,
+    "identical": 381,
+    "changed": 8,
+    "missing": 1,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py",
+      "Make-Server/index.js",
+      "delivery_accounting.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V258-CHILD-ORDER-WHATSAPP-RECOVERY.zip",
+    "files": 391,
+    "identical": 381,
+    "changed": 8,
+    "missing": 2,
+    "changed_paths": [
+      "index.js",
+      "admin_server.js",
+      "delivery_accounting.js",
+      "Make-Server/index.js",
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V258-CHILD-ORDER-TEST.md",
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V259-FULL-WINDOW-AFTER-DOCUMENTS.zip",
+    "files": 65,
+    "identical": 60,
+    "changed": 4,
+    "missing": 1,
+    "changed_paths": [
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V260-WINDOW-AND-CHILD-ORDER-RECOVERY.zip",
+    "files": 65,
+    "identical": 60,
+    "changed": 4,
+    "missing": 1,
+    "changed_paths": [
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/AI-Extension/background.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V261-BIRTHPLACE-DISTRICT-FIX.zip",
+    "files": 66,
+    "identical": 62,
+    "changed": 2,
+    "missing": 2,
+    "changed_paths": [
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/src/index.js"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local",
+      "V261-REACTION-ADDRESS-CHILD-FIX.md"
+    ]
+  },
+  {
+    "archive": "V261-OFFICE-ADDRESS-CHILD-RECOVERY(1).zip",
+    "files": 66,
+    "identical": 61,
+    "changed": 3,
+    "missing": 2,
+    "changed_paths": [
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V261-REACTION-ADDRESS-CHILD-FIX.md",
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V261-OFFICE-ADDRESS-CHILD-RECOVERY.zip",
+    "files": 66,
+    "identical": 61,
+    "changed": 3,
+    "missing": 2,
+    "changed_paths": [
+      "V153-Engine/AI-Extension/content.js",
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V261-REACTION-ADDRESS-CHILD-FIX.md",
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V262-CHILD-NEXT-TIMEOUT-FIX.zip",
+    "files": 67,
+    "identical": 62,
+    "changed": 2,
+    "missing": 3,
+    "changed_paths": [
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V261-REACTION-ADDRESS-CHILD-FIX.md",
+      "V153-Engine/react-parser/gemini-key.local",
+      "V262-CHILD-NEXT-TIMEOUT-FIX.md"
+    ]
+  },
+  {
+    "archive": "V263-ADDRESS-EN-COMPLETION.zip",
+    "files": 68,
+    "identical": 62,
+    "changed": 2,
+    "missing": 4,
+    "changed_paths": [
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V263-ADDRESS-EN-COMPLETION.md",
+      "V153-Engine/react-parser/gemini-key.local",
+      "V261-REACTION-ADDRESS-CHILD-FIX.md",
+      "V262-CHILD-NEXT-TIMEOUT-FIX.md"
+    ]
+  },
+  {
+    "archive": "V264-OFFICE-REACTION-REGISTRY-FIX.zip",
+    "files": 66,
+    "identical": 62,
+    "changed": 2,
+    "missing": 2,
+    "changed_paths": [
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local",
+      "V264-OFFICE-REACTION-REGISTRY-FIX.md"
+    ]
+  },
+  {
+    "archive": "V265-WINDOWS-STATE-EPERM-FIX.zip",
+    "files": 67,
+    "identical": 62,
+    "changed": 2,
+    "missing": 3,
+    "changed_paths": [
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local",
+      "V264-OFFICE-REACTION-REGISTRY-FIX.md",
+      "V265-WINDOWS-STATE-EPERM-FIX.md"
+    ]
+  },
+  {
+    "archive": "V266-OFFICE-NUMBERS-CONNECTED.zip",
+    "files": 67,
+    "identical": 64,
+    "changed": 2,
+    "missing": 1,
+    "changed_paths": [
+      "V153-Engine/src/index.js",
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V267-BIRTHPLACE-TWO-LINES.zip",
+    "files": 67,
+    "identical": 65,
+    "changed": 1,
+    "missing": 1,
+    "changed_paths": [
+      "V153-Engine/react-parser/address_geo.py"
+    ],
+    "missing_paths": [
+      "V153-Engine/react-parser/gemini-key.local"
+    ]
+  },
+  {
+    "archive": "V268-NEW-LEDGER-FAILED-CARD-UI-PATCH.zip",
+    "files": 2,
+    "identical": 0,
+    "changed": 1,
+    "missing": 1,
+    "changed_paths": [
+      "admin_server.js"
+    ],
+    "missing_paths": [
+      "README-V268.txt"
+    ]
+  },
+  {
+    "archive": "V269-CUSTOMER-LEDGER-CARD-PATCH.zip",
+    "files": 2,
+    "identical": 0,
+    "changed": 1,
+    "missing": 1,
+    "changed_paths": [
+      "admin_server.js"
+    ],
+    "missing_paths": [
+      "README-BN.txt"
+    ]
+  },
+  {
+    "archive": "V270-INTEGRATED-OLD-CARDS-PATCH.zip",
+    "files": 2,
+    "identical": 2,
+    "changed": 0,
+    "missing": 0,
+    "changed_paths": [],
+    "missing_paths": []
+  },
+  {
+    "archive": "V271-ZON08-OFFICE-LID-ROUTING-PATCH.zip",
+    "files": 2,
+    "identical": 1,
+    "changed": 1,
+    "missing": 0,
+    "changed_paths": [
+      "index.js"
+    ],
+    "missing_paths": []
+  }
+]

@@ -1,0 +1,9 @@
+MAKE ORIGINAL ADD-ON
+- Existing /make flow preserved.
+- /make and /make Original accept owner/fromMe messages; bot-generated Make replies are guarded from recursion.
+- /make Original uses the same BRN+DOB -> CAPTCHA -> online data flow.
+- Partial online father/mother fields are shown and may be edited by numbered lines.
+- Place of Birth is shown for edit only when the online value contains more than one word.
+- Any reaction on the Original review message confirms the current values.
+- After confirmation, address is collected as in /make.
+- Original mode never selects a PDF image; PDF is generated without image selection.

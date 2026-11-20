@@ -1,0 +1,27 @@
+V154 PLAYWRIGHT STARTUP HANG FIX
+
+লগ বিশ্লেষণ:
+- Review consent সফল হয়েছিল।
+- Prepared documents পাওয়া গিয়েছিল।
+- Detached Playwright Host চালু হয়েছিল (ready pid=41104)।
+- কিন্তু আগের কোডে BDRIS homepage-এ page.goto(... waitUntil: 'load') ছিল।
+  BDRIS/third-party asset-এর load event দেরি করলে DOM প্রস্তুত থাকা সত্ত্বেও
+  Playwright ওই ধাপে ৬০ সেকেন্ড পর্যন্ত অপেক্ষা করত। তার উপর Bot-এর START_APPLICATION
+  action timeout ছিল ৪৫ সেকেন্ড। ফলে Browser Host ready দেখালেও পরের দৃশ্যমান log
+  বা WhatsApp error আসার আগেই action timeout হতে পারত।
+- [V153 REVIEW DOCUMENTS] session= খালি থাকা নিজে থেকে failure নয়:
+  এই log shortId তৈরি হওয়ার আগেই লেখা হয়; startReviewedApplication-এর ভিতরে ID বরাদ্দ হয়।
+
+পরিবর্তন:
+1. Homepage navigation waitUntil 'load' থেকে 'domcontentloaded' করা হয়েছে।
+2. Homepage DOM ready হওয়ার পর extension-এর মতো আবেদন লিংক poll করা হয়।
+3. START_APPLICATION timeout 45s থেকে 120s করা হয়েছে, যাতে browser startup/navigation timeout-এর আগে action কেটে না যায়।
+4. Host connect, BrowserContext, Page, homepage, bridge, application URL এবং BDRIS_FILL প্রতিটি ধাপে log যোগ করা হয়েছে।
+5. Startup failure হলে session ID, URL, state এবং stack trace log হবে।
+6. BDRIS_OPEN_APPLICATION-এর dispatched {ok:true} কে ভুল করে clicked ধরে নেওয়া বন্ধ করা হয়েছে; কেবল opened:true হলে click complete গণ্য হবে।
+
+পরীক্ষা:
+- node --check: index.js, playwright-browser-manager.js, playwright-browser-host.js পাস।
+- session-recovery-regression.test.js পাস।
+- ZIP integrity test পাস।
+- এই পরিবেশে playwright-core/Windows/লাইভ BDRIS OTP Submit runtime test করা হয়নি।

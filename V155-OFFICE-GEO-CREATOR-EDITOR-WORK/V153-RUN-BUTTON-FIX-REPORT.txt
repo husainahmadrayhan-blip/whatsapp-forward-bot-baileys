@@ -1,0 +1,22 @@
+V153 React Parser Run Button Startup Fix
+
+Root cause found:
+- V153-Engine/src/react-application.js expected parser health version v337-shared-ai-key-20261015.
+- The actual V153-Engine/react-parser/server.py reports v337-ai-usage-geo-ward-20261016.
+- The Bot's startup probe requires an exact version match, so it rejected the healthy React Parser server and never completed the startup/open flow.
+
+Fix:
+- Updated EMBEDDED_PARSER_VERSION in src/react-application.js to match the actual server VERSION.
+- No parser generation logic, profile isolation logic, or UI behavior was changed.
+- Existing 120-second API timeout changes are retained.
+
+Validation:
+- node --check on react-application.js: PASS
+- python -m py_compile on server.py: PASS
+- Started local React Parser and called /api/health: PASS
+- Health response reported expected version and installationId.
+
+Install:
+- Extract this ZIP over the existing project after making a backup.
+- Restart the WhatsApp Bot using the project's normal launcher.
+- Watch the Bot console for [REACT] Verified parser endpoint and the browser opening.

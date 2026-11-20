@@ -1,0 +1,1 @@
+V223: Gemini image OCR restored as primary; PaddleOCR PP-OCRv5 CPU as nonblocking secondary. OneDNN flags disabled. Secondary logs never block /make. Live Windows OCR test still required. Set MAKE_PADDLE_SECONDARY=0 to disable diagnostic secondary.\n

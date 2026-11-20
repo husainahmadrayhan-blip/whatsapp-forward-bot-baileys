@@ -1,0 +1,20 @@
+V153 GEO PREFLIGHT WARNING FIX
+=============================
+
+পরিবর্তন:
+1. V153-Engine/src/index.js এ applicantName এখনো hard preflight requirement।
+2. birthPlaceLocationId / permAddrLocationId অনুপস্থিত থাকলে আর API_PREFLIGHT_VALIDATION_FAILED দিয়ে flow থামবে না; Warning log করে API submit stage-এ এগোবে।
+3. bdris-api-client.js-এ Geo ID অনুপস্থিত থাকলে Preflight exception আর throw হয় না; warning log করে একই mapped fields পাঠায়।
+4. Ward number থেকে LocationId বানানো হয়নি। "1", "73" বা অন্য কোনো fake fallback ID যোগ করা হয়নি।
+5. Geo ID উপস্থিত কিন্তু non-numeric হলে তা এখনও invalid data হিসেবে reject হবে।
+6. Warning log-এ Birthplace ও Permanent Address-এর Division/District/Upazila/Union/Ward/Area hierarchy দেখানো হয়; session key, cookie, CSRF, OTP বা applicant নাম log করা হয় না।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+Geo ID ছাড়া submit চেষ্টা করা মানে BDRIS গ্রহণ করবে এমন নিশ্চয়তা নয়। BDRIS যদি LocationId বাধ্যতামূলক ধরে, তাহলে তার আসল field validation/error response পাওয়া যাবে। Live Geo API resolver এই patch-এ যোগ করা হয়নি। কোনো live BDRIS application submit করা হয়নি।
+
+পরীক্ষা:
+- Node syntax check: bdris-api-client.js PASS
+- Node syntax check: V153-Engine/src/index.js PASS
+- bdris-react-json-mapper.test.js: 15 assertions PASS
+- bdris-api-contract-test.js PASS
+- bdris-api-bridge-test.js: 14/14 PASS

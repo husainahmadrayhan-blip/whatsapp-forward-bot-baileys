@@ -1,0 +1,6 @@
+V180 - Two requested fixes
+1) Quoted Document: max 6; every new quoted document resets an 8-second quiet timer. Processing starts 8 seconds after the last document.
+2) Reaction consent: reaction on the React review screenshot now calls the local review approve-auto route first. That route applies the same GEO fallback used by manual approval: keeps raw input Ward when valid, selects a valid Ward-capable Union when the typed Union is not a child, saves approved JSON, then Bot starts the application from that approved JSON.
+CMD traces:
+WARD_TRACE=REACTION_APPROVE ...
+[V180 REVIEW CONSENT] ... birthUnion=... birthWard=...

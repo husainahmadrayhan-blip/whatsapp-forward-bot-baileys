@@ -1,0 +1,16 @@
+const assert = require('assert');
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync(__dirname + '/index.js', 'utf8');
+const start = src.indexOf('function cleanText(');
+const end = src.indexOf('// ============================================================\n// TEXT -> JSON CONVERTER', start);
+assert(start >= 0 && end > start);
+const block = src.slice(start, end);
+const sandbox = { console, Date, RegExp };
+vm.createContext(sandbox);
+vm.runInContext(block + '\nresult={normalizeDigits,extractBirthDate,extractName};', sandbox);
+const { extractBirthDate, extractName } = sandbox.result;
+const text = 'MST NASIMA\nzon-03\n০১ ডিসেম্বর -২০০০';
+assert.strictEqual(extractName(text), 'MST NASIMA');
+assert.strictEqual(extractBirthDate(text), '01/12/2000');
+console.log('PASS: split follow-up text with Bengali month DOB');

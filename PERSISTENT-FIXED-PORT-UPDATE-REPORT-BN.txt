@@ -1,0 +1,25 @@
+BDRIS V337 PERSISTENT FIXED-PORT UPDATE - IDENTITY MATCH PATCH
+
+What this patch changes
+1. PRECHECK no longer requires the React VERSION string to match. It compares /api/health installationId with the SHA-256 identity derived from this installation's absolute V153-Engine\react-parser path.
+2. If port 62529 returns ok=true and the installationId matches, the server is REUSEd even when the app version changes. No duplicate Python server is launched and the existing process is not killed.
+3. If the port belongs to a different installation, it is left untouched and startup reports a conflict.
+4. If the health endpoint fails, recovery still requires explicit process ownership proof and no established TCP clients. Otherwise the process is left untouched.
+5. Corrected the PowerShell interpolation expression to ${pidToStop}: in the stale-process error path.
+6. Kept the staged React build/rollback script: build to dist.__staging, validate, then publish; failed builds preserve the last known-good dist.
+7. Kept fixed ports: React 62529, Make 3000, Original Make 3001, Bridge 8791, Dashboard API 8792. No dynamic port selection.
+
+Installation
+- Back up the existing project first.
+- Extract this ZIP into the existing whatsapp-forward-bot-baileys project root and allow overwrite.
+- Keep the existing server.py, package.json, package-lock.json, Make-Original-Server folder, root bot files, auth/session folders, and local data. This is an overlay patch, not a replacement for the entire project.
+- Run RUN-ALL-WINDOWS.bat.
+
+Identity note
+The installation identity is tied to the absolute installation folder because server.py computes SHA-256(normcase(ROOT.resolve())). Moving the project to a different folder changes the identity. This is intentional: a server from another installation must not be mistaken for this one.
+
+Validation
+- Verified the expected installationId for C:\projacts\whatsapp-forward-bot-baileys\V153-Engine\react-parser matches the user's reported 90fdc66469343896f260b8f9d0f87a396c3044e23841743aed625349948c74f8.
+- Verified JSX has the empty option value attribute as value="".
+- ZIP integrity is checked after packaging.
+- Windows PowerShell execution and full Vite build were not run in this environment.

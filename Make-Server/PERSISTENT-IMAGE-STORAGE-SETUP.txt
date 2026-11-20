@@ -1,0 +1,22 @@
+MAKE SERVER — PERMANENT OFFICE IMAGE STORAGE
+
+What changed
+- Make-Server/index.js now uses PDF_IMAGE_STORAGE_DIR when provided.
+- On Render, if PDF_IMAGE_STORAGE_DIR is unset and RENDER=true, it stores the image library under /var/data/pdf-images.
+- Locally, the default remains Make-Server/data/pdf-images.
+- The supplied office-image library is bundled under Make-Server/original-office-images. If the active store is empty or an image file is missing, startup restores the bundled images without overwriting a working uploaded image.
+- Uploaded image binaries, names, and position settings are written to the same storage directory.
+
+IMPORTANT — RENDER
+Code alone cannot make Render's ordinary filesystem persistent. In the Render service dashboard:
+1. Add a Persistent Disk to the service.
+2. Set its mount path to /var/data.
+3. Optional but recommended environment variable: PDF_IMAGE_STORAGE_DIR=/var/data/pdf-images
+4. Redeploy the service and check logs for: [MAKE PDF IMAGE] storage path: /var/data/pdf-images
+
+Without a Persistent Disk, /var/data is still part of an ephemeral instance and newly uploaded images may disappear on redeploy/restart. The ZIP contains the provided seed images, which can be restored, but it cannot preserve images uploaded after deployment without persistent storage.
+
+LOCAL WINDOWS
+No environment variable is needed. The app saves images to Make-Server/data/pdf-images by default. Back up that folder to preserve user-uploaded images.
+
+IMPORTANT: Do not replace the whole Make-Server/original-office-images folder with an empty folder. It is the bundled recovery copy used when the persistent store is first created.

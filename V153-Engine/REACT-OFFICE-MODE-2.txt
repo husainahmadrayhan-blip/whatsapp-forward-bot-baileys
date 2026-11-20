@@ -1,0 +1,9 @@
+Office command suffix /2
+
+Use: /আবেদন <অফিসের নাম>/2 (or Bengali digit /২)
+
+Behavior:
+- Selected office address fills Birth Place.
+- Selected office address fills Present Address.
+- Original Birth Place from the parsed JSON is copied to Permanent Address.
+- Existing /3 and default office command behavior remain unchanged.

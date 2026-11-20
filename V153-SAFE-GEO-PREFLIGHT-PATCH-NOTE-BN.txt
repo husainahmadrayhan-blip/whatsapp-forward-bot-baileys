@@ -1,0 +1,12 @@
+V153 SAFE GEO-ID / APPLICANT-NAME PREFLIGHT PATCH
+=================================================
+1. applicantName uses English full name; if unavailable, falls back to Bangla full name.
+2. Offline geo_data.js district/upazila/union IDs are no longer copied into final
+   birthPlaceLocationId / permAddrLocationId / prsntAddrLocationId.
+3. Final submit is blocked before network POST unless applicantName and numeric
+   birthPlaceLocationId + permAddrLocationId are present.
+4. A Geo resolver must attach geo.apiResolved=true and geo.bdrisLocationId (or
+   geo.locationId) only after resolving the exact live BDRIS parent-child chain.
+5. No live BDRIS submission was performed. This patch is fail-closed: it prevents
+   another incorrect static Geo ID from being sent, but it does NOT itself add the
+   live Geo API lookup routine. Live resolver integration remains required.

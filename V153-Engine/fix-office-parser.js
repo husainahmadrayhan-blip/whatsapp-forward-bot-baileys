@@ -1,0 +1,13 @@
+const fs=require('fs');
+const p='src/react-application.js';
+const s=fs.readFileSync(p,'utf8');
+const lines=s.split(/\r?\n/);
+const i=lines.findIndex(x=>x.includes('const match = normalizedCommand.match'));
+if(i<0) throw new Error('parseCommand regex line not found');
+const old=lines[i];
+const replacement="  const match = normalizedCommand.match(/^\\/?\\s*(?:\\u0986\\u09AC\\u09C7\\u09A6\\u09A8|abedon)\\s+(.+)$/i);";
+if(old.includes('abedon') && old.includes('\\u0986\\u09AC')) throw new Error('already patched');
+fs.copyFileSync(p,p+'.bak-office-parser-20261120');
+lines[i]=replacement;
+fs.writeFileSync(p,lines.join('\n'),'utf8');
+console.log('patched parser regex:',lines[i]);

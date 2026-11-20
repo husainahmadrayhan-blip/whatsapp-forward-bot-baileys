@@ -1,0 +1,16 @@
+const fs=require('fs');
+const path=require('path');
+const root=__dirname;
+const react=fs.readFileSync(path.join(root,'V153-Engine/react-parser/main.jsx'),'utf8');
+const bot=fs.readFileSync(path.join(root,'V153-Engine/src/react-application.js'),'utf8');
+const server=fs.readFileSync(path.join(root,'V153-Engine/react-parser/server.py'),'utf8');
+const must=(ok,msg)=>{if(!ok)throw new Error(msg)};
+must(/openBirthOfficeForm/.test(react)&&/data\.birthPlace/.test(react),'Birthplace-to-office prefill missing');
+must(/changeOfficeDistrict/.test(react)&&/changeOfficeUpazila/.test(react)&&/changeOfficeUnion/.test(react),'Dependent Geo dropdown handlers missing');
+for(const key of ['postOfficeBn','postOfficeEn','villageBn','villageEn','ward'])must(react.includes(key),'Missing address field: '+key);
+must(/startRenameOffice\(office\)/.test(react)&&/অফিসের নাম আপডেট হয়েছে/.test(react),'Office rename UI/save missing');
+must(/persistOffice\(\{\.\.\.original,name\}\)/.test(react),'Rename does not preserve original office address/id');
+must(/'all'/.test(react)&&/'permanentPresent'/.test(react),'Existing address placement modes missing');
+must(/react-custom-offices\.json/.test(bot)&&/overrides\.has\(x\.id\)/.test(bot),'Bot office override merge missing');
+must(/path == '\/api\/offices\/custom'/.test(server)&&/_save_custom_offices\(rows\)/.test(server),'Custom office sync endpoint missing');
+console.log('PASS: birthplace office save, dependent geo fields, legacy office rename, Bot sync, and address placement source checks');

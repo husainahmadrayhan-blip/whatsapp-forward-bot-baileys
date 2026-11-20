@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "BDRIS AutoFill V3.7.1 Parent Medical Upload",
+  "version": "3.7.94",
+  "description": "BDRIS AutoFill - Gmail/Guest persistent profiles, background auto reconnect, pinned Preview/OTP recovery.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "activeTab",
+    "scripting",
+    "system.display",
+    "identity",
+    "identity.email"
+  ],
+  "host_permissions": [
+    "https://bdris.gov.bd/*",
+    "https://*.bdris.gov.bd/*",
+    "http://127.0.0.1/*",
+    "https://api.udcsheva.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BDRIS AutoFill V3"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://bdris.gov.bd/*",
+        "https://*.bdris.gov.bd/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

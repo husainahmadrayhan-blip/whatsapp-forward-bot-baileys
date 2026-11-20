@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<title>BDRIS API-ONLY Progress Dashboard (V153)</title>
+<style>
+  body{font-family:Segoe UI,Tahoma,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:20px}
+  h1{font-size:18px;color:#58a6ff}
+  .card{border:1px solid #30363d;border-radius:8px;padding:12px;margin:10px 0;background:#161b22}
+  .ok{color:#3fb950}.err{color:#f85149}.pending{color:#d29922}
+  .stage{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid #30363d}
+  .done{background:#12351f}.todo{opacity:.5}
+  .mono{font-family:Consolas,monospace}
+  button{background:#21262d;color:#58a6ff;border:1px solid #30363d;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>BDRIS API-ONLY Progress Dashboard (V153 Bot Bridge)</h1>
+<div>Bridge: <span class="mono" id="bridge">…</span> <button onclick="refresh()">Refresh</button> <label><input type="checkbox" id="auto" checked onchange="setAuto()"/> Auto (3s)</label></div>
+<div id="list"></div>
+<script>
+async function refresh(){
+  try{
+    const h=await (await fetch('/health')).json();
+    document.getElementById('bridge').textContent=`127.0.0.1:${h.port} | profiles=${h.profiles} | sessions=${h.activeSessions} | spool=${h.spoolPending}`;
+    const p=await (await fetch('/bot/api/progress')).json();
+    const list=document.getElementById('list'); list.innerHTML='';
+    for(const a of (p.applications||[])){
+      const d=document.createElement('div'); d.className='card';
+      const st=(a.stages||[]).map(s=>`<span class="stage ${s.done?'done':'todo'}">${s.stage}</span>`).join('');
+      d.innerHTML=`<b>${a.applicationId}</b> <span class="mono">profile=${a.profileId} session=${a.sessionId}</span><br>
+        ধাপ: ${a.currentStage} — <span class="${a.status==='ok'?'ok':a.status==='error'?'err':'pending'}">${a.status}</span><br>
+        ${st}<br><span class="mono">আবেদন নম্বর: ${a.applicationNumber||'-'}</span>
+        ${a.errorDetail?`<br><span class="err">${a.errorDetail}</span>`:''}`;
+      list.appendChild(d);
+    }
+  }catch(e){ document.getElementById('bridge').textContent='OFFLINE: '+e.message; }
+}
+let t=null; function setAuto(){ if(t)clearInterval(t); if(document.getElementById('auto').checked)t=setInterval(refresh,3000); }
+setAuto(); refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+V229 focused OCR IPC fix: redirect Paddle/PaddleX stdout logs to stderr; reserve stdout for one JSON response. Report empty stdout/exit code/stderr, increase Python OCR timeout from 45s to 120s. No other code modified. Run SETUP-PADDLEOCR.bat if not already installed; restart bot after replacing files. Windows end-to-end OCR not tested here.

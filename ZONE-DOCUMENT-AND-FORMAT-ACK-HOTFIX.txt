@@ -1,0 +1,24 @@
+V153 HOTFIX: REACTION OFFICE DOCUMENT BLOCK + SILENT FORMAT ACK
+
+Requested behavior
+1. Zone-07 / Zon-07 and Zone-01 / জুন-০১ / জুন/১ must receive Application information only. No customer document files are forwarded after a WhatsApp reaction.
+2. When a Format (জাম-xx) is submitted, the Bot must not send the customer-facing acknowledgement:
+   "ফরম্যাট জমা হয়েছে ... / ডকুমেন্টস দেওয়ার সময় ৩ মিনিট। সর্বোচ্চ ৬টি।"
+
+Changes
+- Added a text-only office policy check to V153-Engine/src/index.js using the resolved office ID/name and available row/session labels.
+- The reaction handoff now skips the document media loop for Zone-01 and Zone-07, while still sending the application details and retaining the office mapping.
+- Removed both personal-chat and group-chat Format submission acknowledgement replies from root index.js. Format routing and the existing 3-minute document intake session remain unchanged.
+- Other offices retain their previous document-forwarding behavior.
+
+Validation
+- node --check index.js: PASS
+- node --check V153-Engine/src/index.js: PASS
+- reaction_office_document_block_test.js: PASS
+- office_document_block_test.js: PASS
+- v333-documents-test.js: PASS
+- v333-entry-test.js: PASS
+- v333-routing-test.js: PASS (38 assertions)
+
+Important
+- This prevents future/retried document sends after installing the hotfix. It cannot recall a document already delivered to an Office.

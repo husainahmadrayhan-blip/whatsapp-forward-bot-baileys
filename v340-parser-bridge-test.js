@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const bot=fs.readFileSync('V153-Engine/src/react-application.js','utf8');
+const parser=fs.readFileSync('V153-Engine/react-parser/server.py','utf8');
+const botVersion=bot.match(/const EMBEDDED_PARSER_VERSION='([^']+)'/)[1];
+const parserVersion=parser.match(/VERSION='([^']+)'/)[1];
+assert.equal(botVersion,parserVersion,'Bot must probe the exact React Parser build it ships with');
+assert(bot.includes("parseRequest('','',120000)"),'API failure must still fall back to Local Rules');
+assert(bot.includes('[BOT→REACT PARSER] EMPTY PERSONAL FIELDS'),'empty response must log safe trace diagnostics');
+assert(bot.includes('[BOT→REACT PARSER] RESPONSE'),'successful response must log parser handshake diagnostics');
+assert(bot.includes('rawChars:raw.length'),'diagnostics must confirm raw document text length without logging personal data');
+console.log('PASS: Bot↔React parser version handshake, Local Rules fallback and safe request diagnostics');

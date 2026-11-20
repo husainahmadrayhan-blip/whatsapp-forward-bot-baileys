@@ -1,0 +1,13 @@
+﻿node_modules/
+dist/
+__pycache__/
+*.pyc
+*.sqlite3
+.env
+
+# Local CPU GLiNER runtime and downloaded model cache
+.venv-gliner/
+models/hf-cache/
+
+server.py.before-local-gliner.bak
+

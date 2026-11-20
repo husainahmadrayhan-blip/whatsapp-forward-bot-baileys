@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Visible feature inventory comparison for the React UI and V5 Bot Control Panel.",
+  "comparison": "Each UI stores its own first-seen baseline in browser localStorage and displays Added, Missing, and Present feature IDs against that baseline.",
+  "react": {
+    "version": "v337-ai-usage-geo-ward-20261016",
+    "features": [
+      "parser-core",
+      "dob-extraction",
+      "name-parent-parsing",
+      "geo-address",
+      "office-presets",
+      "json-review",
+      "manual-edit",
+      "bot-review-bridge"
+    ]
+  },
+  "bot": {
+    "version": "V153.3-office-delivery-monitor",
+    "features": [
+      "dob-matching",
+      "application-id-mapping",
+      "submit-mapping",
+      "office-image-matching",
+      "pending-tracking",
+      "office-delivery-routing",
+      "session-isolation",
+      "react-parser-integration"
+    ]
+  },
+  "limitations": [
+    "This is a declared feature-inventory comparison, not automatic semantic source-code analysis.",
+    "Runtime behavior must be validated with the project's tests and live operational checks.",
+    "Baseline is browser-local and separate for React UI and Bot Control; use the UI reset-baseline action only when intentionally accepting the current build as the new baseline."
+  ]
+}

@@ -1,0 +1,10 @@
+V153 HOME MENU FALSE VALIDATION FIX
+
+- BDRIS public home/menu page is now recognized by its navigation content even when redirect URL is /br/application rather than /.
+- Generic menu words and navigation text no longer create FORM_VALIDATION_FAILED.
+- FORM_VALIDATION now requires explicit field/date validation evidence or a specific validation/error block.
+- Login form, OTP, CSRF and explicit validation classifications remain separate.
+- HTTP 200 is still not treated as submission success.
+
+Regression test: node v153-home-menu-classifier-regression.test.js
+Live BDRIS was not tested. The exact rejection reason remains unknown unless BDRIS returns a specific error message or the request/response capture exposes it.

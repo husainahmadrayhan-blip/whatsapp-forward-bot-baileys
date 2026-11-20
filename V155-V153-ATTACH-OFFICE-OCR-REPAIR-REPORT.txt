@@ -1,0 +1,19 @@
+V155 V153 ATTACH + OFFICE OCR REPAIR
+
+Changes:
+1. V153 startup no longer waits indefinitely for stale Playwright BrowserContext cleanup. Cleanup is best-effort and bounded (default 12 seconds, maximum 15 seconds); V153 continues attaching to the already-open V5.6 master Baileys socket.
+2. V153 isolated worker reports startup stages over IPC, so future attach timeouts identify the last known startup stage.
+3. Office image OCR now validates MIME type and actual file signature. Unsupported media (including OGG/audio) and mismatched image payloads are skipped instead of being passed to PaddleOCR/Tesseract as images.
+4. Office manual DOB prompt now uses the actual BaileysTransport client.sendMessage API. This fixes the runtime ReferenceError: send is not defined.
+
+Validation performed:
+- node --check index.js
+- node --check V153-Engine/src/index.js
+- node --check V153-Engine/src/v153-engine-worker.js
+- node --check V153-Engine/src/v153-engine-client.js
+- npm run test:v155 (all included tests passed)
+
+Not performed:
+- Live WhatsApp/Baileys session test
+- Live Office image OCR with the user's actual media
+- Live BDRIS application test

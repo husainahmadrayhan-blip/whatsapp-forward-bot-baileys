@@ -1,0 +1,190 @@
+==================================================
+WHATSAPP BOT DIAGNOSTIC REPORT
+Date: Fri 09/18/2026 10:59:08.60
+Project: C:\projacts\whatsapp-forward-bot
+==================================================
+
+[NODE VERSION]
+v24.18.0
+
+[NPM VERSION]
+11.16.0
+
+[WHATSAPP-WEB.JS VERSION]
+whatsapp-forward-bot@1.0.0 C:\projacts\whatsapp-forward-bot
+`-- whatsapp-web.js@1.34.7
+
+
+[PACKAGE.JSON]
+{
+  "name": "whatsapp-forward-bot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.js && node final_integration_test.js && node message_variants_test.js && node message_classifier_test.js && node pattern_library_test.js && node certificate_match_test.js && node auto_office_routing_test.js && node auto_office_numeric_test.js && node six_digit_code_monitor_test.js && node order_system_test.js && node followup_split_test.js && node variant_1000_test.js && node multi_source_flow_test.js",
+    "start:office-dashboard": "node office-case-dashboard/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "puppeteer": "24.38.0",
+    "puppeteer-core": "24.38.0",
+    "qrcode-terminal": "0.12.0",
+    "whatsapp-web.js": "^1.34.7"
+  }
+}
+
+[INDEX.JS CHECK]
+Lines:
+
+---------- INDEX.JS: 4515
+
+initialize calls:
+index.js:3697:            await client.initialize();
+index.js:4488:client.initialize().catch(error => {
+
+message listeners:
+index.js:4455:client.on('message_create', message => {
+
+lifecycle listeners:
+index.js:3624:client.on('ready', async () => {
+index.js:3652:client.on('change_state', state => {
+index.js:3661:client.on('authenticated', () => {
+index.js:3677:client.on('auth_failure', error => {
+index.js:3684:client.on('disconnected', reason => {
+index.js:4476:client.on('change_state', state => {
+
+[ENVIRONMENT]
+.env NOT FOUND
+
+[LOCAL AUTH]
+.wwebjs_auth EXISTS
+session-normal-whatsapp-bot-v3
+
+[CACHE]
+.wwebjs_cache EXISTS
+2.3000.1045818043.html
+2.3000.1045819548.html
+2.3000.1045821369.html
+2.3000.1045824267.html
+2.3000.1045827508.html
+2.3000.1045828994.html
+2.3000.1045831201.html
+2.3000.1045835023.html
+2.3000.1045836822.html
+2.3000.1045838526.html
+2.3000.1045840685.html
+2.3000.1045846345.html
+2.3000.1045851489.html
+2.3000.1045853154.html
+2.3000.1045862343.html
+2.3000.1045866108.html
+2.3000.1045871471.html
+2.3000.1045960545.html
+2.3000.1045964573.html
+2.3000.1045969508.html
+2.3000.1045973663.html
+2.3000.1045980075.html
+2.3000.1045986927.html
+2.3000.1046002285.html
+2.3000.1046012414.html
+2.3000.1046032597.html
+2.3000.1046041993.html
+2.3000.1046060129.html
+2.3000.1046064481.html
+2.3000.1046074865.html
+2.3000.1046100906.html
+2.3000.1046113871.html
+2.3000.1046125131.html
+2.3000.1046140131.html
+2.3000.1046150133.html
+2.3000.1046177572.html
+2.3000.1046183720.html
+2.3000.1046196466.html
+2.3000.1046208945.html
+2.3000.1046212914.html
+2.3000.1046226669.html
+2.3000.1046243112.html
+2.3000.1046248368.html
+2.3000.1046291534.html
+2.3000.1046347388.html
+2.3000.1046350168.html
+2.3000.1046353041.html
+2.3000.1046360197.html
+2.3000.1046382712.html
+2.3000.1046383797.html
+2.3000.1046390580.html
+2.3000.1046393381.html
+2.3000.1046417583.html
+2.3000.1046466090.html
+2.3000.1046532346.html
+2.3000.1046540740.html
+2.3000.1046591187.html
+2.3000.1046596687.html
+2.3000.1046603545.html
+2.3000.1046720499.html
+2.3000.1046721733.html
+2.3000.1046821791.html
+2.3000.1046882184.html
+2.3000.1046886932.html
+2.3000.1046892657.html
+2.3000.1046897136.html
+2.3000.1046901975.html
+2.3000.1046908348.html
+2.3000.1046909856.html
+2.3000.1046918752.html
+2.3000.1046925803.html
+2.3000.1046927140.html
+2.3000.1046928244.html
+2.3000.1046934385.html
+2.3000.1046953833.html
+2.3000.1046958387.html
+2.3000.1046959651.html
+2.3000.1046977494.html
+2.3000.1046985766.html
+2.3000.1047068806.html
+2.3000.1047072983.html
+2.3000.1047079153.html
+2.3000.1047151772.html
+2.3000.1047180487.html
+2.3000.1047311227.html
+2.3000.1047359146.html
+2.3000.1047368832.html
+2.3000.1047376727.html
+2.3000.1047410072.html
+2.3000.1047412487.html
+2.3000.1047414937.html
+2.3000.1047421503.html
+2.3000.1047423935.html
+2.3000.1047439582.html
+2.3000.1047441584.html
+2.3000.1047444420.html
+2.3000.1047447330.html
+2.3000.1047506285.html
+2.3000.1047557390.html
+2.3000.1047561935.html
+2.3000.1047572716.html
+2.3000.1047650063.html
+2.3000.1047664240.html
+2.3000.1047675214.html
+2.3000.1047687307.html
+2.3000.1047700797.html
+2.3000.1047775310.html
+2.3000.1047780587.html
+2.3000.1047787617.html
+2.3000.1047824257.html
+2.3000.1047853221.html
+
+[NODE PROCESSES BEFORE START]
+
+[CHROME PROCESSES BEFORE START]
+
+==================================================
+RUNTIME LOG START
+==================================================
+

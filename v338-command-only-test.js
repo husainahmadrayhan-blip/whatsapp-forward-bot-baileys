@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');const source=fs.readFileSync('index.js','utf8');let images=0,lookups=0;
+const c={officeIdentity:{isSelf:()=>false},client:{},extractApplicationNumber:t=>/265123456/.test(t)?'265123456':null,extractBirthDate:t=>/01\/01\/2000/.test(t)?'01/01/2000':null,ensureSerializedMessageId(){},incomingMessageKey:m=>m.id||m.from,handledIncomingMessageIds:new Set(),console:{log(){}},cleanText:v=>String(v||''),resolveOfficeByIncomingChat:async id=>{lookups++;return ['office@lid','8801904325245@s.whatsapp.net'].includes(id)?{id:'ZON_09'}:null},handleOfficeImageMatch:async(m,office)=>{assert.equal(office.id,'ZON_09');images++}};vm.createContext(c);vm.runInContext(source.slice(source.indexOf('async function commandOnlyIdentityGate('),source.indexOf('client.onMessagesUpsert(async')),c);
+(async()=>{
+ for(const from of ['customer@lid','pair@g.us','self@lid'])for(const body of ['K','01/01/2000','নাম: পরীক্ষা'])assert.equal(await c.commandOnlyIdentityGate({from,body,fromMe:true}),false);
+ assert(await c.commandOnlyIdentityGate({from:'self@lid',body:'265123456 01/01/2000',fromMe:true}));
+ assert.equal(await c.commandOnlyIdentityGate({from:'customer@lid',body:'/আবেদন',fromMe:true}),false);
+ assert.equal(await c.commandOnlyIdentityGate({from:'pair@g.us',body:'/make',fromMe:true}),false);
+ assert.equal(await c.commandOnlyIdentityGate({from:'customer@lid',body:'K',fromMe:false}),false);
+ assert.equal(await c.commandOnlyIdentityGate({from:'customer@lid',hasMedia:true,fromMe:false}),false);
+ assert(await c.commandOnlyIdentityGate({from:'office@lid',body:'K',fromMe:false}));
+ assert.equal(await c.commandOnlyIdentityGate({from:'office@lid',body:'/make',fromMe:false}),false);
+ assert(await c.commandOnlyIdentityGate({from:'office@lid',hasMedia:true,fromMe:false}));assert.equal(images,1);await c.commandOnlyIdentityGate({from:'office@lid',hasMedia:true,fromMe:false});assert.equal(images,1);
+ const before=lookups;assert.equal(await c.commandOnlyIdentityGate({from:'pair@g.us',author:'office@lid',body:'K',fromMe:false}),false);assert.equal(lookups,before);
+ assert.equal(await c.commandOnlyIdentityGate({from:'customer@lid',fromMe:true,reaction:'✅'}),false);
+ const engineSource=fs.readFileSync('V153-Engine/src/index.js','utf8');
+ const active={commandAuthorized:true,authorizedJid:'customer@lid',commandStartedAt:Date.now(),state:'collecting-documents'};
+ const engine={module:{exports:{}},sessions:new Map([['customer@lid',active]]),Date,clean:x=>String(x||''),groupCommandFor:()=>'',reactApplication:{findOffice(){throw Error('not office')}}};vm.createContext(engine);vm.runInContext(engineSource.slice(engineSource.indexOf('module.exports.shouldOwnRawMessage = function')),engine);
+ assert.equal(engine.module.exports.shouldOwnRawMessage({key:{remoteJid:'customer@lid',fromMe:true},message:{conversation:'K'}}),true);
+ const listener=source.slice(source.indexOf('client.onMessagesUpsert(async'),source.indexOf('// MAIN MESSAGE HANDLER',source.indexOf('client.onMessagesUpsert(async')));assert(listener.indexOf('commandOnlyIdentityGate(message)')<listener.indexOf('shouldOwnRawMessage'));
+ console.log('PASS: own app-number/DOB announcements suppressed; ordinary workflow replies restored; slash/reactions preserved; Office personal text ignored, media matched; incoming customer/group preserved');
+})().catch(e=>{console.error(e);process.exitCode=1});

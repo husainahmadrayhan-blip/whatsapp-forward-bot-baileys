@@ -1,0 +1,23 @@
+V154: Fresh Application After Bot Restart
+
+নতুন আচরণ:
+- Bot restart-এর পর পুরোনো Playwright Browser Page/BrowserContext পুনরুদ্ধার করা হবে না।
+- Bot restart-এর সময় আগের Browser Host-এর সব stale BrowserContext/Page বন্ধ হবে।
+- আগের active application record `abandoned-on-restart` হিসেবে audit-এর জন্য থাকবে।
+- পুরোনো application-এর OTP/Submit workflow, active document queue ও ready queue পরিষ্কার হবে।
+- WhatsApp workflow state পুরোনো sessionKey-র সঙ্গে যুক্ত থাকলে idle হবে।
+- নতুন /7 বা অন্য valid application command এলে নতুন Application ID (crypto.randomUUID) এবং নতুন isolated Playwright BrowserContext/Page তৈরি হবে।
+- পুরোনো sessionKey নতুন আবেদনে পুনর্ব্যবহার হবে না।
+- `playwright-session-lost` lock এবং customer command swallow করার guard সরানো হয়েছে।
+- Playwright manager থেকে `recoverSessions()` feature সরানো হয়েছে।
+
+নিরাপত্তা:
+- পুরোনো আবেদনটি BDRIS-এ জমা হয়ে থাকলে সেটি স্বয়ংক্রিয়ভাবে আবার submit করা হবে না।
+- নতুন আবেদনটি নতুন Application ID-তে শুরু হবে। Duplicate application বিষয়ে BDRIS-এর নিয়ম ও আবেদনকারীর যাচাই অনুসরণ করতে হবে।
+
+পরীক্ষা:
+- node --check V153-Engine/src/index.js
+- node --check V153-Engine/src/playwright-browser-manager.js
+- node --check V153-Engine/src/session-recovery-regression.test.js
+- node V153-Engine/src/session-recovery-regression.test.js
+- ZIP integrity

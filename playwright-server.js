@@ -1,0 +1,21 @@
+'use strict';
+require('dotenv').config();
+const express = require('express');
+const path = require('path');
+const { PlaywrightSessionManager } = require('./playwright-session-manager');
+const app = express();
+app.use(express.json({limit:'50mb'}));
+app.use((req,res,next)=>{res.setHeader('Access-Control-Allow-Origin',process.env.PLAYWRIGHT_ALLOWED_ORIGIN||'http://127.0.0.1:5173');res.setHeader('Access-Control-Allow-Methods','GET,POST,DELETE,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');if(req.method==='OPTIONS')return res.sendStatus(204);next();});
+const manager = new PlaywrightSessionManager({contentScript:path.join(__dirname,'playwright','content.js')});
+const port = Number(process.env.PLAYWRIGHT_PORT || 3033);
+app.get('/',(_req,res)=>res.type('html').send(`<!doctype html><meta charset="utf-8"><title>V153 Playwright</title><h2>V153 Playwright Runner</h2><p>Engine: Playwright</p><p><a href="/health">Health</a> · <a href="/sessions">Sessions</a></p>`));
+app.get('/health',(_req,res)=>res.json({ok:true,engine:'playwright',activeSessions:manager.sessions.size,maxSessions:manager.maxSessions}));
+app.get('/sessions',(_req,res)=>res.json({sessions:manager.list()}));
+app.post('/sessions',async(req,res)=>{try{res.status(201).json({ok:true,session:await manager.create(req.body||{})});}catch(e){res.status(400).json({ok:false,error:e.message});}});
+app.get('/sessions/:id/events', (req,res)=>{try{res.json({events:manager.events(req.params.id)});}catch(e){res.status(404).json({ok:false,error:e.message});}});
+app.post('/sessions/:id/action',async(req,res)=>{try{res.json(await manager.dispatch(req.params.id,req.body||{}));}catch(e){res.status(400).json({ok:false,error:e.message});}});
+app.post('/sessions/:id/upload',async(req,res)=>{try{const {filePath,index,name,mime}=req.body||{}; if(!filePath)return res.status(400).json({ok:false,error:'filePath required'}); res.json(await manager.upload(req.params.id,filePath,index,name,mime));}catch(e){res.status(400).json({ok:false,error:e.message});}});
+app.delete('/sessions/:id',async(req,res)=>res.json({ok:await manager.close(req.params.id)}));
+const server=app.listen(port,'127.0.0.1',()=>console.log(`[V153 Playwright] http://127.0.0.1:${port}`));
+async function stop(){server.close();await manager.shutdown();process.exit(0);}
+process.on('SIGINT',stop);process.on('SIGTERM',stop);

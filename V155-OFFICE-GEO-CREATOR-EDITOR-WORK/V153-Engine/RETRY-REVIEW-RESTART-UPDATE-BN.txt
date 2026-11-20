@@ -1,0 +1,19 @@
+V155 /retry Review-and-Restart update
+
+পরিবর্তন:
+1) সক্রিয় আবেদন চলাকালে /retry দিলে বর্তমান BDRIS Playwright page-এর screenshot পাঠায় এবং React Review link তৈরি করে।
+2) Review link-এ JSON সংশোধন করে Approve করলে একই application session-এর JSON আপডেট করে আগের cached documents রেখে নতুন Playwright fill শুরু করে।
+3) কোনো JSON edit/approve না করে /retry screenshot-এ যেকোনো emoji reaction দিলে পুরোনো browser tab বন্ধ করে একই JSON ও cached documents দিয়ে fresh application run শুরু করে।
+4) approved-edit ও screenshot-reaction race আটকাতে state lock যোগ করা হয়েছে।
+5) legacy retryReady failure path বজায় রাখা হয়েছে।
+
+পরীক্ষা:
+- node --check src/index.js: PASS
+- npm run check:v155: PASS
+- node src/session-recovery-regression.test.js: PASS
+- node src/retry-review-regression.test.js: PASS
+- node test_v153_office_save_and_double_slash.cjs: PASS
+- node test_public_review_office_registry.cjs: PASS
+
+সীমাবদ্ধতা:
+এই পরিবেশে react-parser-এর Vite dependency install/build সম্পন্ন হয়নি (npm ci timeout)। তাই React office-builder source পরিবর্তন main.jsx-এ আছে, কিন্তু dist bundle পুনর্নির্মাণ করা হয়নি। ZIP-টি source + backend fix; সরাসরি deploy করার আগে V153-Engine/react-parser-এ npm ci এবং npm run build চালাতে হবে। WhatsApp/BDRIS live run এই পরিবেশে পরীক্ষা করা হয়নি।

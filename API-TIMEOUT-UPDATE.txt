@@ -1,0 +1,20 @@
+V153 API REQUEST TIMEOUT UPDATE
+
+Changes:
+- Gemini upstream request timeout: 30 seconds -> 120 seconds.
+- Compatible AI provider upstream timeout: 12/30 seconds -> 120 seconds.
+- React browser /api/parse timeout: Gemini/FreeLLM 40 seconds and other providers 16 seconds -> 130 seconds for all AI providers.
+- Updated production dist bundle to match main.jsx.
+- JSON parsing, validation, source preservation, fallback rules, and response mapping were not intentionally changed.
+
+Verification:
+- Python compile: gemini_bridge.py, compatible_bridge.py, server.py passed.
+- Node syntax check: production React bundle passed.
+- V153 format regression test passed.
+- React parser Groq tests: 6 passed.
+- Key sync test passed.
+- Full final_integration_test.js did not pass in this environment because the package dependency dotenv is not installed; it also reported an unrelated LID MessageId normalization assertion. No claim of full integration pass.
+
+Runtime note:
+- The browser now waits 130 seconds, while the provider request waits up to 120 seconds, so the browser should not abort first.
+- Provider/network errors can still occur after the timeout; this change does not guarantee the external AI service will respond.

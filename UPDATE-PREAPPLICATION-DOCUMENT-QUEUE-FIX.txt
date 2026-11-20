@@ -1,0 +1,18 @@
+BDRIS V337 – APPLICATION-FIRST DOCUMENT QUEUE FIX
+
+Behavior in this update:
+1. The application document window remains 3 minutes (180,000 ms) and starts when the Application Number is received, not when the first document arrives.
+2. If documents arrive before the Application Number, keep them in the pre-application hold queue instead of deleting them when the Application arrives or when missing fields are completed.
+3. When the application has enough identity/routing information, try to attach held documents through the existing DOB verification logic. Unmatched or DOB-mismatched documents are not blindly assigned.
+4. Documents arriving after the Application Number are routed to that active application queue before any still-open Format-document session can claim them. The standard Application handler still enforces the 3-minute deadline.
+5. The same held-queue attachment path is used when missing fields are completed by a later text/office reply.
+6. Existing duplicate and maximum-document protections remain in place.
+
+Testing:
+- `node --check index.js` PASS
+- `node v333-documents-test.js` PASS (active Application queue takes priority over a Format session)
+- `node preapplication_document_queue_regression_test.js` PASS
+- The broader `node test.js` smoke test hits an existing `office_matcher.js:512` TypeError when its test input yields no candidate; this failure is unrelated to the edited routing path.
+
+Install:
+Stop the bot, back up the current project folder, extract this ZIP into a separate test copy, and apply the changed files after review. Keep your existing `.env`, `config.js`, Office maps, auth/session data, and persistent JSON records. Restart the test copy and verify with a sample where one document arrives before the Application Number and another arrives within the next 3 minutes.

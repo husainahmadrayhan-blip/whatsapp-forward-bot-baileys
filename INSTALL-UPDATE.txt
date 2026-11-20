@@ -1,0 +1,1 @@
+Only for an existing V336 bot installation. Back up the folder, stop bot, extract this update over V336, restart and use the newly opened Local React link. Do not use as a standalone fresh installation. No saved keys, runtime database or WhatsApp sessions are included.

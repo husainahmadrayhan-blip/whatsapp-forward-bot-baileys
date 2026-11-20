@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'v336-format-'));
+(async()=>{try{
+ const pc={require,__dirname:dir,module:{exports:{}},console};vm.createContext(pc);vm.runInContext(fs.readFileSync('office_identity_policy.js','utf8'),pc);const policy=pc.module.exports;
+ const config={AUTO_OFFICE_ROUTING_SOURCES:[]};const client={sock:{user:{id:'self@lid'},groupMetadata:async()=>({participants:[{id:'self@lid'},{id:'office@lid'}]})}};
+ const group='120363411222664065@g.us';await policy.discoverCustomerGroup(config,client,{from:group});
+ const root=fs.readFileSync('index.js','utf8');const c={require,fs,path,process,Date,console,config,client,officeIdentity:policy,officeMatcher:require('./office_matcher'),officeMatchApplications:new Map(),officeMatchDbPath:()=>path.join(dir,'db.json'),extractName:()=>'',isUsableName:()=>false,canonicalGroupId:m=>m.from.endsWith('@g.us')?m.from:''};vm.createContext(c);
+ function section(a,b){return root.slice(root.indexOf(a),root.indexOf(b,root.indexOf(a)))}
+ vm.runInContext(section('function officeMatchRecordKey(','async function enrichApplicationFromDocument'),c);
+ vm.runInContext(section('function registerV153FormatOfficeMatch(','function saveFormatSession('),c);
+ const source=fs.readFileSync('V153-Engine/src/index.js','utf8');let messages=[],persisted=0;
+ const engine={crypto,console,Date,module:{exports:{}},sessions:new Map(),persistState:()=>persisted++,send:async(jid,text)=>messages.push({jid,text})};vm.createContext(engine);
+ vm.runInContext(source.slice(source.indexOf('let formatMatchRegistrar=null;'),source.indexOf('let officeMatchRegistrar = null;')),engine);
+ engine.module.exports.setFormatMatchRegistrar(c.registerV153FormatOfficeMatch);
+ const session={raw:'নাম: জোসনা\nজন্ম তারিখ: 02/01/2000',data:{person:{birthDate:'02/01/2000'},father:{birthDate:'01/01/1970'}}};
+ assert(await engine.persistParsedFormatMapping(group,session));assert.equal(messages.length,1);assert(messages[0].text.includes('সেভ হয়েছে'));assert.equal(messages[0].jid,group);
+ const records=JSON.parse(fs.readFileSync(path.join(dir,'db.json'),'utf8'));assert.equal(records.length,1);assert.equal(records[0].birthDate,'2000-01-02');assert.equal(records[0].customerChatId,group);assert.equal(records[0].recordType,'format');
+ await engine.persistParsedFormatMapping(group,session);assert.equal(messages.length,1);assert.equal(c.officeMatchApplications.size,1);
+ c.officeMatchApplications.clear();c.loadOfficeMatchApplications();assert.equal(c.officeMatchApplications.size,1);
+ const noDob={data:{person:{},father:{birthDate:'01/01/1970'}}};assert.equal(await engine.persistParsedFormatMapping(group,noDob),false);assert.equal(c.officeMatchApplications.size,1);assert(messages.at(-1).text.includes('সেভ হয়নি'));
+ engine.module.exports.setFormatMatchRegistrar(()=>{throw Error('disk full')});assert.equal(await engine.persistParsedFormatMapping(group,{...session,formatMappingSignature:''}),false);assert(messages.at(-1).text.includes('disk full'));assert(!messages.at(-1).text.includes('সেভ হয়েছে'));
+ engine.module.exports.setFormatMatchRegistrar(c.registerV153FormatOfficeMatch);
+ const recent={raw:'জন্ম: 03/01/2000',data:{person:{birthDate:'03/01/2000'}},commandAuthorized:true,authorizedJid:group,commandStartedAt:Date.now()-10000,state:'collecting-documents'};
+ engine.sessions.set(group,recent);let verified=0;
+ await engine.module.exports.repairRecentFormatMappings(async id=>{assert.equal(id,group);verified++});assert.equal(verified,1);assert.equal(recent.formatMappingCreatedAt,recent.commandStartedAt);assert.equal(c.officeMatchApplications.size,2);
+ const count=messages.length;await engine.module.exports.repairRecentFormatMappings(async()=>{});assert.equal(messages.length,count);
+ assert(root.includes('setFormatMatchRegistrar(registerV153FormatOfficeMatch)'));
+ assert(source.includes('await persistParsedFormatMapping(jid,session);\n          await askMissingParentOrDocuments'));
+ assert(persisted>0);console.log('PASS: actual V153 format bridge, unconfigured two-member group, applicant-only DOB, disk persistence/reload, dedup, missing DOB/disk failure no false success');
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

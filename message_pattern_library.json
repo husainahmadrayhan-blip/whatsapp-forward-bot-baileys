@@ -1,0 +1,2678 @@
+{
+  "version": 3,
+  "generated_at": "2026-08-26T22:15:37.382908+00:00",
+  "purpose": "Server-side message classifier patterns: distinguish Application text, actual Document media, Format text and ordinary text without routing by filename alone.",
+  "sources": [
+    {
+      "name": "uploaded_application_history_pdf",
+      "count": 196,
+      "file": "fbbd0e88-8e36-40de-b048-9b4756334145.pdf"
+    },
+    {
+      "name": "uploaded_format_history_txt",
+      "count": 70,
+      "file": "file (1)(8).txt"
+    },
+    {
+      "name": "existing_100x2_corpus",
+      "count": 200,
+      "file": "message_input_corpus_100x2.json"
+    }
+  ],
+  "aliases": {
+    "application_number": [
+      "আবেদনপত্র নম্বর",
+      "আবেদন নম্বর",
+      "আবেদন নং",
+      "আবেদন নাম্বার",
+      "আবেদন আইডি",
+      "অ্যাপ্লিকেশন নম্বর",
+      "অ্যাপ্লিকেশন আইডি",
+      "application number",
+      "application no",
+      "application id",
+      "application code",
+      "আবেদনপত্র নং",
+      "আবেদনপত্র নাম্বার"
+    ],
+    "birth_date": [
+      "জন্ম তারিখ",
+      "জন্ম তারিখঃ",
+      "জন্মতারিখ",
+      "জন্ম তারিখ-",
+      "তারিখ",
+      "date of birth",
+      "date of birth:",
+      "date of",
+      "dob",
+      "birth date",
+      "birth"
+    ],
+    "name": [
+      "নাম",
+      "না ম",
+      "name",
+      "name english",
+      "english name",
+      "child name"
+    ],
+    "office": [
+      "অফিস",
+      "অফি স",
+      "অফিসের নাম",
+      "কার্যালয়ের নাম",
+      "কার্যালয়ের নাম",
+      "কার্যালয়ের নাম, ঠিকানা",
+      "অঞ্চল",
+      "অঞ্চল -",
+      "zon",
+      "zone",
+      "z-",
+      "জোন"
+    ],
+    "format_markers": [
+      "নতুন নিবন্ধনের তথ্য",
+      "জন্ম নিবন্ধনের জন্য চাহিত তথ্য",
+      "জন্ম নিবন্ধনের তথ্য",
+      "পিতার তথ্য",
+      "মাতার তথ্য",
+      "পিতার নাম",
+      "father",
+      "father name",
+      "father's name",
+      "মাতার নাম",
+      "mother",
+      "mother name",
+      "mother's name",
+      "লিঙ্গ",
+      "gender",
+      "sex",
+      "জন্মস্থান",
+      "birth place",
+      "ঠিকানা",
+      "address",
+      "গ্রাম",
+      "village",
+      "ডাকঘর",
+      "post office",
+      "উপজেলা",
+      "upazila",
+      "জেলা",
+      "district",
+      "বিভাগ",
+      "division",
+      "কততম সন্তান",
+      "child order"
+    ]
+  },
+  "thresholds": {
+    "application_min_score": 0.72,
+    "format_min_score": 0.6,
+    "format_strong_markers": 3
+  },
+  "application_patterns": [
+    {
+      "id": 1,
+      "text": "[25/08, 10:12 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264169934\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ আরিফু ল ইসলাম 01/05/1988",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 2,
+      "text": "[25/08, 10:19 pm] husainahmadrayhan: বেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264169957\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটিAnamul Islam\n✴️Date of Birth :10-05-2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 3,
+      "text": "[25/08, 10:22 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264170091\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা     আনোয়ারুল মজিদ খান 15/01/1958",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 4,
+      "text": "[25/08, 10:22 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264170003\nওয়াসিফা ইসলাম রাহি 11-09-2022",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 5,
+      "text": "[25/08, 10:29 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264170269\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা নিলুফার সুলতানা 18/01/1966",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 6,
+      "text": "[25/08, 10:31 pm] husainahmadrayhan: 264170224\nMD RIFAT\n18/11/2015",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 7,
+      "text": "[25/08, 10:33 pm] husainahmadrayhan: 264134305\n★ইংরেজীঃ ABDUL LATIF\n★জন্ম তারিখঃ 02-02-1977",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 8,
+      "text": "[25/08, 10:38 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264170300\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোসাঃ মুক্তা আক্তার 21/09/2001",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 9,
+      "text": "[25/08, 10:42 pm] husainahmadrayhan: 264170326\nName: MD GOLAM KIBRIA\n\fজন্ম তারিখঃ 10/04/1976 ইং",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 10,
+      "text": "[25/08, 10:44 pm] husainahmadrayhan: uccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264170261\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢা NUR HOSSAIN\n\n\n\n\nDate of birth: 03/04/1983",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 11,
+      "text": "[25/08, 10:46 pm] husainahmadrayhan: 264170418\n★ইংরেজী: MD.SAYIM HOSSAIN\n★জন্ম তারিখ: 01-01-2013\nZOne-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 12,
+      "text": "[25/08, 10:50 pm] husainahmadrayhan: আবেদন নম্বর: 264170474\nনাম: মোঃ আল-আমিন\nজন্ম তারিখ: 10/11/2013\nঅফিস: অঞ্চল-০৯ / Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 13,
+      "text": "[25/08, 10:54 pm] husainahmadrayhan: check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা\nহয়েছে\nআবেদনপত্র নম্বর : 264170517\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাSAID MIAH\n\n\n\n\nDate of birth: 05/08/1994",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 14,
+      "text": "[25/08, 11:01 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264170451\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোছাঃ সামীয়া আক্তার 28/05/2019",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 15,
+      "text": "[25/08, 11:10 pm] husainahmadrayhan: s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264170551\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা : AFROZA AKTHER\n\n\nDate of birth: 30/07/1999",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 16,
+      "text": "[25/08, 11:12 pm] husainahmadrayhan: আবেদন নম্বর: 264170584\nনাম: আকলিমা বেগম\nজন্ম তারিখ: 09/08/1988\nঅফিস: অঞ্চল-০৯ / Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 17,
+      "text": "[25/08, 11:18 pm] husainahmadrayhan: 264170635\nNAME: Mst Rohima Khatun\nজন্ম তারিখঃ 27/09/2013\n\n\nzone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 18,
+      "text": "[25/08, 11:21 pm] husainahmadrayhan: ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264170722\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকাe :MD TANBIR HOSSEN\nDate of Birth : 12/05/2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 19,
+      "text": "[25/08, 11:31 pm] husainahmadrayhan: আবেদন নম্বর: 264170766\nনাম: খাদিজা আক্তার মিম\nজন্ম তারিখ: 13/03/2002\nঅফিস: অঞ্চল-০৯ / Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 20,
+      "text": "[25/08, 11:36 pm] husainahmadrayhan: 264170705\nName: MARIA AKTER SHIFA\nজন্ম তারিখঃ 23/12/2013",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 21,
+      "text": "[25/08, 11:46 pm] husainahmadrayhan: uccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264170784\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯,/ MD MAHABUB HASAN (RIDOY)\n\n\nজন্ম তারিখঃ 05-03-2004 05-03-2004 ইং",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 22,
+      "text": "[25/08, 11:53 pm] husainahmadrayhan: 264170870\nNAME: MST MIM AKTER\nজন্মতারিখ ঃ তারিখ:05/01/2003\n\n\n9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 23,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264173579\n\f26/09/2006\nমোঃ ইমন হোসেন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 24,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264173419\n20/08/2007\nমোঃ কামরুল ইসলাম\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********1144",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 25,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264173324\n20/08/2007\nমোঃ জিহাদ মালিথা\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********1831",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 26,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264174288\n09/06/2021\nআরশিয়াতু ত তাইয়্যেবা\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 27,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264173994\n20/08/2023\nইনায়া আফসারা\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********6977",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 28,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264173821\n01/01/1977\nফারজানা বেগম\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********1144",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 29,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264174776\n26-08-2004\nমোঃ সিয়াম আলী\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\n\fনির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 30,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264176283\nmd saiful alam\nমোঃ সাইফু ল আলম\n14/08/1965\n\n\n9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 31,
+      "text": "[26/08, 2:54 pm] husainahmadrayhan: 264176446\naleya begum\nআলেয়া বেগম\n25/10/1973\n\n\n9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 32,
+      "text": "[26/08, 4:10 pm] husainahmadrayhan: 264177190\nমোঃ ফয়সাল\nMD FOYSAL\n10/05/2008\n\n\n9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 33,
+      "text": "[26/08, 4:48 pm] husainahmadrayhan: 264177763\n02/05/1985\nরনি মিয়া\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ\nনির্ধারিত মোবাইল নম্বর/ইমেইল : *********6685",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 34,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264172407\nদীন মোহাম্মদ   20-06-1998\nঅঞ্চল - ৯",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 35,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264153175\nমোহাম্মদ নুরুল হক 10/02/1954\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 36,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264174584\nমোহাম্মদ হোসাইন 23/6/2026",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 37,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264175910\nমোঃ সিয়াম 05.08.2008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 38,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264177534\nফাহিম আহম্মেদ 16-09-2005\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 39,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264177553\nফোরনা বেগম 07-05-1981\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 40,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264177684\nমোছা : ইফতেখার জাহান মুন্নী\n01/03/1975 অঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 41,
+      "text": "[26/08, 6:31 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264177962\nজিসান আহম্মেদ সামির\n04/03/2005 অঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 42,
+      "text": "[26/08, 6:32 pm] husainahmadrayhan: ত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264168101\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাMuhammad Tawhidur Rahman\n\n\n10/12/2007",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 43,
+      "text": "[26/08, 6:42 pm] husainahmadrayhan: আবেদন আইডি- 264179219\nName: Md Mahmudul Hasan\nDate Of Birth-10/06/2009\nজোন-৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 44,
+      "text": "[26/08, 7:07 pm] husainahmadrayhan: ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264179615\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ: MD. SALIM MONDOL\nবাংলা :\n\n\nজন্ম তারিখঃ 10/03/2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 45,
+      "text": "[26/08, 7:17 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264179503\nআব্দুল্লাহ্‌আল মামুন 27 Dec 1997\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 46,
+      "text": "[26/08, 7:20 pm] husainahmadrayhan: Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264179727\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিMD. RIFAT\nজন্মতারিখ 27/08/2007",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 47,
+      "text": "[26/08, 7:28 pm] husainahmadrayhan: s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264179878\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ Fatema Jannat\nDate of: 11-04-2003",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 48,
+      "text": "[26/08, 7:35 pm] husainahmadrayhan: s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264179943\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি ক Momtaj Begum\nজন্ম তারিখ: 20/02/1993",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 49,
+      "text": "[26/08, 7:46 pm] husainahmadrayhan: জন্ম নিবন্ধনের জন্য আবেদন\n×check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264180171\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯,ISHITA RAHMAN\nDate of birth : 08-04-2000",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 50,
+      "text": "[26/08, 7:46 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264179808\nরিফাত হাসান 23-06-2005\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 51,
+      "text": "[26/08, 7:46 pm] husainahmadrayhan: 264179982\nমোঃ মেহাদ ইব্রাহিম 22/05/2008\nZon 9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 52,
+      "text": "[26/08, 7:52 pm] husainahmadrayhan: 264170870\nNAME: MST MIM AKTER\nজন্মতারিখ ঃ তারিখ:05/01/2003\n\n\n9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 53,
+      "text": "[26/08, 7:56 pm] husainahmadrayhan: ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264180313\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাe:Md Sohag hasan\nজন্ম তারিখ :3/1/2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 54,
+      "text": "[26/08, 8:10 pm] husainahmadrayhan: check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা\nহয়েছে\nআবেদনপত্র নম্বর : 264180602\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কe- Md Sakibul Mondol\nবয়সঃ 05-02-2007",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 55,
+      "text": "[26/08, 8:21 pm] husainahmadrayhan: বেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264180837\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা MD SISIR\nজন্ম তারিখঃ09/01/1998",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 56,
+      "text": "[26/08, 8:23 pm] husainahmadrayhan: আবেদন নম্বর: 264180806\nনাম: মোঃ আলী হোসেন\nজন্ম তারিখ: 02/12/2008\nঅফিস: অঞ্চল-০৯ / Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 57,
+      "text": "[26/08, 8:29 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264181024\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ আঃ সবুর 26/12/2008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 58,
+      "text": "[26/08, 8:29 pm] husainahmadrayhan: 264181031\nমেহেদী ইসলাম সোহাগ\nবয়স-09-07-1998",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 59,
+      "text": "[26/08, 8:35 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264181130\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ ইমন মন্ডল 20/12/2008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 60,
+      "text": "[26/08, 8:40 pm] husainahmadrayhan: 264181162\nAsraful Ahmed Saim\n1-1-2005\n\n\nzone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 61,
+      "text": "[26/08, 8:45 pm] husainahmadrayhan: check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা\nহয়েছে\nআবেদনপত্র নম্বর : 264181197\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ MST. JAHADA KHATUN\nজন্ম তারিখঃ 10/01/2002",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 62,
+      "text": "[26/08, 8:46 pm] husainahmadrayhan: 264181203\n*🔹 Name (English): Abu Saleh\n*🔹 জন্মতারিখ:26/05/2005\n\n\nzone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 63,
+      "text": "[26/08, 8:50 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264181207\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আব্দুল হাকিম 27/08/2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 64,
+      "text": "[26/08, 8:52 pm] husainahmadrayhan: ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264181433\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা :Alomgir\n★ জন্ম তারিখ: 09/04/1990",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 65,
+      "text": "[26/08, 8:53 pm] husainahmadrayhan: 264181440\nName English: Riajul Haque\nDate of birth: 25/08/2008\nz9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 66,
+      "text": "[26/08, 9:00 pm] husainahmadrayhan: 264181664\n: Aklima Khatun\n★      জন্ম তারিখঃ   01/03/1993\nz-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 67,
+      "text": "[26/08, 9:00 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264181618\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ পারভেজ মোশারফ 15/01/2008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 68,
+      "text": "[26/08, 9:01 pm] husainahmadrayhan: ss, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264181683\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Mst Fatema\n\n\n\n\nDate of Birth : 18/12/2013",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 69,
+      "text": "[26/08, 9:12 pm] husainahmadrayhan: Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264181762\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Pakhi Begum\n\n\n\n\n‎জন্ম তারিখঃ 01-01-1989",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 70,
+      "text": "[26/08, 9:20 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264181911\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা সাবিয়া মাহমুদ 01-03-1977",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 71,
+      "text": "[26/08, 9:23 pm] husainahmadrayhan: le Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264182084\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\n\fকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দMST SABINA AKTER YEASMIN\n28/02/2016",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 72,
+      "text": "[26/08, 9:29 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182058\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ সাজিব খান 04/07/2005",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 73,
+      "text": "[26/08, 9:37 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182286\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোক্তার হোসেন 27/07/1986",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 74,
+      "text": "[26/08, 9:39 pm] husainahmadrayhan: s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264182300\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Md Ismail Hossain\nজন্ম তারিখ: 01/07/2014",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 75,
+      "text": "[26/08, 9:58 pm] husainahmadrayhan: ss, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264182678\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সি: MD KHAIRUL ISLAM\nজন্ম তারিখ: 18-10-1986",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 76,
+      "text": "[26/08, 9:58 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182673\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা সুলতান মাহমুদ   17-07-1974",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 77,
+      "text": "[26/08, 10:05 pm] husainahmadrayhan: Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264182710\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিHamim Ahmed\n01/11/2020",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 78,
+      "text": "[26/08, 10:19 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182783\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আহমাদুল্লাহ আশরাফ   23/02/2021",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 79,
+      "text": "[26/08, 10:19 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182850\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আসাদুল্লা হিল গালিব 02/04/2013",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 80,
+      "text": "[26/08, 10:20 pm] husainahmadrayhan: 264182835\nমোঃ ওয়াজিদ\n26-07-2004\n\n\nZONE-9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 81,
+      "text": "[26/08, 10:20 pm] husainahmadrayhan: 264182700\nANAMUL ISLAM\n01/02/2005\n\n\nZONE-9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 82,
+      "text": "[26/08, 10:24 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182491\nমোঃ জলিল খাঁন 25-09-1966\nঅঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 83,
+      "text": "[26/08, 10:24 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264182609\nমোঃ আরাফাত হোসেন\n29-03-2007 অঞ্চল - ৯,",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 84,
+      "text": "[26/08, 10:44 pm] husainahmadrayhan: 264183042\nShahin Mia\n20/09/2006\n\n\nZONE-9",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 85,
+      "text": "[26/08, 10:45 pm] husainahmadrayhan: 264183135\nmst seli akter\n01.08.2001",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 86,
+      "text": "[26/08, 10:48 pm] husainahmadrayhan: 264183033\nমো: নাসির মিয়া\n02 Jan 1975\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 87,
+      "text": "[26/08, 10:54 pm] husainahmadrayhan: 264183292\nabel ahmed\n\f10/06/1986",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 88,
+      "text": "[26/08, 10:54 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264183202\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ মানিক 18/06/1982",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 89,
+      "text": "[26/08, 11:01 pm] husainahmadrayhan: 264183213\n★ইংরেজী: ASHRAFUL ISLAM\n★জন্ম তারিখ: 02/06/2008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 90,
+      "text": "[26/08, 11:11 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264183355\nনাদিয়া আল রহমান 07-01/2021",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 91,
+      "text": "[26/08, 11:15 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264183483\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোসাঃ রাশিদা বেগম 05/02/1995",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 92,
+      "text": "[26/08, 11:20 pm] husainahmadrayhan: rcle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264183521\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাMd Sukkur Ali\n\n\n20/08/2006",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 93,
+      "text": "[26/08, 11:35 pm] husainahmadrayhan: ccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে\nআবেদনপত্র নম্বর : 264183513\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিMST. JAHADA KHATUN\nজন্ম তারিখঃ 10/01/2002",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 94,
+      "text": "[26/08, 11:37 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264183666\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃইমরান হোসেন 01/04/1995",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 95,
+      "text": "[26/08, 11:37 pm] husainahmadrayhan: আবেদনপত্র নম্বর : 264183637\nশেখ ফরিদ 10-04-1990",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 96,
+      "text": "[26/08, 11:52 pm] husainahmadrayhan: check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা\nহয়েছে\nআবেদনপত্র নম্বর : 264183715\nআবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন\nকার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা নাছিমা আক্তার 01/01/1995",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 97,
+      "text": "আবেদন নম্বর : 264050001\nমোঃ জিহাদ মিয়া\n25/03/2008\nঅফিস: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 98,
+      "text": "মুসলিমা আক্তার\n25-03-2008\n264050002\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 99,
+      "text": "আবেদন নং = 264050003\nনাম: FOKHRUL HUSEN RUBEL\nজন্ম তারিখ: 25.03.2008\nঅফিসের নাম: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 100,
+      "text": "অফিস: জোন-০৯\nজন্ম তারিখ- ২৫/০৩/২০০৮\nনামঃ ইমা\nআবেদনপত্র নং 264050004",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 101,
+      "text": "আবেদন নাম্বার : 264050005\nআজিজুর রহমান জামিল\n২৫-০৩-২০০৮\nঅফিস: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 102,
+      "text": "মোঃ জিহাদ মিয়া\n08 July 2004\n264050006\nZon-08",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 103,
+      "text": "আবেদন আইডি = 264050007\nনাম: মুসলিমা আক্তার\nজন্ম তারিখ: 8 July 2004\nঅফিসের নাম: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 104,
+      "text": "অফিস: Zon-07\nজন্ম তারিখ- 01 January 2000\nনামঃ FOKHRUL HUSEN RUBEL\nঅ্যাপ্লিকেশন নম্বর 264050008",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 105,
+      "text": "application number : 264050009\nইমা\n2008-03-25\nঅফিস: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 106,
+      "text": "আজিজুর রহমান জামিল\n25 March 2008\n264050010\nআজিমপুর",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 107,
+      "text": "আবেদন নম্বর = 264050011\nনাম: মোঃ জিহাদ মিয়া\nজন্ম তারিখ: 25/03/2008\nঅফিসের নাম: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 108,
+      "text": "অফিস: Zon 09\nজন্ম তারিখ- 25-03-2008\nনামঃ মুসলিমা আক্তার\nআবেদনপত্র নম্বর 264050012",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 109,
+      "text": "আবেদন নং : 264050013\nFOKHRUL HUSEN RUBEL\n25.03.2008\nঅফিস: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 110,
+      "text": "ইমা\n২৫/০৩/২০০৮\n264050014\nজোন-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 111,
+      "text": "আবেদন নাম্বার = 264050015\nনাম: আজিজুর রহমান জামিল\nজন্ম তারিখ: ২৫-০৩-২০০৮\nঅফিসের নাম: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 112,
+      "text": "অফিস: Zon-08\nজন্ম তারিখ- 08 July 2004\nনামঃ মোঃ জিহাদ মিয়া\nআবেদনপত্র নাম্বার 264050016",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 113,
+      "text": "আবেদন আইডি : 264050017\nমুসলিমা আক্তার\n8 July 2004\nঅফিস: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 114,
+      "text": "FOKHRUL HUSEN RUBEL\n01 January 2000\n264050018\nZon-07",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 115,
+      "text": "application number = 264050019\nনাম: ইমা\nজন্ম তারিখ: 2008-03-25\nঅফিসের নাম: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 116,
+      "text": "অফিস: আজিমপুর\nজন্ম তারিখ- 25 March 2008\nনামঃ আজিজুর রহমান জামিল\napplication no 264050020",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 117,
+      "text": "আবেদন নম্বর : 264050021\nমোঃ জিহাদ মিয়া\n25/03/2008\nঅফিস: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 118,
+      "text": "মুসলিমা আক্তার\n25-03-2008\n264050022\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 119,
+      "text": "আবেদন নং = 264050023\nনাম: FOKHRUL HUSEN RUBEL\nজন্ম তারিখ: 25.03.2008\nঅফিসের নাম: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 120,
+      "text": "অফিস: জোন-০৯\nজন্ম তারিখ- ২৫/০৩/২০০৮\nনামঃ ইমা\nআবেদনপত্র নং 264050024",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 121,
+      "text": "আবেদন নাম্বার : 264050025\nআজিজুর রহমান জামিল\n২৫-০৩-২০০৮\nঅফিস: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 122,
+      "text": "মোঃ জিহাদ মিয়া\n08 July 2004\n264050026\nZon-08",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 123,
+      "text": "আবেদন আইডি = 264050027\nনাম: মুসলিমা আক্তার\nজন্ম তারিখ: 8 July 2004\nঅফিসের নাম: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 124,
+      "text": "অফিস: Zon-07\nজন্ম তারিখ- 01 January 2000\nনামঃ FOKHRUL HUSEN RUBEL\nঅ্যাপ্লিকেশন নম্বর 264050028",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 125,
+      "text": "application number : 264050029\nইমা\n2008-03-25\nঅফিস: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 126,
+      "text": "আজিজুর রহমান জামিল\n25 March 2008\n264050030\nআজিমপুর",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 127,
+      "text": "আবেদন নম্বর = 264050031\nনাম: মোঃ জিহাদ মিয়া\nজন্ম তারিখ: 25/03/2008\nঅফিসের নাম: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 128,
+      "text": "অফিস: Zon 09\nজন্ম তারিখ- 25-03-2008\nনামঃ মুসলিমা আক্তার\nআবেদনপত্র নম্বর 264050032",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 129,
+      "text": "আবেদন নং : 264050033\nFOKHRUL HUSEN RUBEL\n25.03.2008\nঅফিস: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 130,
+      "text": "ইমা\n২৫/০৩/২০০৮\n264050034\nজোন-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 131,
+      "text": "আবেদন নাম্বার = 264050035\nনাম: আজিজুর রহমান জামিল\nজন্ম তারিখ: ২৫-০৩-২০০৮\nঅফিসের নাম: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 132,
+      "text": "অফিস: Zon-08\nজন্ম তারিখ- 08 July 2004\nনামঃ মোঃ জিহাদ মিয়া\nআবেদনপত্র নাম্বার 264050036",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 133,
+      "text": "আবেদন আইডি : 264050037\nমুসলিমা আক্তার\n8 July 2004\nঅফিস: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 134,
+      "text": "FOKHRUL HUSEN RUBEL\n01 January 2000\n264050038\nZon-07",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 135,
+      "text": "application number = 264050039\nনাম: ইমা\nজন্ম তারিখ: 2008-03-25\nঅফিসের নাম: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 136,
+      "text": "অফিস: আজিমপুর\nজন্ম তারিখ- 25 March 2008\nনামঃ আজিজুর রহমান জামিল\napplication no 264050040",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 137,
+      "text": "আবেদন নম্বর : 264050041\nমোঃ জিহাদ মিয়া\n25/03/2008\nঅফিস: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 138,
+      "text": "মুসলিমা আক্তার\n25-03-2008\n264050042\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 139,
+      "text": "আবেদন নং = 264050043\nনাম: FOKHRUL HUSEN RUBEL\nজন্ম তারিখ: 25.03.2008\nঅফিসের নাম: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 140,
+      "text": "অফিস: জোন-০৯\nজন্ম তারিখ- ২৫/০৩/২০০৮\nনামঃ ইমা\nআবেদনপত্র নং 264050044",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 141,
+      "text": "আবেদন নাম্বার : 264050045\nআজিজুর রহমান জামিল\n২৫-০৩-২০০৮\nঅফিস: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 142,
+      "text": "মোঃ জিহাদ মিয়া\n08 July 2004\n264050046\nZon-08",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 143,
+      "text": "আবেদন আইডি = 264050047\nনাম: মুসলিমা আক্তার\nজন্ম তারিখ: 8 July 2004\nঅফিসের নাম: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 144,
+      "text": "অফিস: Zon-07\nজন্ম তারিখ- 01 January 2000\nনামঃ FOKHRUL HUSEN RUBEL\nঅ্যাপ্লিকেশন নম্বর 264050048",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 145,
+      "text": "application number : 264050049\nইমা\n2008-03-25\nঅফিস: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 146,
+      "text": "আজিজুর রহমান জামিল\n25 March 2008\n264050050\nআজিমপুর",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 147,
+      "text": "আবেদন নম্বর = 264050051\nনাম: মোঃ জিহাদ মিয়া\nজন্ম তারিখ: 25/03/2008\nঅফিসের নাম: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 148,
+      "text": "অফিস: Zon 09\nজন্ম তারিখ- 25-03-2008\nনামঃ মুসলিমা আক্তার\nআবেদনপত্র নম্বর 264050052",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 149,
+      "text": "আবেদন নং : 264050053\nFOKHRUL HUSEN RUBEL\n25.03.2008\nঅফিস: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 150,
+      "text": "ইমা\n২৫/০৩/২০০৮\n264050054\nজোন-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 151,
+      "text": "আবেদন নাম্বার = 264050055\nনাম: আজিজুর রহমান জামিল\nজন্ম তারিখ: ২৫-০৩-২০০৮\nঅফিসের নাম: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 152,
+      "text": "অফিস: Zon-08\nজন্ম তারিখ- 08 July 2004\nনামঃ মোঃ জিহাদ মিয়া\nআবেদনপত্র নাম্বার 264050056",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 153,
+      "text": "আবেদন আইডি : 264050057\nমুসলিমা আক্তার\n8 July 2004\nঅফিস: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 154,
+      "text": "FOKHRUL HUSEN RUBEL\n01 January 2000\n264050058\nZon-07",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 155,
+      "text": "application number = 264050059\nনাম: ইমা\nজন্ম তারিখ: 2008-03-25\nঅফিসের নাম: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 156,
+      "text": "অফিস: আজিমপুর\nজন্ম তারিখ- 25 March 2008\nনামঃ আজিজুর রহমান জামিল\napplication no 264050060",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 157,
+      "text": "আবেদন নম্বর : 264050061\nমোঃ জিহাদ মিয়া\n25/03/2008\nঅফিস: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 158,
+      "text": "মুসলিমা আক্তার\n25-03-2008\n264050062\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 159,
+      "text": "আবেদন নং = 264050063\nনাম: FOKHRUL HUSEN RUBEL\nজন্ম তারিখ: 25.03.2008\nঅফিসের নাম: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 160,
+      "text": "অফিস: জোন-০৯\nজন্ম তারিখ- ২৫/০৩/২০০৮\nনামঃ ইমা\nআবেদনপত্র নং 264050064",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 161,
+      "text": "আবেদন নাম্বার : 264050065\nআজিজুর রহমান জামিল\n২৫-০৩-২০০৮\nঅফিস: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 162,
+      "text": "মোঃ জিহাদ মিয়া\n08 July 2004\n264050066\nZon-08",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 163,
+      "text": "আবেদন আইডি = 264050067\nনাম: মুসলিমা আক্তার\nজন্ম তারিখ: 8 July 2004\nঅফিসের নাম: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 164,
+      "text": "অফিস: Zon-07\nজন্ম তারিখ- 01 January 2000\nনামঃ FOKHRUL HUSEN RUBEL\nঅ্যাপ্লিকেশন নম্বর 264050068",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 165,
+      "text": "application number : 264050069\nইমা\n2008-03-25\nঅফিস: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 166,
+      "text": "আজিজুর রহমান জামিল\n25 March 2008\n264050070\nআজিমপুর",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 167,
+      "text": "আবেদন নম্বর = 264050071\nনাম: মোঃ জিহাদ মিয়া\nজন্ম তারিখ: 25/03/2008\nঅফিসের নাম: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 168,
+      "text": "অফিস: Zon 09\nজন্ম তারিখ- 25-03-2008\nনামঃ মুসলিমা আক্তার\nআবেদনপত্র নম্বর 264050072",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 169,
+      "text": "আবেদন নং : 264050073\nFOKHRUL HUSEN RUBEL\n25.03.2008\nঅফিস: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 170,
+      "text": "ইমা\n২৫/০৩/২০০৮\n264050074\nজোন-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 171,
+      "text": "আবেদন নাম্বার = 264050075\nনাম: আজিজুর রহমান জামিল\nজন্ম তারিখ: ২৫-০৩-২০০৮\nঅফিসের নাম: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 172,
+      "text": "অফিস: Zon-08\nজন্ম তারিখ- 08 July 2004\nনামঃ মোঃ জিহাদ মিয়া\nআবেদনপত্র নাম্বার 264050076",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 173,
+      "text": "আবেদন আইডি : 264050077\nমুসলিমা আক্তার\n8 July 2004\nঅফিস: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 174,
+      "text": "FOKHRUL HUSEN RUBEL\n01 January 2000\n264050078\nZon-07",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 175,
+      "text": "application number = 264050079\nনাম: ইমা\nজন্ম তারিখ: 2008-03-25\nঅফিসের নাম: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 176,
+      "text": "অফিস: আজিমপুর\nজন্ম তারিখ- 25 March 2008\nনামঃ আজিজুর রহমান জামিল\napplication no 264050080",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 177,
+      "text": "আবেদন নম্বর : 264050081\nমোঃ জিহাদ মিয়া\n25/03/2008\nঅফিস: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 178,
+      "text": "মুসলিমা আক্তার\n25-03-2008\n264050082\nZon 09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 179,
+      "text": "আবেদন নং = 264050083\nনাম: FOKHRUL HUSEN RUBEL\nজন্ম তারিখ: 25.03.2008\nঅফিসের নাম: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 180,
+      "text": "অফিস: জোন-০৯\nজন্ম তারিখ- ২৫/০৩/২০০৮\nনামঃ ইমা\nআবেদনপত্র নং 264050084",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 181,
+      "text": "আবেদন নাম্বার : 264050085\nআজিজুর রহমান জামিল\n২৫-০৩-২০০৮\nঅফিস: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 182,
+      "text": "মোঃ জিহাদ মিয়া\n08 July 2004\n264050086\nZon-08",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 183,
+      "text": "আবেদন আইডি = 264050087\nনাম: মুসলিমা আক্তার\nজন্ম তারিখ: 8 July 2004\nঅফিসের নাম: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 184,
+      "text": "অফিস: Zon-07\nজন্ম তারিখ- 01 January 2000\nনামঃ FOKHRUL HUSEN RUBEL\nঅ্যাপ্লিকেশন নম্বর 264050088",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 185,
+      "text": "application number : 264050089\nইমা\n2008-03-25\nঅফিস: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 186,
+      "text": "আজিজুর রহমান জামিল\n25 March 2008\n264050090\nআজিমপুর",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 187,
+      "text": "আবেদন নম্বর = 264050091\nনাম: মোঃ জিহাদ মিয়া\nজন্ম তারিখ: 25/03/2008\nঅফিসের নাম: Zon-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 188,
+      "text": "অফিস: Zon 09\nজন্ম তারিখ- 25-03-2008\nনামঃ মুসলিমা আক্তার\nআবেদনপত্র নম্বর 264050092",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 189,
+      "text": "আবেদন নং : 264050093\nFOKHRUL HUSEN RUBEL\n25.03.2008\nঅফিস: Zone-09",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 190,
+      "text": "ইমা\n২৫/০৩/২০০৮\n264050094\nজোন-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 191,
+      "text": "আবেদন নাম্বার = 264050095\nনাম: আজিজুর রহমান জামিল\nজন্ম তারিখ: ২৫-০৩-২০০৮\nঅফিসের নাম: অঞ্চল-০৯",
+      "hasNineDigitNumber": true,
+      "hasDate": false
+    },
+    {
+      "id": 192,
+      "text": "অফিস: Zon-08\nজন্ম তারিখ- 08 July 2004\nনামঃ মোঃ জিহাদ মিয়া\nআবেদনপত্র নাম্বার 264050096",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 193,
+      "text": "আবেদন আইডি : 264050097\nমুসলিমা আক্তার\n8 July 2004\nঅফিস: অঞ্চল ৮",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 194,
+      "text": "FOKHRUL HUSEN RUBEL\n01 January 2000\n264050098\nZon-07",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 195,
+      "text": "application number = 264050099\nনাম: ইমা\nজন্ম তারিখ: 2008-03-25\nঅফিসের নাম: Mymensingh",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "id": 196,
+      "text": "অফিস: আজিমপুর\nজন্ম তারিখ- 25 March 2008\nনামঃ আজিজুর রহমান জামিল\napplication no 264050100",
+      "hasNineDigitNumber": true,
+      "hasDate": true
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264169934 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ আরিফু ল ইসলাম 01/05/1988",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "বেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264169957 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটিAnamul Islam ✴️Date of Birth :10-05-2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264170091 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আনোয়ারুল মজিদ খান 15/01/1958",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264170003 ওয়াসিফা ইসলাম রাহি 11-09-2022",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264170269 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা নিলুফার সুলতানা 18/01/1966",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170224 MD RIFAT 18/11/2015",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264134305 ★ইংরেজীঃ ABDUL LATIF ★জন্ম তারিখঃ 02-02-1977",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264170300 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোসাঃ মুক্তা আক্তার 21/09/2001",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170326 Name: MD GOLAM KIBRIA জন্ম তারিখঃ 10/04/1976 ইং",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "uccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264170261 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢা NUR HOSSAIN Date of birth: 03/04/1983",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170418 ★ইংরেজী: MD.SAYIM HOSSAIN ★জন্ম তারিখ: 01-01-2013 ZOne-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদন নম্বর: 264170474 নাম: মোঃ আল-আমিন জন্ম তারিখ: 10/11/2013 অফিস: অঞ্চল-০৯ / Zon-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264170517 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাSAID MIAH Date of birth: 05/08/1994",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264170451 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোছাঃ সামীয়া আক্তার 28/05/2019",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264170551 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা : AFROZA AKTHER Date of birth: 30/07/1999",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদন নম্বর: 264170584 নাম: আকলিমা বেগম জন্ম তারিখ: 09/08/1988 অফিস: অঞ্চল-০৯ / Zon-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170635 NAME: Mst Rohima Khatun জন্ম তারিখঃ 27/09/2013 zone-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264170722 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকাe :MD TANBIR HOSSEN Date of Birth : 12/05/2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদন নম্বর: 264170766 নাম: খাদিজা আক্তার মিম জন্ম তারিখ: 13/03/2002 অফিস: অঞ্চল-০৯ / Zon-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170705 Name: MARIA AKTER SHIFA জন্ম তারিখঃ 23/12/2013",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "uccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264170784 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯,/ MD MAHABUB HASAN (RIDOY) জন্ম তারিখঃ 05-03-2004 05-03-2004 ইং",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264170870 NAME: MST MIM AKTER জন্মতারিখ ঃ তারিখ:05/01/2003 9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264173579 26/09/2006 মোঃ ইমন হোসেন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264173419 20/08/2007 মোঃ কামরুল ইসলাম কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********1144",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264173324 20/08/2007 মোঃ জিহাদ মালিথা কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********1831",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264174288 09/06/2021 আরশিয়াতু ত তাইয়্যেবা কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264173994 20/08/2023 ইনায়া আফসারা কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********6977",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264173821 01/01/1977 ফারজানা বেগম কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********1144",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264174776 26-08-2004 মোঃ সিয়াম আলী কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********7211",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264176283 md saiful alam মোঃ সাইফু ল আলম 14/08/1965 9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264176446 aleya begum আলেয়া বেগম 25/10/1973 9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264177190 মোঃ ফয়সাল MD FOYSAL 10/05/2008 9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264177763 02/05/1985 রনি মিয়া কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাদেশ নির্ধারিত মোবাইল নম্বর/ইমেইল : *********6685",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264172407 দীন মোহাম্মদ 20-06-1998 অঞ্চল - ৯",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264153175 মোহাম্মদ নুরুল হক 10/02/1954 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264174584 মোহাম্মদ হোসাইন 23/6/2026",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264175910 মোঃ সিয়াম 05.08.2008",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264177534 ফাহিম আহম্মেদ 16-09-2005 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264177553 ফোরনা বেগম 07-05-1981 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264177684 মোছা : ইফতেখার জাহান মুন্নী 01/03/1975 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264177962 জিসান আহম্মেদ সামির 04/03/2005 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264168101 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাMuhammad Tawhidur Rahman 10/12/2007",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদন আইডি- 264179219 Name: Md Mahmudul Hasan Date Of Birth-10/06/2009 জোন-৮",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264179615 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ: MD. SALIM MONDOL বাংলা : জন্ম তারিখঃ 10/03/2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264179503 আব্দুল্লাহ্‌আল মামুন 27 Dec 1997 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264179727 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিMD. RIFAT জন্মতারিখ 27/08/2007",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264179878 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ Fatema Jannat Date of: 11-04-2003",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264179943 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি ক Momtaj Begum জন্ম তারিখ: 20/02/1993",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "জন্ম নিবন্ধনের জন্য আবেদন ×check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264180171 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯,ISHITA RAHMAN Date of birth : 08-04-2000",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264179808 রিফাত হাসান 23-06-2005 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264179982 মোঃ মেহাদ ইব্রাহিম 22/05/2008 Zon 9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264180313 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কর্পোরেশন, ঢাকা, ঢাকা বিভাগ, বাংলাe:Md Sohag hasan জন্ম তারিখ :3/1/2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264180602 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সিটি কe- Md Sakibul Mondol বয়সঃ 05-02-2007",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "বেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264180837 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা MD SISIR জন্ম তারিখঃ09/01/1998",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদন নম্বর: 264180806 নাম: মোঃ আলী হোসেন জন্ম তারিখ: 02/12/2008 অফিস: অঞ্চল-০৯ / Zon-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264181024 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ আঃ সবুর 26/12/2008",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264181031 মেহেদী ইসলাম সোহাগ বয়স-09-07-1998",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264181130 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ ইমন মন্ডল 20/12/2008",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264181162 Asraful Ahmed Saim 1-1-2005 zone-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264181197 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দ MST. JAHADA KHATUN জন্ম তারিখঃ 10/01/2002",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264181203 *🔹 Name (English): Abu Saleh *🔹 জন্মতারিখ:26/05/2005 zone-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264181207 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আব্দুল হাকিম 27/08/2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264181433 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা :Alomgir ★ জন্ম তারিখ: 09/04/1990",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264181440 Name English: Riajul Haque Date of birth: 25/08/2008 z9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264181664 : Aklima Khatun ★ জন্ম তারিখঃ 01/03/1993 z-09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264181618 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ পারভেজ মোশারফ 15/01/2008",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ss, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264181683 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Mst Fatema Date of Birth : 18/12/2013",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264181762 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Pakhi Begum ‎জন্ম তারিখঃ 01-01-1989",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264181911 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা সাবিয়া মাহমুদ 01-03-1977",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "le Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264182084 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দMST SABINA AKTER YEASMIN 28/02/2016",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182058 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ সাজিব খান 04/07/2005",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182286 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোক্তার হোসেন 27/07/1986",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "s, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264182300 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ Md Ismail Hossain জন্ম তারিখ: 01/07/2014",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ss, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264182678 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিণ সি: MD KHAIRUL ISLAM জন্ম তারিখ: 18-10-1986",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182673 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা সুলতান মাহমুদ 17-07-1974",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264182710 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিHamim Ahmed 01/11/2020",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182783 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আহমাদুল্লাহ আশরাফ 23/02/2021",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182850 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা আসাদুল্লা হিল গালিব 02/04/2013",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264182835 মোঃ ওয়াজিদ 26-07-2004 ZONE-9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264182700 ANAMUL ISLAM 01/02/2005 ZONE-9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182491 মোঃ জলিল খাঁন 25-09-1966 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264182609 মোঃ আরাফাত হোসেন 29-03-2007 অঞ্চল - ৯,",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264183042 Shahin Mia 20/09/2006 ZONE-9",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264183135 mst seli akter 01.08.2001",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264183033 মো: নাসির মিয়া 02 Jan 1975 Zon 09",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264183292 abel ahmed 10/06/1986",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264183202 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃ মানিক 18/06/1982",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "264183213 ★ইংরেজী: ASHRAFUL ISLAM ★জন্ম তারিখ: 02/06/2008",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264183355 নাদিয়া আল রহমান 07-01/2021",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264183483 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোসাঃ রাশিদা বেগম 05/02/1995",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "rcle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264183521 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাMd Sukkur Ali 20/08/2006",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "ccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264183513 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা দক্ষিMST. JAHADA KHATUN জন্ম তারিখঃ 10/01/2002",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264183666 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা মোঃইমরান হোসেন 01/04/1995",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "আবেদনপত্র নম্বর : 264183637 শেখ ফরিদ 10-04-1990",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    },
+    {
+      "text": "check_circle Success, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে আবেদনপত্র নম্বর : 264183715 আবেদনের প্রকৃ তি : জন্ম নিবন্ধনের জন্য আবেদন কার্যালয়ের নাম, ঠিকানা : - অঞ্চল - ৯, ঢাকা নাছিমা আক্তার 01/01/1995",
+      "source": "uploaded_history_pdf",
+      "kind": "real_history"
+    }
+  ],
+  "format_patterns": [
+    {
+      "id": 1,
+      "text": "নাম: রুকাইয়া আবদুলরহমান হাজী নাজির হোসাইন\nName : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\n\nGender : Female\n\nDate Of Birth: 22/01/1996\n\nপিতার নাম: আবদুলরহমান হাজী নাজির হোসাইন\nFather's Name :\nABDULRAHMAN HAJI NAZIR HUSSIN\n\nমাতার নাম: রশিদা খাতুন নুর আল ইসলাম\nMother's Name :\nRASHIDA KATOON NOOR AL-ISLAM \n\n\nPlace Of Birth \n SAUDI ARABIAনাম: ঘালা আবদুলকরিম\nName : GHALA ABDULKAREEM\n\nGender : Female\n\nDate Of Birth: 23/09/2014\n\nপিতার নাম: কামাল আবদুলরহমান\nFather's Name :\nKAMAL ABDULRAHMAN\n\nমাতার নাম: রুকাইয়া আবদুলরহমান হাজী নাজির হোসাইন\nMother's Name : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\n\nPlace Of Birth \n SAUDI ARABIAমোছঃরাবেয়া বসরী\n\nmat.rabeya boshri\n07/02/2022\n\nলিঙ্গ  নারি\n\n\n  পিতা: সোহাগ হোসেন \n    shoagh hossain\n\nপিতার জন্ম নিবন্ধন নম্বর \n20013610281119545\n\n\n\nমাতার নাম : শান্তা আক্তার \n   shanta aktar\n\n\n\n\nজন্ম স্থান:  কেশবপুর, যশোরনাম: মোহাম্মদ আবছার\nMohammed Absar\n\nGender: Male\n\n জন্ম তারিখ- 01-03-1983\n\n পিতার নাম: সিকান্দর\nSekandar\n\n মাতার নাম: নুর জাহান\nNur Jahan\n\n জন্মস্থান- ৩ ঠিকানা`জন্ম নিবন্ধনের জন্য চাহিত তথ্য`",
+      "strongMarkers": 11
+    },
+    {
+      "id": 2,
+      "text": "নাম বাংলাঃ মোঃ আলামিন হোসেন \nName English : Md Alamin Hossen \n \nলিঙ্গঃ পুরুষ \n\n\nDate of Birth : 24-11-2007\n\nজন্মস্থানঃ যশোর \nPlace of Birth : JASHORE \n\nপিতার নামঃ মোঃ হাচান আলী অটল \nপিতার জন্মঃ \nDate of birth : 10-06-1982\nFather's Name : Md Hasan Ali Otal\n\n\nমাতার নামঃ মনোয়ারা খাতুন \nমাতার জন্মঃ \n Date of Birth: 15-03-1991\nMother's Name : Monoara Khatun \n\nস্থায়ী ঠিকানাঃ গোপসেনা, গোপসেনা, সাগরদাঁড়ি, কেশবপুর, যশোর। \n\nPermanent Address : Gopsena, Gopsena, Sagardari, KESHABPUR, JASHORE।♦নতুন নিবন্ধনের তথ্য♦",
+      "strongMarkers": 11
+    },
+    {
+      "id": 3,
+      "text": "★★মোবাইল নম্বরঃনামঃ এলেনা ক্যাটালিনা ফ্রেডেল\nName: ELENA CATALINA FREDEL\nজন্ম তারিখঃ 22/01/1994\nসন্তান নংঃ\nলিঙ্গঃ  মহিলা\n \nজন্ম স্থানের ঠিকানা বাংলাঃ\nপিয়াত্রা নেয়ামত\nরোমানিয়া \n\nজন্ম স্থানের ঠিকানা ইংরেজিঃ \nPiatra Neamt\n Romania\n\nস্থায়ী  ঠিকানাঃ\nবিভাগঃ সিলেট \nজেলাঃ সিলেট \nইউনিয়ন : লাউতা \nওয়ার্ড নংঃ ০৫\nWord No:05\nডাকঘরঃ বাহাদুরপুর-৩১৭১\nPOST OFFICE: Bahadurpur-3171\nগ্রামঃ  বাউরভাগ\nVILLAGE: Baurbagh\n\nপিতার নামঃ উইলি ক্যাটালিন ফ্রেডেল\nFATHERS NAME:  Wili Catalin Fredel \nBRN No: \nDate of Birth:03/08/1970\n\nমাতার নামঃ এলেনা ক্রিস্টিনা বোটেজাতু\nMOTHER NAME:  Elena Cristina Botezatu \nBRN No NID No:\nDate of Birth: 23/05/1975:: পসেবুল জন্ম নিবন্ধন এর ফরমেট :::",
+      "strongMarkers": 13
+    },
+    {
+      "id": 4,
+      "text": "নাম বাংলাঃ ফাতেমাতুজ জোহরা\n\nName English: Fatematuj Zohura \n\nবাবা-মায়ের কততম সন্তানঃ 2\n\nলিঙ্গঃ  Female \n\nমোবাইলঃ \n\n\nDate of birth: 30- 01- 2008\n\nবিভাগঃ সিলেট\n\nজেলাঃ মৌলভীবাজার \n\nউপজেলাঃ বড়লেখা \n\nইউনিয়ন/পৌরসভাঃ বড়লেখা ইউনিয়ন \n\nওয়ার্ড নংঃ ৬\n\nডাকঘরঃ বড়লেখা - ৩২৫০\n\nPost office : Barlekha - 3250\n\nগ্রামঃ মুছেগুল\n\nVillage : Musegul\n\nপিতার নামঃ মোঃ খয়রুল ইসলাম\n\nFather's name: Md Khoyarul Islam\n\nDate of birth:\nFather's NID : 4626614897\n\nমাতার নামঃ নার্গিস পারভীন'\n\nMother's Name: Nargis Parvin'\n\nDate of birth:\nMother's NID: 4626612446★নাম: বাংলায়ঃস্বপন চক্রবওী",
+      "strongMarkers": 15
+    },
+    {
+      "id": 5,
+      "text": "★নাম ইংরেজিতেঃsabbani chakroborty \n\nস্থায়ী ও বর্তমান ঠিকানা: গ্রাম: জলঢুপ, ডাকঘর: জলঢুপ–৩১৭১, ৭ নং ওয়াড উপজেলা: বিয়ানীবাজার, জেলা: সিলেট \n    Jaldhup, P.O.: Jaldhup-3171, Upazila: Beanibazar, Dist: Sylhetনাম-  মোঃ মহি উদ্দিন ভূইয়া (MD MOHI UDDIN BHUIYAN), পিতা- আবদুল বাছির ভূইয়া( ABDUL BASIR BHUIYAN), মাতা- জোহরা খাতুন (JOHARA KHATUN), গ্রাম- নাওঘাট( NAWGAT)  ওয়ার্ড নং- ০৮( WORD NO-08) ডাকঘর- তালশহর( TALSHOHOR) উপজেলা- আশুগঞ্জ,(ASHOGONJ) জেলা- ব্রাক্ষণবারিয়া(BRAMONBARIA), জন্ম তারিখ- ১২/০১/১৯৭৭ ইং।নাম: সুমি আকতার\nName: Sumi Akter\nBirth: 10-01-1995\nলিঙ্গ: মহিলা \n\nপিতার,",
+      "strongMarkers": 7
+    },
+    {
+      "id": 6,
+      "text": "🗣️ ঠিকানা :BAROGHARIA ,SATONI , NATORE SADAR ,NATORE ( বারঘরিয়া,  ছাতনি , নাটোর সদর, নাটোর )নাম : মোছাঃ হাফিজা বেগম\nName : Mst. Hafija Begum\n\nজন্ম তারিখ : ৮.৫.১৯৭২\nData of birth : 08.05.1972\n\nপিতার নাম : মোঃ জহুরুল ইসলাম \nFather name : Md Jahurul Islam\nমাতার নাম : ইউ কে মনোয়ারা বেগম\nMother name : U K Monowara Begum\n\nSex : Female\n\nস্থায়ী ঠিকানা : \nগ্রাম : বাসা- ২০/৩১, বাবর রোড, ফ্ল্যাট: এ/৫,ব্লক-বি,মোহাম্মদপুর, ঢাকা- ১২০৭ জেলা: ঢাকা, \nওয়ার্ড- ৩২, ডিএনসিসি ওয়ার্ড ৩২, ঢাকা\nPermanent address: 20/31. Babor road, Flat- A/5, Block-b, Mohammadpur, Dhaka-1207, Ward-32,Dncc Ward 32, Dhaka \n\n\nজন্ম স্থান : বগুড়া\nPlace of birth: Bogura৮.৫.১৯৭২★নাম বাংলা:\nনিমা আক্তার",
+      "strongMarkers": 11
+    },
+    {
+      "id": 7,
+      "text": "★নামইংরেজিতেঃ\nAmbia Begum\nঠিকানা:বাংলা: উজিরের বাড়ি, আমিনপুর ,ডাকঘর:\nগোকর্ণঘাট -৩৪০০, ওয়ার্ড নং-০৭,\nব্রাহ্মণবাড়িয়া পৌরসভা,  ব্রাহ্মণবাড়িয়া সদর, ব্রাহ্মণবাড়িয়া।\nইংরেজি:\nUjirer Bari, Aminpur , \nP.o Gokarnaghat- 3400,\n Ward No 07,\nBrahmanbaria Paurashava,  Brahmanbaria Sadar, Brahmanbariaনাম (বাংলায়): ফাতেমা হাওলাদার জুঁই\nনাম (ইংরেজী):  Fatema Howlader jui\nজন্ম তারিখঃ  13/06/2012\nকত তম সন্তান: 1\nলিঙ্গ: মহিলা\n\nপিতার তথ্য",
+      "strongMarkers": 4
+    },
+    {
+      "id": 8,
+      "text": "নাম বাংলায়ঃ মোছাঃ মুক্তা আক্তার\nনাম ইংরেজিতেঃ MST. MOKTA AKTER\n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ GORONGOL BORADI\nইউনিয়ন/পৌরসভাঃ \nপোস্ট অফিসঃ PINGOLAKHATI\nপোস্ট কোডঃ \nউপজেলাঃ GOURNADI\nজেলাঃ BARISAL\nওয়ার্ড নং-\n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: \nUnion/Pourashova: \nPost Office:\nPost Code:\n\nPLACE OF BIRTH : DHAKAনাম বাংলাঃ মোসাঃ তানজিলা আক্তার\nName English: MST TANZILA AKTER\nবাবা-মায়ের কততম সন্তানঃ 01\nলিঙ্গঃ FEMALE\nমোবাইলঃ 01408481021\n\nDate of birth:  10/01/2012\n\nবিভাগঃ ঢাকা\nজেলাঃ নারায়নগঞ্জ\nউপজেলাঃ  রুপগঞ্জ\nইউনিয়ন/পৌরসভাঃ  গোলাইকান্দাইল\nওয়ার্ড নংঃ 06\nডাকঘরঃ ভূলতা-১৪৬২\nPost office : BHULTA-1462\nগ্রামঃ  গোলাইকান্দাইল\nVillage :  GHOLAIKANDAIL\n\n\nপিতার নামঃ  মোঃ রফিকুল ইসলাম\nFather's name: MD RAFIQUL ISLAM\nBirth (17) number : \nDate of birth:\nFather's NID :\n\nমাতার নামঃ  হালিমা\nMother's Name: HALIMA\nBirth (17) number: \nDate of birth:\nMother's NIDনাম- কাকুলী মারমা\nNAME- KAKULI MARMA\nDATE OF BIRTH- 05/04/2007\nকততম  সন্তান- 5\nপুরুষ/নারী- নারী\nপিতার নাম- ক্যজাই মারমা\nFATHER- KYAJAI MARMA\nপিতার জন্মনিবন্ধন নং- \n পিতার জন্ম তারিখ- 11/08/1967\nপিতার এনআইডি নং- 19634616531431109\nমাতার নাম- ঞোক্রই মারমা\nMOTHER- NEOKRAY MARMA\nমাতার জন্মনিবন্ধন নং- \nমাতার জন্ম তারিখ- 16/05/1984\nমাতার এনআইডি নং- 2851026316\nজন্মস্থানঃ খাগড়াছড়ি\nplace of birth- KHAGRACHHARI\nস্থায়ী ঠিকানা- \nবাড়ির নাম – \n গ্রাম- বীজিতোলা মারমা পাড়া,\nইউনিয়ন নাম- কমলছড়ি,\nওয়ার্ড নং- ০৮ নং ওর্য়াড\nডাকঘর (কোডসহ)- খাগড়াছড়ি-৪৪০০,\nউপজেলা- খাগড়াছড়ি সদর\nজেলা- খাগড়াছড়ি\nবিভাগ- চট্টগ্রাম\nইংরেজি ঠিকানা নিচে\nHouse Name – \nVillage- BEECHITOLA MARMA PARA,\nUnion Name- KAMALCHHARI\nWard No.- 07 NO WORD\nPost Office (with code)- KHAGRACHARI-4400\nUpazila- KHAGRACHARI SADAR\nDistrict- KHAGRACHARI\nDivision- CHATTOGRAMমোহাম্মদ আবু তাহের\nMOHAMMAD ABU TAHER\n01/01/1970\n\nজন্মস্থানঃ চট্টগ্রাম  \n\n\nমোহাম্মদ হাসান \nMOHAMMAD HASAN\n\nআবিদা খাতুন\nABIDHA KHATUN\n\nগ্রাম: কাঞ্চন নগর,ওয়ার্ড নং ০৮,কাঞ্চন নগর,চন্দননাইশ , চট্টগ্রাম \n\nVill:  KANCHAN NAGAR, WARD NO 8, KANCHAN NAGAR, CHANDANAISH, CHATTOGRAM★নাম: বাংলায়ঃ ফারিহা জাহান",
+      "strongMarkers": 20
+    },
+    {
+      "id": 9,
+      "text": "★নাম ইংরেজিতেঃ KURSIDA BEGUM\n\nঠিকানা: NATUN PARA, WARD NO - 07,  JOARIANALA, RAMU,  COX’S BAZAR( নতুন পাড়া, ওয়ার্ড নং -০৭,  জোয়ারিয়ানালা, রামু, কক্সবাজার)রিনা রানী\nRINA RANI \n20/06/2008\n1st Child \nFemale \n\nরিপন চন্দ্র মালী\nRIPON CHANDRA MALI\n\nসুচিত্রা রানী \nSUCHITRA RANI \n\n\nগ্রামঃ তালুক মৃতিঙ্গা, ডাকঘরঃ কুর্শামারী-৫৫০০, ওয়ার্ড-০২, গোকুন্ডা,  লালমনিরহাট সদর, লালমনিরহাট\n\nVillage: Taluk Mritinga, Post Office: Kurshamari-5500, Ward-02, Gokunda, Lalmonirhat Sadar, Lalmonirhat\n\n\nডট হবেমোসাম্মৎ সুমী আক্তার \nMOSAMMAT SUMI AKTER\n26/08/2007\n3rd Child\nFemale\n\nমোঃ রবিউল ইসলাম \nMD RABIUL ISLAM \n\nমোছাঃ মাজেদা বেগম \nMST MAZEDA BEGUM \n\nগ্রামঃ বালা বামুনিয়া, ডাকঘরঃ ফকিরহাট- ৫৭৩০, ওয়ার্ড নং-৬, পবনাপুর ইউনিয়ন, পলাশবাড়ী, গাইবান্ধা\n\nVillage: Bala Bamunia, Post Office: Fakirhat- 5730, Ward No. 6, Pabnapur Union, Palashbari, Gaibandhaনাম : মোসাঃ লামিয়া আক্তার \nNAME : Mst. Lamia Akter\nসন্তানের ক্রমঃ \nলিঙ্গঃ নারী \nজন্ম তারিখঃ 03/08/2007\n\nপিতার নাম- রোস্তম ছৈয়াল\nFather- ROSTUM SAYAL\nDob: \nBirth c. No: \nNID - \n\nমাতার নামঃ ফাতেমা\nMother Name: FATEMA\nDob: \nBirth c. No: \nNID - \n\nজন্মস্থান : শরীয়তপুর \nShariatpur\n\nঠিকানাঃ\nকিরননগর , দক্ষিণ তারাবুনিয়া, ওয়ার্ড নং - ০৮, বালারহাট-৮০৩০, সখিপুর, শরীয়তপুর ।\n\nAddress:\nKironogor , Dokkhin Tarabunia, Ward No- 08, Balarhat-8030, Shakhipur, Shariatpur.নতুন নিবন্ধনের তথ্য",
+      "strongMarkers": 14
+    },
+    {
+      "id": 10,
+      "text": "★ Village :   Section- 12, Block -C, House- 25নাম:  নয়নতারা  nayantara\nজন্ম তারিখ : 05-04-2008\nসন্তান নং ০1\nলিঙ্গ : মেয়ে \nবিভাগ : ঢাকা  DHAKA \nজেলা :কিশোরগঞ্জ  KISHOREGANJ \nউপজেলা : বাজিতপুর BAJITPUR\nইউনিয়ন :  মাইজচর Maijchar\nওয়াড নং: ০৮\nপো:হুমাইপুর Humaipur \nগ্রাম : বাহেরবালী  Baherbali \nপিতার নাম  : আনোয়ার হোসেন  Anwar hossin\nমাতার নাম : শিরিনা  Shirina\n মাতার জন্ম তারিখ \nমাতার NID কার্ডের নাম্বার : \n\nমোবাইল নাম্বারনামঃ আজহার আলী\nName:AZAHAR ALI\n\nজন্ম তারিখঃ 30/12/1983\nলিঙ্গঃ পুরুষ\n\nগ্রামঃ তামাট\nডাকঘরঃ তামাট বাজার\nইউনিয়নঃ কাচিনা\nথানাঃ ভালুকা\nজেলাঃ ময়মনসিংহ।\n\nVill- Tomat\nPost- Tomat Bazar\nUnion- Kachina\nP/S- Bhaluka\nDist- Mymensingh\n\nপিতার নাম: রোসতম আলী\nFather Name- Rostom Ali\nনিবন্ধন নাম্বারঃ \nজন্ম তারিখ ; \nপিতার জাতীয়তা:  বাংলাদেশী\n\nমাতার নাম: ইয়ারজান\nMother Name: Yerjan\n\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ \nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃনামঃ মোসাঃ লিমা আক্তার\nName:MST LIMA AKTER\n\nজন্ম তারিখঃ 05/05/2000\nলিঙ্গঃ মহিলা\n\nগ্রামঃআদাবর\nডাকঘরঃ মোহাম্মদপুর\nইউনিয়নঃ মোহাম্মদপুর\nথানাঃ মোহাম্মদপুর\nজেলাঃ ঢাকা সিটি\n\nVill- ADABOR\nPost- MOHAMMADPUR\nUnion- MOHAMMADPUR\nP/S- MOHAMMADPUR\nDist- DHALA SITE\n\nপিতার নাম: মোঃ কাঞ্চন\nFather Name-MD KANCHAN\nনিবন্ধন নাম্বারঃ \nজন্ম তারিখ ; \nপিতার জাতীয়তা:  বাংলাদেশী\n\nমাতার নাম: চায়না আক্তার\nMother Name: CHAINA AKTER\n\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ \nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃ★নাম বাংলায়ঃ সৌরভ সাহা",
+      "strongMarkers": 13
+    },
+    {
+      "id": 11,
+      "text": "★Place of Birth: Dhakaনাম বাংলা : মোঃ তামিম মিয়া \n\nName English : Md Tamim Miya \n\nলিঙ্গঃ পুরুষ\n\nসন্তান নং : ০১ \n\nDate of Birth : 01/06/2005\n\nজন্মস্থানঃ বাগেরহাট \n\nPlace of Birth : Bagerhat \n\nপিতার নাম: ননি মিয়া \n\nFather's Name :  Noni Mia \n\nমাতার নামঃ  : মাহামুদা\n\nMother's Name : Mahmuda \n\nস্থায়ী ঠিকানাঃ উদয়পুর আড়ুয়াকান্দী মোল্লাহাট, ওয়ার্ড-৪ উদয়পুর, মোল্লাহাট, বাগেরহাট, \n\nPermanent Address : Udaypur Aruakandi Mollahat,Ward-4,Udaypur,Mollahat,Bagerhat,নাম বাংলা : মোসাঃ সিমা \n\nName English : Mst Shima \n\nলিঙ্গঃ নারী \n\nসন্তান নং : ০১ \n\nDate of Birth : 01/01/2003 \n\nজন্মস্থানঃ ভোলা \n\nPlace of Birth : Bhola \n\nপিতার নাম: হজরত আলী \n\nFather's Name : Hazrat Ali \n\nমাতার নামঃ  : মোসাঃ ছকিনা খাতুন \n\nMother's Name :  Mst Sokina Khatun\n\nস্থায়ী ঠিকানাঃ পাঙ্গাশিয়া, গজারিয়া, লালমোহন, ভোলা \n\nPermanent Address :Pangasia,Gazaria, Lalmohan, Bholaনাম বাংলা : ছামিয়া আক্তার \n\nName English :Samia  Akter \n\nলিঙ্গঃ নারী \n\nসন্তান নং : ০৩ \n\nDate of Birth :11/11/2007\n\nজন্মস্থানঃ ভোলা \n\nPlace of Birth : Bhola \n\nপিতার নাম: হজরত আলী \n\nFather's Name : Hazrat Ali \n\nমাতার নামঃ  : মোসাঃ ছকিনা খাতুন \n\nMother's Name :  Mst Sokina Khatun\n\nস্থায়ী ঠিকানাঃ পাঙ্গাশিয়া, গজারিয়া, লালমোহন, ভোলা \n\nPermanent Address :Pangasia,Gazaria, Lalmohan, Bholaনামঃ সেলিম রেজা\nName:SELIM REZA\n\nজন্ম তারিখঃ 01/09/1987\nলিঙ্গঃ পুরুষ\n\nগ্রামঃ দিঘীর চালা\nডাকঘরঃ এবাদতনগর\nইউনিয়নঃ কাকড়াজান\nথানাঃ সখিপুর\nজেলাঃ টাঙ্গাইল।\n\nVill- DIGHIR CHALA\nPost- ABADATNAGAR\nUnion- KAKRAJAN\nP/S- SAKHIPUR\nDist- TANGAIL\n\nপিতার নাম: কুরবান আলী\nFather Name-KURPAN ALI\nনিবন্ধন নাম্বারঃ \nজন্ম তারিখ ; \nপিতার জাতীয়তা:  বাংলাদেশী\n\nমাতার নাম: খুদেজা বেগম\nMother Name: KHODEZA BEGUM\n\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ \nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃনাম বাংলা : জুনাইদ ইসলাম \n\nName English : Junaid Islam \n\nলিঙ্গঃ  পুরুষ\n\nসন্তান নং : ০২\n\nDate of Birth : 02/08/2017\n\nজন্মস্থানঃ লক্ষীপুর \n\nPlace of Birth : Lakhipur \n\nপিতার নাম: মোঃ সোহেল\n\nFather's Name : Md Sohel \n\nমাতার নামঃ  : মোসাঃ নাসিমা আক্তার \n\nMother's Name :   Mst Nasima Akter \n\nস্থায়ী ঠিকানাঃ হাজিমাড়া, ইসলামগঞ্জ,রায়পুর,লক্ষীপুর \n\nPermanent Address : Hajimara, Islamganj,Raipur,Lakhipurনাম বাংলা : সুমাইয়া ইসলাম \n\nName English : Sumaiya Islam \n\nলিঙ্গঃ  নারী \n\nসন্তান নং : ০ ১\n\nDate of Birth : 28/07/2010\n\nজন্মস্থানঃ লক্ষীপুর \n\nPlace of Birth : Lakhipur \n\nপিতার নাম: মোঃ সোহেল\n\nFather's Name : Md Sohel \n\nমাতার নামঃ  : মোসাঃ নাসিমা আক্তার \n\nMother's Name :   Mst Nasima Akter \n\nস্থায়ী ঠিকানাঃ হাজিমাড়া, ইসলামগঞ্জ,রায়পুর,লক্ষীপুর \n\nPermanent Address : Hajimara, Islamganj,Raipur,Lakhipurনামঃ মোছাঃনুসরাত জাহান প্রীতি \nName: Mst. Nusrat Jahan prity\n\nজন্ম তারিখঃ 09/01/2008\nসন্তানঃ ২য়\nলিঙ্গঃ মহিলা\n\nজন্মস্থানঃ নওগা\n\nস্থায়ী ঠিকানা বাংলাঃ পশ্চিম বালুভরা, রানীনগর ৬৫৯০- খট্টেশ্বর,রানীনগর নওগাঁ, রাজশাহী \n\nParmanet Adders: Paschim BaluVhara,Raninagar 6590- Khatteshwar, raninagar naogaon Rajshahi \n\n\nপিতার নাম:মোঃইসলাম হোসেন\n\nFather Name:Md. Islam hossen\n\nজন্ম তারিখঃ16/08/1987\n\nমাতার নাম:মোছাঃ\nশাপলা বেগম\nMother Name: Mst.Shapla Begumনাম:অনিক\nName:Anik\nজন্ম তারিখ :01/12/1995\n পিতার নাম:ইমাম হাসান\nFather Name:Imam hasan\nমাতার নাম:মোসা:আছমা আক্তার\nMother Name:mst asma akter\nগ্রাম:বাখরনগর\nvillage:Bakharnagar\nডাকঘর:বাখরনগর\npost:Bakharnagar\nউপজেলা:মুরাদনগর\nUpazela:muradnagar\n জেলা: কুমিল্লানাম: বাংলায়ঃ  শাহিন",
+      "strongMarkers": 17
+    },
+    {
+      "id": 12,
+      "text": "★ জন্মস্থানঃ মুন্সীগঞ্জনাম: মো: রাকিব হোসেন রানা\nname MD Rakib Hossain Rana\nজন্ম তারিখ :২১/০৭/২০০৭\nকত তম সন্তান: ০১\nলিঙ্গ : পুরুষ\n \nপিতার নাম:মোঃ লিটন মিয়া\nfather's name: MD Liton Mia\n\nমাতার নাম : লিপি আক্তার\nmother's name : Lipi Akter\n\nগ্রাম ভাঙ্গানগর,ডাকঘর : চন্দ্রনাইল,থানা:  মুরাদনগর,\nওয়ার্ড: ০১,জেলা কুমিল্লা, বাংলাদেশ\n\nVillage: Bhanganagar, Post Office: Chandranail ,Police Station: Muradnagar, Ward: 01, District: Comilla, Bangladesh.নাম: বাংলায়ঃ   মোবারক হোসেন",
+      "strongMarkers": 14
+    },
+    {
+      "id": 13,
+      "text": "★ জন্মস্থানঃ MUNSHUGINJনামঃ ইয়াছিন আরফাত\nName: Yasin Arfat\nজন্মস্থান: চট্টগ্রাম\nজন্ম তারিখঃ 10/06/2003\nবাবা-মায়ের কত তম সন্তানঃ 3\nপিতার নামঃ মীর আহমদ\nFathers name : Mir Ahmed\nNid no: 9139114723\nBirth Registration Number-\nমাতার নামঃ জুলেখা বেগম\nMothers Name: Joleka Begum\nNid no: \nDeath Registration Number-  19821514718129740\nধর্মঃ  ইসলাম\nলিঙ্গ: পুরুষ\nPERMANENT ADDRESS: Vill: Chakfirani(Dullover Para) , Post Office: Bhabanipur, Word: 08 , Union: Barahatia, Upazila: Lohagara, District: Chattogram.\n\nস্থায়ী ঠিকানা : গ্রাম: চাকফিরানী (দুল্লভের পাড়া), ডাকঘর: ভবানীপুর-৪৩৯৬ , ওয়ার্ড: ৮, ইউনিয়ন: বড়হাতিয়া,  উপজেলা: লোহাগাড়া, জেলা: চট্টগ্রামনামঃ মোসা: জান্নাতুল \nName:Most jannatul\nজন্ম তারিখঃ 30/06/2008\nইংরেজি তে = \nলিঙ্গঃ  মহিলা\n ৩. জন্মস্থানের ঠিকানাঃ বরগুনা\nঠিকানাঃ \nবাসাঃ \nগ্রামঃ গোজখালী\nডাকঘর:বাইবুনিয়া \nইউনিয়নঃ আমতলী \nথানাঃ \nজেলাঃ \nHome- \nVill- Gosskhali\nPost- bybunia\nUnion- Amtoli\nP/S- \nDist- \nপিতার নাম: মো:আলমগীর   মিয়া \nFather Name:  Md  Alamgir  Mia \nপিতার জাতীয়তা:  বাংলাদেশী \n৫. মাতার তথ্যঃ- \nমাতার নাম: মোসা: মায়া বেগম\nMother Name: Most Maya Begum\nমাতার জাতীয়তা:বাংলাদেশীFormate_Birth Certificate_blank",
+      "strongMarkers": 18
+    },
+    {
+      "id": 14,
+      "text": "নামঃ জেরিন শেখ\t\t \nName: ZERIN SHEIKH\nDate Of Birth: 08/08/2026\nকত তম সন্তানঃ 3\nধর্ম: ইসলাম\n  লিঙ্গঃ FEMALE \n*জন্মস্থানঃ পোল্লা, ইতালি\nবিভাগঃ খুলনা\nজেলাঃ খুলনা \nDistrict: KHULNA \nউপজেলাঃ খুলনা সদর\nUpzilla: KHULNA SADAR\nওয়ার্ডঃ  24\nডাকঘরঃ খুলনা সদর-৯১০০\nPost: KHULNA SADAR-9100\nগ্রামঃ  ১৫ টুটপাড়া,সেন্ট্রাল রোড\nVillage: 15 TUTPARA, CENTRAL ROAD\nপিতার নামঃ  শাহীন শেখ\nFather's name: SHAHEEN SHEIKH\nFather brc:19810003802011893\nমাতার নাম:  তানিয়া সুলতানা \nMother's name: TANIA SULTANA\nMother brc:19984717567275234*নতুন নিবন্ধনের তথ্য♦️",
+      "strongMarkers": 16
+    },
+    {
+      "id": 15,
+      "text": "★ Divition : Mymensingh‎এই ফরমটা পূরণ করে দেন।\n‎নামের আগে পরে কোন ডট ব্যবহার করা যাবে না বা কমা দেওয়া যাবে না\n‎এন আইডি নাম্বার অবশ্যই ইংরেজিতে লিখতে হবে\n‎\n‎\n‎বাংলা নামঃ মোহাম্মদ হাসান\n‎English Name: MOHAMMAD HASAN\n‎বাবা মায়ের কত তম সন্তানঃ ০১\n‎\n‎জন্ম তারিখ ইংরেজিঃ  01/06/2005\n‎লিঙ্গঃ পুরুষ\n‎\n‎বিভাগঃ  চট্টগ্রাম\n‎\n‎জেলাঃ চট্টগ্রাম\n‎\n‎উপজেলাঃ  ফটিকছড়ি  \n‎\n‎ইউনিয়নঃ ১০নং সুন্দরপুর ইউ পি\n‎ওয়ার্ড নাম্বারঃ03\n‎\n‎ডাকঘরঃ আজিমপুর\n‎Post Office: AZIMPUR\n\n‎গ্রামঃ   পূর্ব আজিমপুর\n‎Village: EAST AZIMPUR\n‎\n‎বাসা হোল্ডিং নং বাংলাঃ কালা গাজীর বাড়ী\n‎বাসা হোল্ডিং নং ইংরেজীঃ KALA GAZIR BARI\n\n‎পিতার নামঃ মোঃ আব্দুল শুক্কুর\n‎Father's Name: MD ABDUL SUKKUR\n‎পিতার আইডি নং : 4179549508\n‎পিতার জন্ম নিবন্ধন নং- \n‎\n‎মাতার নামঃ খালেদা বেগম\n‎Mother's Name: KHALEDA BEGUM\n‎ইংরেজি মায়ের আইডি নং:- 1513395003820\n‎মাতার জন্ম নিবন্ধন নং- \n‎                               \n‎\n‎মোবাইল নাম্বারঃ\n‎*নতুন নিবন্ধনের তথ্য♦️",
+      "strongMarkers": 15
+    },
+    {
+      "id": 16,
+      "text": "★ Divition : Mymensingh\n\nপূর্বে নিবন্ধন করানাম: ময়না আক্তার\nName: MOYNA AKTER\nবাবা-মায়ের কততম সন্তানঃ 01\nলিঙ্গঃ  মহিলা\nDATE OF BIRTH: 22-05-2007\n\nজন্মস্থান:  চট্রগ্রাম / CHATTAGRAM \n\nস্থায়ী ঠিকানা : আম্বিয়া ভিলা, কোরবান আলী সওদাগর পাড়া, দক্ষিণ হালিশহর, সেইলর্স কলোনি- ৪২১৮, চট্রগ্রাম পোর্ট, চট্রগ্রাম\n\nPERMANENT ADDRESS: AMBIA VILA, KORBAN ALI SOUDAGOR PARA, DAKKHIN HALISAHAR, SEILORS COLONY- 4218, CHATTOGRAM PORT, CHATTOGRAM \n\nপিতার নাম: মোঃ আলী\nFATHER'S NAME: MD ALI\n\n\nমাতার নামঃ জানু বেগম '\nMOTHER'S NAME: JANU BEGUM 'নাম বাংলাঃ- নওরিন জাহান ইলমা\n\nনাম ইংরেজী- Nowrin Jahan Elma \n\nজন্ম তারিখ-24-02-2008\n\nলিঙ্গ-FeMale\n\nবাবা নাম বাংলাঃ- মোঃ হযরত আলী\n\nবাবা নাম ইংরেজী- Md Hazrat Ali\n\nমা নাম বাংলাঃ- নাজনীন\n\nমা নাম ইংরেজী- Najnin\n\nজন্মস্থান- ঢাকা\nPlace of birth- Dhaka\n\n(পিতার ঠিকানা) \n\nডাকঘরঃ হাসানহাট\nP/O- Hasonhat\n\nগ্রামঃ  সাহাপুর\nVill- Shahapur\n\n\nথানা-  সদর\nThana-  Shodor\n \nজেলা- নোয়াখালী\nDist- Noakhaliনামঃ মোঃ  রকি\nName: MD:  ROKI\nজন্ম তারিখ :  ১০/০৬/২০০৫\nDate of Birth:  10/06/2005\n\nপিতার নাম : মো:তোফাজ্জেল হোসেন\nFather's Name: MD. TUFAJGJEL HOSSAIN \nপিতার Brc নং-2380202792\nDOB :  01/01/1968\nজন্ম নিবন্ধন নম্বর :      , \nমাতার নাম: মোছাঃ হামিদা খাতুন\nMother's Name: MST: Hamida Khatun \nমায়ের Brc নং:-1810731769051\nDob: 01/02/1970\nজন্ম নিবন্ধন নম্বর:\nগ্রাম:  বিনোতপুর\nVillage:  BINOT PUR\n\nডাকঘর :  ডাউকি বেলগাছি\nPost DAUKI BELGHACHI Durgapur-7210\n\nইউনিয়ন: ডাউকি \nUnion : DAUKI\n\nওয়ার্ড নাম্বার : ৩\nWord No : 3\n\nউপজেলা : আলমডাঙ্গা \nUpazela: ALAMDANGA\n\nজেলা: চুয়াডাঙ্গা \nDistrict : CHUADANGA \n\nবিভাগঃ খুলনা \nDIVISION : KHULNA \n\nবাবা মায়ের কত তম সন্তান : ১\n\nলিঙ্গ : পুরুষ \nSex : Male‎এই ফরমটা পূরণ করে দেন।\n‎নামের আগে পরে কোন ডট ব্যবহার করা যাবে না বা কমা দেওয়া যাবে না\n‎এন আইডি নাম্বার অবশ্যই ইংরেজিতে লিখতে হবে\n‎\n‎\n‎বাংলা নামঃ মোহাম্মদ জাহেদুল ইসলাম\n‎English Name: MOHAMMAD JAHEDUL ISLAM\n‎বাবা মায়ের কত তম সন্তানঃ ০৪\n‎\n‎জন্ম তারিখ ইংরেজিঃ  03/07/2005\n‎লিঙ্গঃ পুরুষ  \n‎\n‎বিভাগঃ  চট্টগ্রাম\n‎\n‎জেলাঃ চট্টগ্রাম\n‎\n‎উপজেলাঃ ফটিকছড়ি\n‎\n‎ইউনিয়ন/পৌরসভাঃ ফটিকছড়ি পৌরসভা\n‎ওয়ার্ড নাম্বারঃ\n‎\n‎ডাকঘরঃ ফটিকছড়ি\n‎Post Office: FATIKCHHARI\n\n‎গ্রামঃ দক্ষিণ রাঙ্গামাটিয়া\n‎Village: SOUTH RANGAMATIA\n‎\n‎বাসা হোল্ডিং নং বাংলাঃ ইউসুফ আলীর বাড়ী\n‎বাসা হোল্ডিং নং ইংরেজীঃ YUSUF ALIR BARI\n\n‎পিতার নামঃ মোহাম্মদ শফি\n‎Father's Name: MOHAMMED SAFI\n‎পিতার আইডি নং : 4181513054\n‎পিতার জন্ম নিবন্ধন নং- \n‎\n‎মাতার নামঃ হাছিনা বেগম\n‎Mother's Name: HASINA BEGUM\n‎‎ইংরেজি মায়ের আইডি নং:- 6431529178\n‎মাতার জন্ম নিবন্ধন নং- \n‎                               \n‎\n‎মোবাইল নাম্বারঃ\n‎♦️নতুন নিবন্ধনের তথ্য♦️",
+      "strongMarkers": 22
+    },
+    {
+      "id": 17,
+      "text": "★★মোবাইল নম্বরঃ01722482307\n\n♥️♠️সঠিক অথ্য দিয়ে সহযোগিতা করোন /আপনার তথ্য ভুল প্রমানিত হলে কাজ বাতিল করা হবে। ধন্যবাদ আপুনাকে ♠️♥️‎♦নতুন নিবন্ধনের তথ্য♦ \n‎\n‎★নাম: বাংলায়ঃ সুলতান বাদশা\n‎★ইংরেজী: Sultan Badsha\n‎★জন্ম তারিখ: 01-02-2001\n‎★লিঙ্গঃ পুরুষ \n‎\n‎            ♦পিতার তথ্য♦\n‎★নাম বাংলায়ঃ মোঃ রজিবুল ইসলাম\n‎★নাম ইংরেজিতেঃ Md Razibul Islam\n‎★জাতীয়তাঃ BANGLADESHI \n‎\n‎            ♦মাতার তথ্য♦\n‎★নাম বাংলায়ঃ সেলিমা আক্তার\n‎★নাম ইংরেজিতেঃ Selima Akter\n‎★জাতীয়তাঃ BANGLADESH \n‎\n‎     ♦♦♦ঠিকানা:♦♦♦\n‎★গ্রামঃ \n‎★Village: \n‎★ডাকঘর : \n‎★ ইউনিয়ন: \n‎★Union: \n‎★ Postoffice : \n‎★Post code:\n‎★উপজেলাঃ\n‎★Upzala: \n‎★জেলা: সুনামগঞ্জ\n‎★Districts: Sunamganj\n‎★বিভাগ: সিলেট\n‎★ Division : Sylhet\n‎★ জন্মস্থানঃ সুনামগঞ্জ\n‎‎♦নতুন নিবন্ধনের তথ্য♦ \n‎\n‎★নাম: বাংলায়ঃ মোঃ সাব্বির\n‎★ইংরেজী: Md Sabbir\n‎★জন্ম তারিখ: 26-07-2009\n‎★লিঙ্গঃ পুরুষ\n‎\n‎            ♦পিতার তথ্য♦\n‎★নাম বাংলায়ঃ মোঃ মঈন উদ্দিন\n‎★নাম ইংরেজিতেঃ Md Moin Uddin\n‎★জাতীয়তাঃ BANGLADESHI \n‎\n‎            ♦মাতার তথ্য♦\n‎★নাম বাংলায়ঃ মোছাঃ সাবিয়া বেগম\n‎★নাম ইংরেজিতেঃ Mst Sabia Begum\n‎★জাতীয়তাঃ BANGLADESH \n‎\n‎     ♦♦♦ঠিকানা:♦♦♦\n‎★গ্রামঃ \n‎★Village: \n‎★ডাকঘর : \n‎★ ইউনিয়ন: \n‎★Union: \n‎★ Postoffice : \n‎★Post code:\n‎★উপজেলাঃ\n‎★Upzala: \n‎★জেলা: সুনামগঞ্জ\n‎★Districts: Sunamganj\n‎★বিভাগ: সিলেট\n‎★ Division : Sylhet\n‎★ জন্মস্থানঃ সুনামগঞ্জ\n‎মোঃ রিফাত \nMd Rifat\n\n01/06/2012\nDhaka \n\nমোঃ জুয়েল\nMd Jueal\n\nমোসাঃ হাসিনা\nMst Hasina\n\nআবু বকরপুর, আমিনাবাদ, চর ফ্যাশন, ভোলা*নিজের তথ্য-\nনাম (বাংলায়):  মিতু আক্তার \n\nনাম (ইংরেজী): Mitu Akter\n\nজন্ম তারিখ: 22/04/2009\n\nলিঙ্গ: মহিলা\n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ হরিপুর, ওয়ার্ড নং-০৬, রায়পুরা পৌরসভা, নরসিংদী। \n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVill: Horipur, Ward No-06, Raipura Paurashava, Narsingdi. \n\nজন্মস্থান (বাংলায়)-\nজেলা: ঢাকা\nDistrict: Dhaka \n\nপিতার তথ্য",
+      "strongMarkers": 14
+    },
+    {
+      "id": 18,
+      "text": "★আবেদনকারী/অভিভাবকের মোবাইল নাম্বারঃ 01540-358745শিউলি বেগম\nShiuli Begum\n\n01/01/2000\nব্রাহ্মণবাড়িয়া\n\nমোঃ সফিকুল ইসলাম \nMd Safiqul Islam\n\nশাজেদা বেগম\nShajeda Begum\n\nবড়ি কান্দি, মধ্যপাড়া, বড়ি কান্দি, নবীনগর, ব্রাহ্মণবাড়িয়ামোঃ আকাশ\nMd Akash\n\n18/12/2006\nসিলেট\n\nমোঃ ইকরাম\nMd Ikram \n\n\nরোহেনা বেগম \nRohena Begum \n\n \nশ্রীনগর, রামকৃষ্ণপুর, কলসপাড়, হোমনা, কুমিল্লা\nSrinagar, Ramkrishnapur, Kalaspar, Homna, Cumilla*নিজের তথ্য-\nনাম (বাংলায়): জাহিদা আক্তার\nনাম (ইংরেজী): Jahida Akter \nজন্ম তারিখ: 01/02/2008\nলিঙ্গ: মহিলা \n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ বাদাপাড়া, পাকুড়িয়া, চৈতনখিলা-২১০০, শেরপুর সদর, শেরপুর \n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVill: Badapara, Pakuria, Chaitankhila-2100, Sherpur Sadar, Sherpur \n\nজন্মস্থান (বাংলায়)-\nজেলা: ঢাকা\nDistrict: Dhaka \n\nপিতার তথ্য",
+      "strongMarkers": 7
+    },
+    {
+      "id": 19,
+      "text": "★আবেদনকারী/অভিভাবকের মোবাইল নাম্বারঃ 01540-358745*নিচের ফরমটি সঠিক ভাবে পূরণ করে দিবেন (খেয়াল রাখবেন যেনো কোনো ভুল না হয়, যেটা আপনার জানা নেই সেই ঘরটি খালি রাখবেন)*\n⚠️ _বাংলা ইংরেজি দুটোই পূরন করবেন_ ⚠️\n\n*নিজের তথ্য-*\nনাম (বাংলায়) আনোয়ার \nনাম (ইংরেজী): Anwar\nজন্ম তারিখ: 10-09-1968\nকত তম সন্তান: 1\nলিঙ্গ:\n\n*স্থায়ী ঠিকানা (বাংলায়):*\nগ্রামঃ ফতেরকান্দি\nইউনিয়ন/পৌরসভাঃ\nপোস্ট অফিসঃ ঘরমোড়া বাজার\nপোস্ট কোডঃ\nউপজেলা: হোমনা\nজেলাঃ  কুমিল্লা\nওয়ার্ড নং-৫\n\n*স্থায়ী ঠিকানা (ইংরেজী)-*\nVillage: Foterkandi \nUnion/ Pourashova:\nPost Office: Gharmora Bazar\nPost Code:\nUpazila: Homna\nDistrict: Cumilla\nWard No: 5\n\n*জন্মস্থান (বাংলায়)-*\nজেলা কুমিল্লা\nDistrict: Cumilla\n\n*পিতার তথ্য",
+      "strongMarkers": 11
+    },
+    {
+      "id": 20,
+      "text": "নাম বাংলায়: মোতালেব মোল্লা \nনাম ইংরেজিতেঃ  MOTALEB MOLLA\nভোটার আইডি নম্বর-\nজন্মনিবন্ধন নম্বর-\nজন্মতারিখ-\n\n*মাতার তথ্য-*",
+      "strongMarkers": 1
+    },
+    {
+      "id": 21,
+      "text": "নাম বাংলায়: শাহিনা বেগম\nনাম ইংরেজিতেঃ SAHINA  BEGUM\nভোটার আইডি নম্বর-\nজন্মনিবন্ধন নম্বর-\nজন্মতারিখ-\n\nসক্রিয় মোবাইল নাম্বার:মেজবাহ হোসেন হামজা\nMEJBHA HOSAIN HAMZA\n08/12/2021\n\nপিতা- মোঃ সাদ্দাম হোসেন\nMD SADDAM HOSAIN\n19876710229147485\n10/07/1987\n\nমাতা- মেহেনাজ আরা মেরী\nMEHNAJ ARA MARY\n199267102291483\n15/08/1992\n\nস্থায়ী ঠিকানা\nবালিয়াপাড়া, বালিয়াপাড়া, ওয়াড-৩, ব্রাম্মন্দী, আড়াইহাজার, নারায়ণগঞ্জ\n\nজন্ম স্থান ও বর্তমান ঠিকানা: গ-২৫, মহাখালী, গুলশান-1212, ওয়ার্ড-20, ঢাকা উত্তর সিটি।\n\nজন্ম স্থান এ আবেন করবেন, ঢাকা উত্তর 20 নং ওয়ার্ডে*নামঃ কামরুন নাহার \nName: KAMRUN NAHAR\n\nজন্ম তারিখঃ 19/09/1998\nইংরেজি তে = \nলিঙ্গঃ নারী\nকত তম সন্তানঃ৩\n\n\n৩. জন্মস্থানের ঠিকানাঃ\n\n*জন্ম স্থান  কি দিবেন লিখে দেন*\n\nবাসাঃ জাফর ইকবাল হোসেনের বাড়ী \nগ্রামঃ পূর্ব ছিলোনীয়া\nডাকঘরঃ ছনুয়া বাজার ৩৯০১\nইউনিয়নঃ ছনুয়া ইউনিয়ন \nথানাঃ ফেনী সদর\nজেলাঃ  ফেনী \nHome- JAFAR IQBAL HOSSEN ER BARI\nVill- EAST CHILONIA \nPost- CHANUA BAZAR\nUnion- CHANUA UNION\nP/S- FENI SADAR\nDist- Chattogram \n\n\n\nপিতার নাম: রুহুল আমিন \n\n\nFather Name : RUHUL AMIN\n\nনিবন্ধন / এনআইডি নাম্বারঃ 8255853916\n\nজন্ম তারিখ 19/03/1962\n\nপিতার জাতীয়তা:  বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: ফিরোজা বেগম\n\n\nMother Name: FIROJA BEGUM \n\nনিবন্ধন/ এনআইডি নাম্বার: 4170020640 \n\nজন্ম তারিখঃ 14/03/1972\n\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃ 01877840995নামঃ মোঃ রিফাত হোসেন\nName: MD RIFAT HOSSEN \n\nজন্ম তারিখঃ ০৭-০১-২০০৬\nইংরেজি তে = 07-01-2006\nলিঙ্গঃপুরুষ \nকত তম সন্তানঃ ০৩\n\n\n৩. জন্মস্থানের ঠিকানাঃ টাঙ্গাইল \n\n*জন্ম স্থান  কি দিবেন লিখে দেন   \nবাসাঃ \nগ্রামঃ ঝাওয়াইল\nডাকঘরঃ ঝাওয়াইল\nইউনিয়নঃ ঝাওয়াইল ইউনিয়ন পরিষদ\nথানাঃ গোপালপুর \nজেলাঃ  টাঙ্গাইল\nHome-\nVill- \nPost- \nUnion-\nP/S- \nDist-\n\n\n\n\nপিতার নাম: মোঃ আব্দুল জলিল \n\n\nFather Name :  Md. Abdul Jalil\n\nনিবন্ধন নাম্বারঃ \n\nজন্ম তারিখ \n\nপিতার জাতীয়তা:  বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: মোসাঃ রাফিয়া বেগম \n\n\nMother Name: mst Rafia Begum\n\nনিবন্ধন নাম্বারঃ \n\nজন্ম তারিখঃ \n\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃনাম বাংলাঃ খুশি আক্তার টিনা\nName English:  KUSHI AKTER TINA\nবাবা-মায়ের কততম সন্তানঃ 4\nলিঙ্গঃ Fmale\n\nDate of birth: 02/01/2007\n\nবিভাগঃ ঢাকা \nজেলাঃ নারায়ণগঞ্জ \nউপজেলাঃ  নারায়ণগঞ্জ \nইউনিয়ন/পৌরসভাঃ নারায়ণগঞ্জ সিটি কপোরেশন \nওয়ার্ড নংঃ Ncc Ward 15\n\nডাকঘরঃ নতুন জিমখানা নারায়ণগঞ্জ-১৪০০\nPost office : New Jimkkhana Narayanganj-1400\n\nগ্রামঃ  ৬৪ বঙ্গবন্ধু রোড\nVillage : 64 Bangobondhu Road\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No: \n\nপিতার নামঃ খোরশেদ আলম\nFather's name: KHORSHED ALAM\nBirth (17) number : \nDate of birth: \nFather's NID :\n\nমাতার নামঃ  সুইটি বেগম\nMother's Name:  SWEETY BEGUUM\nBirth (17) number: \nDate of birth: \nMother's NID:\nমোবাইলঃ 01881279478নাম বাংলাঃ সান্তু পাল\nName English:  SANTU PAUL\nবাবা-মায়ের কততম সন্তানঃ 4\nলিঙ্গঃ male\n\nDate of birth: 06/12/1999\n\nবিভাগঃ চট্টগ্রাম \nজেলাঃ চাঁদপুর \nউপজেলাঃ  হাজীগঞ্জ \nইউনিয়ন/পৌরসভাঃ ২নং বাকিলা  ইউনিয়ন \nওয়ার্ড নংঃ 09\n\nডাকঘরঃ বাকিলা\nPost office : BAKILA\n\nগ্রামঃ  খলাপাড়া\nVillage : KHALAPARA\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No: \n\nপিতার নামঃ গৌতম পাল\nFather's name: GOTUM PAUL\nBirth (17) number : \nDate of birth: \nFather's NID :\n\nমাতার নামঃ  বীনা রানী পাল\nMother's Name:  BINA RANI  PAUL\nBirth (17) number: \nDate of birth: \nMother's NID:\nমোবাইলঃ 01881279478নাম: মোহাম্মদ  শাকিল হোসেন \nName :  Mohammad Shakil Hossain \nDate of birth: 13/5/2005\nপিতার নাম: মো: নুর উদ্দিন \nFather :  Md Nur  uddin\nমাতা :বিবি আয়েশা \nMother: Bibi Ayesha \nজন্মস্থান : লক্ষীপুরনতুন নিবন্ধনের তথ্য--------------------",
+      "strongMarkers": 21
+    },
+    {
+      "id": 22,
+      "text": "নাম: বাংলায়ঃ নাজিম উদ্দিন \nইংরেজীঃ nazim uddin \nজন্ম তারিখ:  16/06/2005\nকত তম সন্তান- 4\nলিঙ্গঃ MALE \n¬¬¬\nপিতার নাম বাংলাঃ নাসির উদ্দিন \nপিতা নাম ইংরেজিঃ Nasir uddin \nমাতার নাম বাংলাঃ লিলি আক্তার \nমাতার নাম ইংরেজিঃ LiLi Akter\nজন্মস্থানঃ নোয়াখালী \n\n\n\n     ♦♦♦ঠিকানা:♦♦♦\nবাড়ীঃ বাইয়ার বাড়ী,\nHme:  baiyar bari,",
+      "strongMarkers": 5
+    },
+    {
+      "id": 23,
+      "text": "★ Division - Chattogram………………………………….\n\nনাম (বাংলা) : নাপিজা আক্তার.\nName (English) : NAFIJA AKTER.\nDate of Birth : 11/07/2008\nকততম সন্তান : 1\nলিঙ্গ / Gender : Female\nআইডি না  : \n………………………………….\nপিতার নাম : সাহাজালাল\nFather's Name : Shahajalal\nBRN : \nDoB : \nNID : 9564978899\n\nমাতার নাম : সুফিয়া আক্তার চৌধুরী\nMother's Name : SUFIYA AKTER CHOWDARY\nBRN : \nDoB : \nNID : 4212559068\n………………………………….\n\nইউনিয়ন পর্যন্ত ইংরেজিতে লিখবেন না।\nপরবর্তী গুলো ইংরেজিতে বাধ্যতামূলক। \n\n\nজন্মস্থান ও স্থায়ী ঠিকানাঃ \nবিভাগঃ   চট্টগ্রাম \nজেলাঃ  কুমিল্লা\nউপজেলাঃ   চৌদ্দগ্রাম\nইউনিয়ন/পৌরসভা/সিটিঃ চিওড়া\nঅঞ্চল/জোনঃ  \nওয়ার্ড নংঃ ৬\nডাকঘরঃ শুকচাইল - ৩৫৮৩\nPost Office: Sukchail - 3583\nগ্রামঃ কাপড়চতলী \nVillage: Kaporchatoli\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No.: \n\nআবেদনে ডট দিবেননাম=মনোয়ার হোসেন.\nMONOWAR HOSSAIN.\nজন্ম তারিখ= 20-01-1976\nকতো তম সন্তান = তৃতীয় তম সন্তান\nলিঙ্গ=পুরুষ\nপিতার নাম= ওয়ালি উল্লাহ\nWALI ULLAH\nমাতা=আনোয়ার বেগম\nANOWAR BEGUM\nজন্মস্থান :লক্ষ্মীপুরনামঃ  সাব্বির হোসেন \n Sabbir Hossain \nজন্মসালঃ 2004-08-16\nপিতার নামঃ   মোঃ আলী হোসেন\nMd Ali Hossain\nমাতার নামঃ \nআকলিমা বেগম' \nAklima Begum'\n\n\nঠিকানাঃ\nভাদুঘর উত্তর  পাড়া,ওয়ার্ড নং ১১, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর, ব্রাহ্মণবাড়িয়া \n\n Bhadughar Uttar Para,\nWard No: 11, Brahmanbaria Paurashava, Brahmanbaria Sadar, Brahmanbariaনিজ দায়িত্বে সঠিক বানান লিখতে হবে।\nফরমে যেমন থাকবে, তেমনই অনলাইন!\n\n………………………………….\n\nনাম (বাংলা) : ঝর্না আক্তার\nName (English) : JORNA AKTER\nDate of Birth : 01/01/1999\nকততম সন্তান : 1\nলিঙ্গ / Gender : Female\nআইডি না  : \n………………………………….\nপিতার নাম : শামসু হাওলাদার\nFather's Name : SHAMSU HOWLADAR\nBRN : \nDoB : \nNID : 1593525637058\n\nমাতার নাম : পিয়ারা \nMother's Name : PIARA\nBRN : \nDoB : \nNID : 1593525637057\n………………………………….\n\nইউনিয়ন পর্যন্ত ইংরেজিতে লিখবেন না।\nপরবর্তী গুলো ইংরেজিতে বাধ্যতামূলক। \n\n\nজন্মস্থান ও স্থায়ী ঠিকানাঃ \nবিভাগঃ   চট্টগ্রাম \nজেলাঃ  চট্টগ্রাম\nউপজেলাঃ   হালিশহর\nইউনিয়ন/পৌরসভা/সিটিঃ চট্টগ্রাম সিটি কর্পোরেশন\nঅঞ্চল/জোনঃ  \nওয়ার্ড নংঃ ৩৮\nডাকঘরঃ হালিশহর হা/এ - ৪২১৬\nPost Office: Halishahar HA/A - 4216\nগ্রামঃ রামপুর, সবুজবাগ \nVillage: Rampur, Shobujbag\nবাসা/হোল্ডিং নংঃ ১৯৩৭\nHouse/Holding No.: 1937\n\nআবেদনে ডট দিবেননামঃ মোঃ সিয়াম মিয়া\nName :MD SIYAM MIAH\nDate of Birth : 10/05/2005\nলিঙ্গ : পুরুষ\n\nবাবা মায়ের কত তম সন্তান 1\n \n       💠পিতার তথ্য💠\nপিতার নাম : আঃ হাকিম\nFather's Name :ABDUL HAKIM\nNid number: 5097519721\n\n        💠মাতার তথ্য💠\nমাতার নাম : জেসমিন আক্তার'\nMother's Name : JASMIN AKTER'\nNid number :2367141484\n\n\n\nজন্মস্থানঃ  কুমিল্লা\nBirth Place:  Cumilla \n\n       💠স্থায়ী ঠিকানা বাংলা💠 \nগ্রাম: নবীপুর কান্দা,,ইউনিয়ন:পশ্চিম নবীপুর  ,পৌঃ মুরাদনগর , মুরাদনগর , কুমিল্লা\n\n      💠স্থায়ী ঠিকানা ইংরেজি:NABIPUR KANDA,MURADNAGAR-3540,MURADNAGAR,Cumillaনামঃ ইয়াসিন মিয়া\nName :YEASIN MIAH\nDate of Birth : 15/08/2005\nলিঙ্গ : পুরুষ\n\nবাবা মায়ের কত তম সন্তান 1\n \n       💠পিতার তথ্য💠\nপিতার নাম : মোঃ  জাকির হোসেন\nFather's Name :MD ZAKIR HOSSAN\nNid number: 5986121753\n\n        💠মাতার তথ্য💠\nমাতার নাম : লাকী আক্তার'\nMother's Name :LAKI AKTER'\nNid number :5982121963\n\n\n\nজন্মস্থানঃ  কুমিল্লা\nBirth Place:  Cumilla \n\n       💠স্থায়ী ঠিকানা বাংলা💠 \nগ্রাম: যাত্রাপুর,,ইউনিয়ন:যাত্রাপুর  ,পৌঃ যাত্রাপুর, মুরাদনগর , কুমিল্লা\n\n      💠স্থায়ী ঠিকানা ইংরেজি:JATRAPUR,JATRAPUR-3542,MURADNAGAR,Cumilla*নতুন জন্ম নিবন্ধনের তথ্যঃ*",
+      "strongMarkers": 23
+    },
+    {
+      "id": 24,
+      "text": "নামঃ মো: ওলী উল্লাহ আখীন\n\nNAME: Md. Oli Ullah Akhin\n\nDATE OF BIRTH: 16-03-2019\n\nপিতা মাতার কততম সন্তানঃ 2\n\nলিঙ্গঃ পুরুষ  \n\n *জন্মস্থানের ঠিকানাঃ*\nবিভাগঃ রংপুর   \nজেলাঃ রংপুর \nউপজেলাঃ পীরগঞ্জ \nইউনিয়নঃ ১১নং পাঁচগাছী \nওয়ার্ড নংঃ ০৮\nডাকঘরঃ জাহাঙ্গীরাবাদ     \nPOST OFFICE: Jahangirabad\nগ্রামঃ দশমৌজা কেশবপুর \nVILLAGE: Dashamauja Keshabpur\n___________________\n *পিতার তথ্যঃ*",
+      "strongMarkers": 12
+    },
+    {
+      "id": 25,
+      "text": "নামঃ মোছাঃ রুমি বেগম \nNAME: Mst. Rumi Begum\nNID NUMBER: 8517663571974\n___________________\n *স্থায়ী ঠিকানার তথ্যঃ*\nবিভাগঃ রংপুর   \nজেলাঃ রংপুর \nউপজেলাঃ পীরগঞ্জ \nইউনিয়নঃ ১১নং পাঁচগাছী \nওয়ার্ড নংঃ ০৮\nডাকঘরঃ জাহাঙ্গীরাবাদ     \nPOST OFFICE: Jahangirabad\nগ্রামঃ দশমৌজা কেশবপুর \nVILLAGE: Dashamauja Keshabpur\n______________________\n *ডকুমেন্টের ছবিগুলো স্পষ্ট করে তুলে দিবেন*নিজের তথ্য-\nনাম (বাংলায়): মোঃ সজিব হোসেন শেখ\nনাম (ইংরেজী): Md. Sojib Hossain Sheikh\nজন্ম তারিখ: 02-02-2008\nকত তম সন্তান: 05\nলিঙ্গ: পুরুষ\n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ দক্ষিন কেবলনগর \nইউনিয়ন/পৌরসভাঃ চিকন্দি\nপোস্ট অফিসঃ গয়ঘর\nপোস্ট কোডঃ ৮০০২\nউপজেলাঃ শরীয়তপুর সদর\nজেলাঃ শরীয়তপুর\nওয়ার্ড নং-০৮\n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage:Dokkin Kebolnagor\nUnion/Pourashova: Chikandi\nPost Office: Goighor\nPost Code: 8002\nUpazila: Shariatpur Sadar\nDistrict: Shariatpur\nWard No-08\n\nজন্মস্থান (বাংলায়)-\nজেলা: শরীয়তপুর\nDistrict: Shariatpur\n\nপিতার তথ্য",
+      "strongMarkers": 13
+    },
+    {
+      "id": 26,
+      "text": "★আবেদনকারী/অভিভাবকের মোবাইল নাম্বারঃ 01936907368নামঃ মোঃ ইয়ামিন আরাফাত\nName :MD YEAMIN ARAFAT\nDate of Birth : 01/09/2005\nলিঙ্গ : পুরুষ\n\nবাবা মায়ের কত তম সন্তান 1\n \n       💠পিতার তথ্য💠\nপিতার নাম :মোঃ ফুল মিয়\nFather's Name: MD FUL MIAH\nNid number: 1496852805\n\n        💠মাতার তথ্য💠\nমাতার নাম : মোসাঃ রোজিনা আক্তার'\nMother's Name : MST ROJINA AKTER'\nNid number :5546882878\n\n\n\nজন্মস্থানঃ  কুমিল্লা\nBirth Place:  Cumilla \n\n       💠স্থায়ী ঠিকানা বাংলা💠 \nগ্রাম:  লক্ষীপুর কান্দা,,ইউনিয়ন:ধামঘর   ,পৌঃ দারোরা , মুরাদনগর , কুমিল্লা\n\n      💠স্থায়ী ঠিকানা ইংরেজি:LAKSHMIPUR,DARORA-3540,MURADNAGAR,Cumillaনিজের তথ্য-\nনাম (বাংলায়): মোছাঃ ফারজানা আক্তার\nনাম (ইংরেজী): Mst. Ferjana Akter\nজন্ম তারিখ: 05-03-1990\nকত তম সন্তান: 02\nলিঙ্গ: নারী\n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ সাতারকুল\nইউনিয়ন/পৌরসভাঃ সাতারকুল\nপোস্ট অফিসঃ সাতারকুল\nপোস্ট কোডঃ ২৯৪১\nউপজেলাঃ বাড্ডা\t\nজেলাঃ ঢাকা\nওয়ার্ড নং- ৪১ \n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: Satarkul\nUnion/Pourashova: Satarkul\nPost Office: Satarkul\nPost Code: 2941\nUpazila: Badda\nDistrict: Dhaka\nWard No- 41\n\nজন্মস্থান (বাংলায়)-\nজেলা: ঢাকা\nDistrict: Dhaka\n\n\nপিতার তথ্য",
+      "strongMarkers": 19
+    },
+    {
+      "id": 27,
+      "text": "নামঃ  মোঃ নুরুল আমিন  সরকার\nName:   Md Norul Amin Sarker\nজন্ম তারিখঃ 10/01/2007\nসন্তান নংঃ 2\nলিঙ্গঃ পুরুষ\nজন্মস্থানঃ নেত্রকোণা, বাংলাদেশ\n\n*ঠিকানা সম্পুর্ন  এক লাইনে লিখে দেন*\n______________\nঠিকানা  বাংলা: গ্রামঃ কল্যানপুর, ডাকঘরঃ কৃষ্ণপুর-২৪৬১, উপজেলাঃ খালিয়াজুরী, জেলাঃ নেত্রকোনা।\n\nঠিকানা English: Village: Kallayanpur, Po: Krishnapur-2461, Upazila: Khaliajuri, District: Netrokana,\n\n______________\n\nপিতার নামঃ  মোঃ মিন্টু মিয়া'\nFathers name: Md Mintu Mia'\nআইডিঃ \nজন্মনিবন্ধনঃ\nজন্ম তারিখঃ\n\nমাতার নামঃ   অজুফা বেগম\nMother name: Ojufa Begum\nআইডিঃ \nজন্মনিবন্ধনঃ\nজন্ম তারিখঃ\nOTP Mobile:নাম: রিমন হোসেন \nName: Rimon Hossen \nজন্ম তারিখঃ 01-07-2005\nবাবা-মায়ের কত তম সন্তানঃ 02                                                                                                   \nলক্ষ্মীপুর পৌরসভা  \nওয়ার্ডঃ০১\n\nপিতার নামঃ মোঃ ইউসুপ আলী\nFathers Name: Md Yousup Ali \nFather NID:\n\nমাতার নামঃ রিমি আক্তার'\nMothers Name : Rimi Akther'  \nMother NID : \n\nস্থায়ী ঠিকানাঃ \n নোয়াব আলী মাষ্টার বাড়ি, গ্রাম: উত্তর মজুপুর। ওয়ার্ড-১. লক্ষ্মীপুর পৌরসভা। লক্ষ্মীপুর সদর।লক্ষ্মীপুর\n \n*ইংরেজি:  \nNowab Ali master Bari. Vill: North Mojupur. Ward -1. Lakshmipur paurashava. Lakshmipur sadar.  Lakshmipur\n\n লিঙ্গ:  পুরুষ  \nSex: male  \nমোবাইল :নামঃ মুহাজ্জেল বিশ্বাস\nName: Mohajjel Biswas\nজন্ম তারিখঃ 17/06/1961\nকততম সন্তানঃ 01\nলিঙ্গঃ MALE\n\n৩. জন্মস্থানের ঠিকানাঃ \n\nদেশঃ বাংলাদেশ \nবিভাগঃ খুলনা\nজেলাঃ নড়াইল\nউপজেলাঃ কালিয়\nইউনিয়নঃ পেড়লী\nওয়ার্ড: 04\nডাকঘর: খড়রিয়া-৭৫০০\nPost Office: Khororia - 7500\nবাড়ি: কদমতলা\nHolding: Kadamtala\n\n৪. পিতার তথ্যঃ\n\nপিতার নাম: কুটি মিয়া বিশ্বাস\nFather Name: Kuti Mia Biswas\nআইডি নাম্বারঃ \nজন্ম তারিখঃ \nপিতার জন্ম নিবন্ধন:\nপিতার জাতীয়তা: বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: ছকিনা বেগম\nMother Name: Sokina Begum\nআইডি নাম্বারঃ\nজন্ম তারিখঃ \nমাতার জন্মনিবন্ধন: \nমাতার জাতীয়তাঃ বাংলাদেশীনিজের তথ্য-\nনাম (বাংলায়): দীপা মনি ঊর্মি'\nনাম (ইংরেজী): Dipa Moni Urmi'\nজন্ম তারিখ: 01-03-2012\nকত তম সন্তান: 03\nলিঙ্গ: নারী\n\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ বনতিয়শ্রী\nইউনিয়ন/পৌরসভাঃ ফতেপুর\nপোস্ট অফিসঃ ফতেপুর\nপোস্ট কোডঃ ২৪৯০\nউপজেলাঃ মদন\t\nজেলাঃ নেত্রকোণা\nওয়ার্ড নং- ০৭\n\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: Banteosree\nUnion/Pourashova: Fatehpur\nPost Office: Fatehpur\nPost Code: 2490\nUpazila: Madan\nDistrict: Netrakona\nWard No- 07\n\nজন্মস্থান (বাংলায়)-\nজেলা: নেত্রকোণা\nDistrict: Netrakona\n\n\nপিতার তথ্য",
+      "strongMarkers": 22
+    },
+    {
+      "id": 28,
+      "text": "★আবেদনকারী/অভিভাবকের মোবাইল নাম্বারঃ 01758322311নাম: রুকাইয়া আবদুলরহমান হাজী নাজির হোসাইন\nName : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\n\nGender : Female\n\nDate Of Birth: 22/01/1996\n\nপিতার নাম: আবদুলরহমান হাজী নাজির হোসাইন\nFather's Name :\nABDULRAHMAN HAJI NAZIR HUSSIN\n\nমাতার নাম: রশিদা খাতুন নুর আল ইসলাম\nMother's Name :\nRASHIDA KATOON NOOR AL-ISLAM \n\n\nPlace Of Birth \n SAUDI ARABIAনামঃ মোসাঃ মাসুমা বেগম\nName: Mst. Masuma Begum\nজন্ম তারিখঃ 10-01-1998\nকততম সন্তানঃ ১য়\nলিঙ্গঃ নারী\n\n\n৩. জন্মস্থানের ঠিকানাঃ \n\nদেশঃ বাংলাদেশ \nবিভাগঃ খুলনা\nজেলাঃ বাগেরহাট\nউপজেলাঃ মোড়লগঞ্জ \nঅঞ্চল: \nওয়ার্ড: 05\nডাকঘর: জিউধরা-৯৩২০\nPost Office: Jiudhara-9320 \nগ্রাম/রাস্তাঃ জিউধরা\nVillage/Road: Jiudhara\nবাড়ি: শেখ  বাড়ী\nHolding: Sheikh Bari\n\n\n৪. পিতার তথ্যঃ\n\nপিতার নাম: মোঃ আব্দুল ছাত্তার শেখ\nFather Name: Md. Abdul Satter Sheikh\nনিবন্ধন নাম্বারঃ \nজন্ম তারিখঃ 04-03-1969 \nপিতার আইডি: 6401674319\nপিতার জাতীয়তা: বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: মোসাঃ রাবিয়া খাতুন\nMother Name: Mst. Rabia Khatun\nনিবন্ধন নাম্বারঃ \nজন্ম তারিখঃ 05-03-1977\nমাতার আইডি: 5500420475\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃ 01625161165মোছঃরাবেয়া বসরী\n\nmat.rabeya boshri\n07/02/2022\n\nলিঙ্গ  নারি\n\n\n  পিতা: সোহাগ হোসেন \n    shoagh hossain\n\nপিতার জন্ম নিবন্ধন নম্বর \n20013610281119545\n\n\n\nমাতার নাম : শান্তা আক্তার \n   shanta aktar\n\n\n\n\nজন্ম স্থান:  কেশবপুর, যশোরনাম: ঘালা আবদুলকরিম\nName : GHALA ABDULKAREEM\n\nGender : Female\n\nDate Of Birth: 23/09/2014\n\nপিতার নাম: কামাল আবদুলরহমান\nFather's Name :\nKAMAL ABDULRAHMAN\n\nমাতার নাম: রুকাইয়া আবদুলরহমান হাজী নাজির হোসাইন\nMother's Name : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\n\nPlace Of Birth \n SAUDI ARABIA`জন্ম নিবন্ধনের জন্য চাহিত তথ্য`",
+      "strongMarkers": 23
+    },
+    {
+      "id": 29,
+      "text": "নাম বাংলাঃ মোঃ আলামিন হোসেন \nName English : Md Alamin Hossen \n \nলিঙ্গঃ পুরুষ \n\n\nDate of Birth : 24-11-2007\n\nজন্মস্থানঃ যশোর \nPlace of Birth : JASHORE \n\nপিতার নামঃ মোঃ হাচান আলী অটল \nপিতার জন্মঃ \nDate of birth : 10-06-1982\nFather's Name : Md Hasan Ali Otal\n\n\nমাতার নামঃ মনোয়ারা খাতুন \nমাতার জন্মঃ \n Date of Birth: 15-03-1991\nMother's Name : Monoara Khatun \n\nস্থায়ী ঠিকানাঃ গোপসেনা, গোপসেনা, সাগরদাঁড়ি, কেশবপুর, যশোর। \n\nPermanent Address : Gopsena, Gopsena, Sagardari, KESHABPUR, JASHORE।নাম: মোহাম্মদ আবছার\nMohammed Absar\n\nGender: Male\n\n জন্ম তারিখ- 01-03-1983\n\n পিতার নাম: সিকান্দর\nSekandar\n\n মাতার নাম: নুর জাহান\nNur Jahan\n\n জন্মস্থান- ৩ ঠিকানা★নাম: বাংলায়ঃ আজিজুর রহমান জামিল",
+      "strongMarkers": 11
+    },
+    {
+      "id": 30,
+      "text": "★নাম ইংরেজিতেঃ AKLIMA AKTER \n\nঠিকানা:আকুসার, আমড়াতলী, ওয়ার্ড ৫, দক্ষিণ শীল মুড়ি, বরুড়া কুমিল্লা, \nAkushar, Amratali, Ward 5, Dakshin, Shilmuri, Barura, Cumillaনামঃ এলেনা ক্যাটালিনা ফ্রেডেল\nName: ELENA CATALINA FREDEL\nজন্ম তারিখঃ 22/01/1994\nসন্তান নংঃ\nলিঙ্গঃ  মহিলা\n \nজন্ম স্থানের ঠিকানা বাংলাঃ\nপিয়াত্রা নেয়ামত\nরোমানিয়া \n\nজন্ম স্থানের ঠিকানা ইংরেজিঃ \nPiatra Neamt\n Romania\n\nস্থায়ী  ঠিকানাঃ\nবিভাগঃ সিলেট \nজেলাঃ সিলেট \nইউনিয়ন : লাউতা \nওয়ার্ড নংঃ ০৫\nWord No:05\nডাকঘরঃ বাহাদুরপুর-৩১৭১\nPOST OFFICE: Bahadurpur-3171\nগ্রামঃ  বাউরভাগ\nVILLAGE: Baurbagh\n\nপিতার নামঃ উইলি ক্যাটালিন ফ্রেডেল\nFATHERS NAME:  Wili Catalin Fredel \nBRN No: \nDate of Birth:03/08/1970\n\nমাতার নামঃ এলেনা ক্রিস্টিনা বোটেজাতু\nMOTHER NAME:  Elena Cristina Botezatu \nBRN No NID No:\nDate of Birth: 23/05/1975নাম বাংলায়: ইসরাত জাহান ফারিয়া \nনাম ইংরেজিতে: Israt  Jahan  Fariya \n\nজন্ম তারিখ: 2022/03/26\n\nপিতা-মাতার কততম সন্তান : ১\n\n ★লিঙ্গঃ মেয়ে \n\n            ♦️পিতার তথ্য♦️",
+      "strongMarkers": 15
+    },
+    {
+      "id": 31,
+      "text": "★ জন্মস্থানঃ গাজীপুরনাম বাংলায়: ইসমাইল আহমেদ ইকরাম  \nনাম ইংরেজিতে: Ismail Ahmed Ikram \n\nজন্ম তারিখ: 2023/05/02\n\nপিতা-মাতার কততম সন্তান : 2 \n\n ★লিঙ্গঃ ছেলে \n\n            ♦️পিতার তথ্য♦️",
+      "strongMarkers": 4
+    },
+    {
+      "id": 32,
+      "text": "★ জন্মস্থানঃগাজীপুরনাম:মাবিয়া জান্নাত\nName: MABIYA JANNAT\nDate of birth : 02/02/2008\nবিভাগ : ঢাকা \nজেলা : নরসিংদী \nউপজেলা : রায়পুরা\nইউনিয়ন : আদিয়াবাদ\nডাকঘর : রাধাগঞ্জ বাজার \nPost : Radhaganj Bazar\nওয়াড নং: ০৫\nগ্রাম : আদিয়াবাদ পূর্ব পাড়া \nVillage :Adiabad purbo para\nপিতা: আবদুল ছোবাহাব খা\nFather :ABDUL SUBAHAN KHA\nমাতা : রাফেজা বেগম \nMother : Rafeza Begum\n01959654721নতুন নিবন্ধনের তথ্য",
+      "strongMarkers": 10
+    },
+    {
+      "id": 33,
+      "text": "★ Village :  Chopkhaliনাম বাংলাঃ আসমা আক্তার মিথিলা\nনাম ইংরেজিঃ ASMA AKTER MITHILA\nজন্মতাংঃ 05/09/2006\nক্রমিক নংঃ 01\nলিঙ্গ: মহিলা \n\n\nপিতার নাম বাংলাঃ মোহাম্মদ লিটন মজুমদার\nপিতার নাম ইংরেজিঃ MOHAMMED LITON MAZUMDER\n\nমাতার নাম বাংলাঃ হাজেরা আক্তার মুক্তা\nমাতার নাম ইংরেজিঃ HAZERA AKTER MUKTA\n\nজন্মস্থান ও স্থায়ী ঠিকানা\nবিভাগঃ চট্রগ্রাম\nজেলাঃ চাঁদপুর\nথানা: ফরিদগঞ্জ\nইউনিয়নঃ ফরিদগঞ্জ দক্ষিণ \nওয়ার্ডঃ ০৯\nডাকঘরঃ কালির বাজার-৩৬৫০\nডাকঘরঃ KALIR BAZAR-3650\nগ্রাম বাংলাঃ  হর্নি দুর্গাপুর\nগ্রাম ইংরেজিঃ HONNI DURGAPUR\nবাড়ী বাংলাঃ \nবাড়ী ইংরেজিঃনামঃমোঃনূর নবী \nইংরেজিঃ MD.NOOR NOBY\nজন্ম তারিখঃ03-05-2004\nকত তম সন্তানঃ৩য়\nলিঙ্গঃপুরুষ\nজন্মস্থাঃকুমিল্লা\n\n\nপিতার নামঃমোহাম্মদ আব্দুস সালাম\nপিতার নাম ইংরেজিঃMD.A.SALAM\n\n\nমাতার নামঃমমতাজ বেগম\nমাতার নাম ইংরেজিঃMomotaz Begum\nঠিকানাঃSilompur,\nJatrapur,Muradnagar,Comilla\nঠিকানাঃছিলমপুর,\nযাত্রাপুড়,মুরাদনগর, কুমিল্লানাম:ইমামা ইসলাম\nName:IMAMA ISLAM\nDate of birth : 17/08/2007\nবিভাগ : ঢাকা \nজেলা : নরসিংদী \nউপজেলা : রায়পুরা\nইউনিয়ন : আদিয়াবাদ\nডাকঘর : রাধাগঞ্জ বাজার \nPost : Radhaganj Bazar\nওয়াড নং: ০3\nগ্রাম : আদিয়াবাদ উত্তর পাড়া \nVillage :Adiabad Uttar  para\nপিতা: মোঃজুলকার নাইন\nFather :MD JULKAR NINE\nমাতা : সুমাইয়া বেগম\nMother : Somia Begum\n01731731607★নাম: বাংলায়ঃ মানিক মিয়া",
+      "strongMarkers": 13
+    },
+    {
+      "id": 34,
+      "text": "★নাম ইংরেজিতেঃ SIDDQUR RAHMAN \nchandpu ঃ\n\nVillage : রান্ধুনীমুড়া , ডাকঘর: হাজীগঞ্জ  ১০ উপজেলা: হাজীগঞ্জ , চাঁদপুর\nVillage : Randunimura,  Post: Hajiganj , chandpurনাম-মোহাম্মদ রাশেল\nNAME- Mohammad Rashel\nDATE OF BIRTH- 25/12/2009\nকততম  সন্তান-3\nপুরুষ/নারী-পুরুষ\nপিতার নাম-মোঃ হোছাইনুল হক\nFATHER-Md Hossainul Hoque\nপিতার জন্মনিবন্ধন নং- 19842219031060488\n তারিখ-10/05/1984\nপিতার এনআইডি নং-9140002289\nমাতার নাম-ইয়াসমিন আরা\nMOTHER- Yeasmin Ara\nমাতার জন্মনিবন্ধন নং19872219031084277\nমাতার জন্ম তারিখ 10/01/1987\nমাতার এনআইডি নং5990051004\n\nস্থায়ী ঠিকানা\n\nবাড়ির নাম - ৮২৩\n গ্রাম- দক্ষিণ আলী খালী\nইউনিয়ন নাম-হ্নীলা\nওয়ার্ড নং- ০৮\nডাকঘর (কোডসহ)-৪৭৬১-হ্নীলা\nউপজেলা-টেকনাফ\nজেলা-  কক্সবাজার \nবিভাগ- চট্টগ্রাম\nইংরেজি ঠিকানা নিচে\nHouse Name -823\nVillage-South Alikhali\nUnion Name-Hnila\nWard No.-08\nPost Office (with code)-4761\nUpazila-Teknaf\nDistrict-cox's bazar\nDivision-citagongনামঃ জাহিদা নাসনিন\nName: jahida Naznin\n\nজন্ম তারিখঃ 07/06/1996\nEn:\n\nসন্তান নংঃ 1\n\nলিঙ্গঃFemale\n\nঠিকানাঃ👇👇👇\n\nবিভাগঃ চট্টগ্রাম \n En Chittagong\n\nজেলাঃককসবাজার\nEn Cox’s Bazar \n\nউপজেলাঃচকরিয়া\nEn chakaria\n\nইউনিয়নঃবদর খালী\nEn: Badar Khali\n\nপৌরসভাঃ\nEn\n\nসিটি কর্পোরেশনঃ\n\nওয়ার্ড নংঃ০৯\nEn:09\n\nডাকঘরঃ বদর খালী\npost office: Badar Khali\n\nগ্রামঃ গোদাম পাড়া ০৯নং ওয়ার্ড \nvillage:Godam Para 09No Word\n\nপিতার নামঃ মোহাম্মদ আলী\nFathers name: Mohammad Ali\nNid নাম্বারঃ2211610044977\nবয়স- 22/10/1967\n\nমাতার নামঃ ফরিজা বেগম\nMaters name: Farija Begum\nNid নাম্বারঃ3281660948\nবয়স-11/10/1972নাম (বাংলায়): মোছাঃ মরিয়ম ইসলাম\nনাম (ইংরেজী): MST. MORIOM ISLAM     \nজন্ম তারিখঃ 01/01/2008\nকত তম সন্তান: 2\nলিঙ্গ:নারী\n\nপিতার তথ্য",
+      "strongMarkers": 17
+    },
+    {
+      "id": 35,
+      "text": "নাম বাংলায়ঃ  মোসাঃ আসমা আক্তার  \nনাম ইংরেজিতেঃ MST. ASMA AKTER   \n\nস্থায়ী ঠিকানা (বাংলায়)- \nগ্রাম : বাসা সড়ক-230, গ্রামঃ মুড়িহার\nপোস্ট অফিস :গৈলা-8241\nইউনিয়ন: গৈলা \nওয়ার্ড-1\nথানা: আগৈলঝাড়া\nজেলা:বরিশাল\nস্থায়ী ঠিকানা (ইংরেজী)- \nVillage: HOUSE-230, VILL: MURIHARI\nWORD:1\nPost: GOILA\n**বাবা মায়ে নাম ডট হবে*নামঃ মোহাম্মদ আলী আজম\nName: MOHAMMED ALI AZAM\n\nজন্ম তারিখঃ 10/02/1989\nEn:\n\nসন্তান নংঃ 1\n\nলিঙ্গঃ Male\n\nঠিকানাঃ👇👇👇\n\nবিভাগঃ চট্টগ্রাম \n En Chittagong\n\nজেলাঃককসবাজার\nEn Cox’s Bazar \n\nউপজেলাঃচকরিয়া\nEn Chakaria\n\nইউনিয়নঃবদর খালী\nEn: Badar Khali\n\nপৌরসভাঃ\nEn\n\nসিটি কর্পোরেশনঃ\n\nওয়ার্ড নংঃ০৬\nEn:06\n\nডাকঘরঃ বদর খালী\npost office: BODORKHALI\n\nগ্রামঃ মগনামা পাড়া ০৬নং ওয়ার্ড বদরখালী\nvillage:MAGNAMA PARA,06NO WORD BODORKHALI\n\nপিতার নামঃ মনজুর আলম\nFathers name: MANJOR ALAM\nNid নাম্বারঃ3257531339\nবয়স- 10/10/1976\n\nমাতার নামঃ আজিমা বেগম\nMaters name: AJIMA BEGUM\nNid নাম্বারঃ1912211669\nবয়স-01/02/1973নাম :- তাজকিয়া আকতার\nName:- Tazkiya Akter\nপিতা: তাজুল আলম\nFather:-Tajol Alam\nমাতা:রাবিয়া খাতুন\nMother:- Rabeya Khatun \nDate of Burth= 06-03-2008\nজেলা:- চট্টগ্রাম \nউপজেলা: ফটিকছড়ি \nইউনিয়ন:- ভূজপুর \nগ্রাম:- পশ্চিম ভূজপুর, গনি মেম্বার বাড়ি\nVill:- West Bhujpur, Gani Member Bari\nপোস্ট:- ভূজপুর-৪৩৫০\n Post:- Bhujpur-4350\nওয়ার্ড:-০৩\nWard:-03\nলিঙ্গ:- নারীনাম :\nমাহানুর খানম\nName\n: Mahanur Khanam\nDate of Birth\n: 15/11/2007\nSex: Female\nসন্তান ক্রমিক নং : 05\nমাতা\n: আছমা বেগম\nMother\nAchma Begum\nমাতার জাতীয়তা\n: বাংলাদেশী\nNationality\n: Bangladeshi\nপিতা\n: মোঃ রওশন আলী মোল্লা\nFather\n: Md Rouson Ali Molla\nপিতার জাতীয়তা\nবাংলাদেশী\nNationality\n: Bangladeshi\nজন্মস্থান\n: গোপালগঞ্জ, বাংলাদেশ\nPlace of Birth :\n: Gopalganj, Bangladesh\nস্থায়ী ঠিকানা :\n: # ২৮৬. উত্তর পাড়া ফলসী নিজামকান্দি ৮১০১, নিজামকান্দি, কাশিয়ানী, গোপালগঞ্জ\nPermanent Address :\n#286 North Para Falshi Nizamkandi-8101, Nijamkandi, Kashiani, Gopalganjনাম: হ্যাপী আক্তার\nName: Happy Akter\nজন্মতারিখ :২৫-১১-২০০৭\nDate of Birth: 25-11-2007\nলিঙ্গঃ নারী\nকত তম সন্তানঃ 1\n\nপিতার নাম : হেলাল\nFather's Name : Helal\nFather Nid : 6850820157\nজাতীয়তা: বাংলাদেশী\nমাতার নাম: লাইজু  আক্তার\nMother's Name : Laiju Akter\nMother Nid : 8258648545\nজাতীয়তা: বাংলাদেশী \n\nঠিকানা: গ্রাম/রাস্তা: গাবতলা, ডাকঘর: মোড়েলগঞ্জ ৯৩২০, মোড়লগঞ্জ, বাগেরহাট\nAddress: Village/Road: Gabtala, Post Office: Morrelganj-9320, Morrelganj, Bagerhatনাম: মোছাঃ সুমাইয়া আক্তার\nName: Mst. Sumaiya Akter\nজন্মতারিখ :২০-১২-২০০৭\nDate of Birth: 20-12-2007\nলিঙ্গঃ নারী\nকত তম সন্তানঃ 4\n\nপিতার নাম : আব্দুর রহিম\nFather's Name : Abdur Rahim\nNid : 2847447261\nজাতীয়তা: বাংলাদেশী\nমাতার নাম: আনোয়ারা বেগম\nMother's Name : Anwara Begum\nNid : 7342678567\nজাতীয়তা: বাংলাদেশী \n\nঠিকানা: দরদরী মৌজা পুলিশ ক্যাম্প পাড়া লামা রূপসীপাড়া, লামা, বান্দরবান, চট্টগ্রাম বিভাগ ।\nAddress: Dordori Mouza, Police Camp Para, Lama Rupasipara, Lama, Bandarban, Chattogram Divisionনামঃ সামিয়া আক্তার \nName: SAMIA AKTER\n\nজন্ম তারিখঃ 01/10/2014\nইংরেজি তে = 01/10/2014\nলিঙ্গঃনারী\nকত তম সন্তানঃ 3\n\n\n৩. জন্মস্থানের ঠিকানাঃ\n\nজন্ম স্থান  কি দিবেন লিখে দেন\n\nবাসাঃ শাহাদাত বেপারীর বাড়ি\nগ্রামঃ আল আমিন গ্রাম\nডাকঘরঃ চৌরঙ্গী হাতিয়া বাজার- ৩৮৯৩ \nইউনিয়নঃ ২ নং চানন্দী    ,   ওয়ার্ড নং- ০৩,     \nথানাঃ  হাতিয়া\nজেলাঃ  চট্টগ্রাম \n\nHome- SHAHADAT BEPARIR BARI \nVill- AL AMIN GRAM\nPost-  CHOWRONGI HATIYA BAZAR - 3893\nUnion- 2 NO CHANONDI  \nP/S- HATIYA\nDist- CHATTOGRAM\n\n\n\nপিতার নাম: মোহাম্মদ আমজাদ মাঝি \n\n\nFather Name :  MOHAMMAD AMJAD MAJI\n\nনিবন্ধন নাম্বারঃ 19771591629109057\n\nজন্ম তারিখ \n\nপিতার জাতীয়তা:  বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: জরিনা বেগম\n\n\nMother Name: JORINA BEGUM \n\nনিবন্ধন নাম্বারঃ 19877513619023028\n\nজন্ম তারিখঃ \n\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃনামঃ সুমাইয়া আক্তার মিশকাত\nName : SUMAIYA AKTER MISHKAT\nজন্ম তারিখঃ 24/05/2007\nবাবা মায়ের কত তম সন্তানঃ ১\nলিঙ্গঃ মহিলা\n\nপিতার নামঃ মোঃ মাকসুদুর রহমান\nFather's Name : MD. MAKSUDUR RAHAMAN\nপিতার আইডি নং - ৬৭২৬৮১৬৫৮৬৯৫৮\nপিতার জন্ম নিবন্ধন নং - ১৯৮৬০৯১৬৫২১১১১৯৬৩\nজন্ম তারিখঃ 01/06/1986\n\nমাতার নামঃ শারমিন জাহান শামীমা\nMother's Name : SHARMIN JAHAN SHAMIMA\nমাতার আইডি নং - 6726816588055\nমাতার জন্ম নিবন্ধন নং - 19890916521111965\nজন্ম তারিখঃ 30/12/1989\n\n*জন্মস্থান এর ঠিকানা*\nবিভাগঃ বরিশাণ\nDIVISION : BARISHAL\nজেলাঃ ভোলা\nDistrict : BHOLA\nউপজেলাঃ মনপুরা\nUpazila : MONPURA\nইউনিয়নঃ ৪নং দক্ষিন সাকুচিয়া\nUnion : 4NO DAKKHIN SAKUCHIA\nওয়ার্ড নং - ৮\nWard No : 8\nডাকঘরঃ  সাকুচিয়া\nPost Office : SAKUCHIA\nগ্রামঃ রহমানপুর\nVillage : RAHAMANPUR\nমোবাইল নম্বর - \n\nস্থায়ী ঠিকানাঃ একই\n\nPermanent Address : SAMEনামঃ মোঃ নুর নবী বলী\nName : MD. NUR NABI BOLI\nজন্ম তারিখঃ 01/08/2004\nবাবা মায়ের কত তম সন্তানঃ ১\nলিঙ্গঃ পুরুষ\n\nপিতার নামঃ মোঃ ইউনুছ\nFather's Name : MD.EUNUS\nপিতার আইডি নং - ১৯৮৩০৯১৬৫৭১৫৬৪৯১৮\nপিতার জন্ম নিবন্ধন নং - ১৯৮৩০৯১৬৫২১১১৭৪৮০\nজন্ম তারিখঃ 0২/0৬/১৯৮৩\n\nমাতার নামঃ আয়েশা খাতুন\nMother's Name : AYASHA KHATUN\nমাতার আইডি নং - ১৯৮৭০৯১৬৫৭১৫৬৪১৭০\nমাতার জন্ম নিবন্ধন নং - ১৯৮৭০৯১৬৫২১১১৩৯৮১\nজন্ম তারিখঃ ০১/০১/১৯৮৭\n\n*জন্মস্থান এর ঠিকানা*\nবিভাগঃ বরিশাণ\nDIVISION : BARISHAL\nজেলাঃ ভোলা\nDistrict : BHOLA\nউপজেলাঃ মনপুরা\nUpazila : MONPURA\nইউনিয়নঃ ৪নং দক্ষিন সাকুচিয়া\nUnion : 4NO DAKKHIN SAKUCHIA\nওয়ার্ড নং - ৮\nWard No : 8\nডাকঘরঃ  সাকুচিয়া\nPost Office : SAKUCHIA\nগ্রামঃ রহমানপুর\nVillage : RAHAMANPUR\nমোবাইল নম",
+      "strongMarkers": 24
+    },
+    {
+      "id": 36,
+      "text": "নাম: নাইমা আক্তার \nName:  Naima  Akter\nজন্ম তারিখ : 16-07-2008\nমা বাবার কত নং সন্তান : 1\nলিঙ্গ : নারী \n\nপিতা নাম বাংলা: মোহাম্মাদ আলী চোকদার \nপিতা নাম ইংরেজি : Mohammad Ali Chokdar\nপিতার নিবন্ধন নাম্বার: \nপিতার জন্ম তারিখ:\n \n\nমাতা নাম বাংলা: নাজমা \nমাতা নাম ইংরেজী,Nazma \nমাতার নিবন্ধন নাম্বার:\nমাতার জন্ম তারিখ:\n\nবিভাগ: ঢাকা \nজেলা: শরীয়তপুর, Shariatpur \nউপজেলা : জাজিরা, Janjira\nইউনিয়ন : নাওডোবা, Naodoba\nওয়ার্ড: 7\n\nডাকঘর পোস্টকোড সহ: নাওডোবা-৮০১০, Naodoba- 8010\n\nগ্রাম বাংলা: কাদির মিনার কান্দি \nইংরেজি: Kadir Minar  Kandi \n\nফোন নাম্বার:*জন্ম নিবন্ধন ফর্ম পূরন করে দিন*",
+      "strongMarkers": 6
+    },
+    {
+      "id": 37,
+      "text": "নাম: অনিকা আক্তার \nName:  Anika Akter\nজন্ম তারিখ : 13-01-2008\nমা বাবার কত নং সন্তান : 1\nলিঙ্গ : নারী \n\nপিতা নাম বাংলা: মোঃ জলিল মাদবর \nপিতা নাম ইংরেজি : MD Jalil Madbar\nপিতার নিবন্ধন নাম্বার: \nপিতার জন্ম তারিখ:\n \n\nমাতা নাম বাংলা: ফেরদৌসী  বেগম \nমাতা নাম ইংরেজী,Ferdousi Begum \nমাতার নিবন্ধন নাম্বার:\nমাতার জন্ম তারিখ:\n\nবিভাগ: ঢাকা \nজেলা: শরীয়তপুর, Shariatpur \nউপজেলা : জাজিরা, Janjira\nইউনিয়ন : নাওডোবা, Naodoba\nওয়ার্ড: \n\nডাকঘর পোস্টকোড সহ: নাওডোবা-৮০১০, Naodoba- 8010\n\nগ্রাম বাংলা: কলম ঢালীর কান্দি \nইংরেজি: Kolam Dhalir Kandi \n\nফোন নাম্বার:নাম:   মারিয়া আক্তার\nজন্ম: ২৩/১২/২০০৭\nলিং: মেয়ে\nসন্তান নং: ১ম\nপিতা:  মো: রফিক\nমাতার নাম: মোছা নূরজাহান\nস্থায়ী ঠিকানা: \nগ্রামঃ পূর্ব পারুডা \nডাকঘর:  গাছ হাটা - ২৩৩১\nথানা: কটিয়াদি \nজেলা: কিশোরগঞ্জ\nজন্ম স্থান: কিশোরগঞ্জ\nName: Maria Akter\nDate: 23/12/2007\nchild No: 1st\nGendar: Felame\nFather: Md. Rofique \nMother: Mst. Nurjahan\nPermanent Address:\nVill: East Parura\nPo:  Gach Hata-2331\nPst: Kotiadi\nDistrict: kisorgonj\n Birth place : kisorgonjনাম: মোছা আলপনা  \nজন্ম: ২১/০৫/২০০৭\nলিং: মেয়ে\nসন্তান নং: ১ম\nপিতা:  মো: আক্তার হোসেন\nমাতার নাম: মোছা মাহফুজা \nস্থায়ী ঠিকানা: \nগ্রামঃ পোড়ার চর,পূর্বপাড়া\nডাকঘর: পোড়ার চর - ২০২০\nথানা:  ইসলামপুর\nজেলা: জামালপুর\nজন্ম স্থান: জামালপুর\nName: Mst Alpona \nDate: 21/05/2007\nchild No: 1st\nGendar: Felame\nFather: Md.  Akter Hossen\nMother: Mst.  Mahfuja \nPermanent Address:\nVill: Porar char,Purbopara\nPo:  Porar char-2020\nPst:  Islampur\nDistrict: Jamalpur\n Birth place : Jamalpurনাম:  মোঃ ইমরান হোসেন মোল্যা\nজন্ম তারিখ: ৩০/১০/১৯৭৫\nলিঙ্গ: ছেলে\nসন্তান নং: ১ম \nপিতা:  মোঃ ইব্রাহীম মোল্যা\nমাতা: মোসাঃ হালিমা বেগম\nগ্রাম: মধু শিকদারের ডাঙ্গী\nপো: চর ভদ্রাসন\nথানা:  চর ভদ্রাসন\nজেলা: ফরিদপুর\nবিভাগ: ঢাকা\nজন্ম স্থান: ফরিদপুর\nName: Md Imran Hossain Molla\nChild No: 1st\nBirth: 30/10/1975\nFather's Name: Md Ibrahim Molla\nMother's Name: Mst Halima Begum\nVill: Modu Shikdar Dangi\nP.O: Char Vodrashon\nP.S: Char Vodrashon\nDistrict: Faridpur\nDivision: Dhaka \nPalace Of Birth: Faridpurনাম: মাসুদ ঢালী\nজন্ম: ১৭/০৭/২০০৫\nলিং: ছেলে\nসন্তান নং: ১ম\nপিতা:মোঃ বাদল \nমাতার নাম: মোছা পারভীন\nস্থায়ী ঠিকানা: \nহোল্ডিং: ৯৮\nগ্রামঃ  দক্ষিনগাও,৩নং রোড\nডাকঘর: বাসাবো - ১২১৪\nথানা:  সবুজবাগ\nজেলা: ঢাকা\nজন্ম স্থান: ঢাকা\nName: Masud Dhaly\nDate: 17/07/2005\nchild No: 1st\nGendar: Male\nFather: Md. Badol\nMother: Mst.  Parvin\nPermanent Address:\nHolding: 98\nVill: Dakhingaon,Road-3\nPo:  Basabo-1214\nPst:  Sabujbag\nDistrict: Dhaka\n Birth place : Dhakaনতুন জন্মনিবন্ধন করতে যা যা প্রয়োজন",
+      "strongMarkers": 16
+    },
+    {
+      "id": 38,
+      "text": "নাম : খাইরুল আমিন\nNAME : khirul amin\nসন্তানের ক্রমঃ 02\nলিঙ্গঃ পুরুষ\nDate of birth: 15-03-1984\nবিভাগঃ   চট্টগ্রাম\nজেলাঃ   কক্সবাজার\nউপজেলাঃ  ঈদগাঁও\nইউনিয়ন/ পৌরসভাঃ ইসলামপুর \nওয়ার্ড নংঃ 01\nডাকঘর: বটতলী\nPost Office: Bottali 4702\nগ্রামঃবাঁশকাটা\nVillage: Bashkata\nবাসা: \nHouse: \n\nপিতার জাতীয়তা:\nমাতার জাতীয়তা: \n\nপিতার নামঃ নূর হোসাইন\nFather Name: noor hussain\nNID/BIRTH NO:19591595708013904\nজন্মতারিখ -07-12-1959\n\nমাতার নামঃ ফাতেমা \nMother Name: Fatima \nNID/BIRTH NO: 19683313686053905\nজন্মতারিখ 01-07-1968\n\nজন্মস্থান কক্সবাজার।নামঃ \nName: রুহামা জান্নাত নুহি \n\nRuhama Jannat Nuhi\n\nজন্ম তারিখঃ ১৪/২/২০০৬\nইংরেজি তে = 14/2/2006\nলিঙ্গঃমহিলা \nকত তম সন্তানঃচতুর্থ \n\n\n৩. জন্মস্থানের ঠিকানাঃ\n\n\nবাসাঃ\nমহল্লাঃ সারপিং,কুচাই\nডাকঘরঃ কদমতলী\nওয়ার্ড নংঃ৪১\nসিলেট সিটি কর্পোরেশন \nথানাঃ মোগলাবাজার\nজেলাঃ  সিলেট \nHome-য়\nVill- Sharping,Kuchai\nPost- Kadamtali\nWord no-41\nP/S- Moglabazar\nDist-sylhet \n\n\n\nপিতার নাম: নজরুল ইসলাম বাদশা\n\n\nFather Name : NAZRUL ISLAM BADSHA\n\nপিতার NiD  নাম্বার- 4642262747\n\nজন্ম তারিখ 18/2/1978\n\nপিতার জাতীয়তা:  বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: ইমরানা বেগম\n\n\nMother Name: EMRANA BEGUM\n\nমাতার NID  নাম্বার - 5994251873\n\nজন্ম তারিখঃ 7/4/1977\n\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃ01780501847📋 ♦ ব্যক্তিগত তথ্য ♦",
+      "strongMarkers": 17
+    },
+    {
+      "id": 39,
+      "text": "★ Upazila: গাজীপুরনামঃ \nName: রুবাইয়্যা জান্নাত অমি\n\nRubaiya Jannat Omi\n\nজন্ম তারিখঃ ৩/৭/২০০৩\nইংরেজি তে = 3/7/2003\nলিঙ্গঃমহিলা \nকত তম সন্তানঃদ্বিতীয় \n\n\n৩. জন্মস্থানের ঠিকানাঃ\n\n\nবাসাঃ\nমহল্লাঃ সারপিং,কুচাই\nডাকঘরঃ কদমতলী\nওয়ার্ড নংঃ৪১\nসিলেট সিটি কর্পোরেশন \nথানাঃ মোগলাবাজার\nজেলাঃ  সিলেট \nHome-য়\nVill- Sharping,Kuchai\nPost- Kadamtali\nWord no-41\nP/S- Moglabazar\nDist-sylhet \n\n\n\nপিতার নাম: নজরুল ইসলাম বাদশা\n\n\nFather Name : NAZRUL ISLAM BADSHA\n\nপিতার NiD  নাম্বার- 4642262747\n\nজন্ম তারিখ 18/2/1978\n\nপিতার জাতীয়তা:  বাংলাদেশী\n\n৫. মাতার তথ্যঃ-\n\nমাতার নাম: ইমরানা বেগম\n\n\nMother Name: EMRANA BEGUM\n\nমাতার NID  নাম্বার - 5994251873\n\nজন্ম তারিখঃ 7/4/1977\n\nমাতার জাতীয়তাঃ বাংলাদেশী\n\nমোবাইল নাম্বারঃ01780501847নাম বাংলাঃ মোঃ আরাফাত সিদ্দিকী শুভ\nName English: MD ARAFAT SIDDIQY SHUVO\nবাবা-মায়ের কততম সন্তানঃ 03\nলিঙ্গঃ male\nমোবাইলঃ \n\nDate of birth: 01 June 2005\n\nবিভাগঃ RAJSHAHI\nজেলাঃ SIRAJGANJ\nউপজেলাঃ ULLAPARA\nইউনিয়ন/পৌরসভাঃ উল্লাপাড়া /  ULLAPARA \nওয়ার্ড নংঃ 04\n\nডাকঘরঃ উল্লাপাড়া \nPost Office:  ULLAPARA \n\nগ্রামঃ বাাখুয়া\nVillage: BAKHUYA\n\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No: \n\nপিতার নামঃ মোঃ আলমামুন দিনার`\nFather's name: MD ALMAMUN DINAR`\nBirth (17) number : \nNid no: \nDate of birth: \n\nমাতার নামঃ মোছাঃ শাপলা\nখাতুন \nMother's Name: MST SHAPLA KHATUN\nBirth (17) number: \nNid no: \nDate of birth:♦️নতুন নিবন্ধনের তথ্য♦️",
+      "strongMarkers": 22
+    },
+    {
+      "id": 40,
+      "text": "★★মোবাইল নম্বরঃ 01405311769\n\n*♥️♠️সঠিক অথ্য দিয়ে সহযোগিতা করোন /আপনার তথ্য ভুল প্রমানিত হলে কাজ বাতিল করা হবে। ধন্যবাদ আপনাকে ♠️♥️*নাম:  নয়নতারা  nayantara\nজন্ম তারিখ : 05-04-2008\nসন্তান নং ০1\nলিঙ্গ : মেয়ে \nবিভাগ : ঢাকা  DHAKA \nজেলা :কিশোরগঞ্জ  KISHOREGANJ \nউপজেলা : বাজিতপুর BAJITPUR\nইউনিয়ন :  মাইজচর Maijchar\nওয়াড নং: ০৮\nপো:হুমাইপুর Humaipur \nগ্রাম : বাহেরবালী  Baherbali \nপিতার নাম  : আনোয়ার হোসেন  Anwar hossin\nমাতার নাম : শিরিনা  Shirina\n মাতার জন্ম তারিখ \nমাতার NID কার্ডের নাম্বার : \n\nমোবাইল নাম্বারনাম বাংলাঃ মোঃতানজীল\nName English:  MD:TANJiL\nবাবা-মায়ের কততম সন্তানঃ 2\nলিঙ্গঃ পুরুষ \nমোবাইলঃ ০১৮১৩৯৪৮২৮৭\n\nDate of birth: ১৬-০৩-২০০৮ইং\n\nবিভাগঃ চট্টগ্রাম \nDivision: \nজেলাঃনোয়াখালী\nDistrict: \nউপজেলা সোনাইমুড়ী \nUpazila:  \nইউনিয়ন/পৌরসভাঃ  ৭নং বজরা\nওয়ার্ড নংঃ  ৭নং\n\nডাকঘরঃ  বজরা\nPost office :\n\nগ্রামঃ বজরা\nVillage :   \n\nবাসা/হোল্ডিং নংঃ ৩৮২৪\nHouse/Holding 3824\n\nপিতার নামঃ মোঃরিপন\nFather's name:MD RiPON\nBirth (17) number : ১৯৭৮৭৫১৮৩২১০৩৮৮৩৩\nDate of birth: ২৪-০৬-১৯৭৮ইং\nFather's NID : ৭৫১৮৩২১৫৪৬১১৭\n\nমাতার নামঃ  তাসলীমা বেগম\nMother's Name: TASLiMA BEGUM\nBirth (17) number: ১৯৮৯৭৫১৮৩২১০৩৮৮৩০\nDate of birth: ০২-০৪-১৯৮৯ইং\nMother's NID:৭৫১৮৩২১৫৪৬১১৫",
+      "strongMarkers": 18
+    },
+    {
+      "id": 41,
+      "text": "★ নাম: বাংলায়ঃ এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\n★ জন্ম তারিখ: 10/05/2005\nকততম সন্তান: 1\n♦️পিতার তথ্য♦️\nপিতার নাম বাংলায়ঃ\nমোঃ হারুন ভূইয়া\n♦️মাতার তথ্য♦️\nমাতার নাম বাংলায়ঃ\nমোসাঃ সেলিনা বেগম\nঠিকানা: গ্রাম মনিপুর, ডাকঘর মনিপুর, জেলা কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 42,
+      "text": "★ নামঃ মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্ম তারিখ: 08 July 2004\nকততম সন্তান: 2\nপিতার তথ্য\nপিতার নাম:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য\nমাতার নাম:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, ডাকঘরঃ মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 43,
+      "text": "নাম: ইমা\nEnglish Name : EMA\nজন্ম তারিখঃ 01-01-1990\nকততম সন্তান: 3\nপিতার নামঃ\nমোঃ হারুন ভূইয়া\nমাতার নামঃ\nমোসাঃ সেলিনা বেগম\nVillage: MONIPUR, Postoffice: MONIPUR, District: Cumilla",
+      "strongMarkers": 5
+    },
+    {
+      "id": 44,
+      "text": "নামঃ আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\nDate of Birth: 20/12/2000\nকততম সন্তান: 4\nFather Name:\nমোঃ হারুন ভূইয়া\nMother Name:\nমোসাঃ সেলিনা বেগম\nঠিকানাঃ গ্রাম মনিপুর, ওয়ার্ড ৩, জেলা কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 45,
+      "text": "Name: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\nDOB: 12/08/1995\nকততম সন্তান: 5\nFather's Name:\nমোঃ হারুন ভূইয়া\nMother's Name:\nমোসাঃ সেলিনা বেগম\nগ্রাম: মনিপুর\nডাকঘর: মনিপুর\nজেলা: কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 46,
+      "text": "★ বাংলায়: এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\nbirth date: 10/05/2005\nকততম সন্তান: 6\nপিতা:\nমোঃ হারুন ভূইয়া\nমাতা:\nমোসাঃ সেলিনা বেগম\nPost office: MONIPUR, District: Cumilla",
+      "strongMarkers": 3
+    },
+    {
+      "id": 47,
+      "text": "নাম বাংলা: মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্মতারিখ: 08 July 2004\nকততম সন্তান: 1\nfather name:\nমোঃ হারুন ভূইয়া\nmother name:\nমোসাঃ সেলিনা বেগম\nইউনিয়ন: মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 7
+    },
+    {
+      "id": 48,
+      "text": "নামের প্রথম অংশ (বাংলায়): ইমা\nEnglish Name : EMA\nজন্ম তারিখ - 01-01-1990\nকততম সন্তান: 2\nপিতার তথ্য:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য:\nমোসাঃ সেলিনা বেগম\nAddress: Village MONIPUR, District CUMILLA",
+      "strongMarkers": 6
+    },
+    {
+      "id": 49,
+      "text": "নাম বাংলায়: আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\ndate of birth: 20/12/2000\nকততম সন্তান: 3\nপিতার নাম =\nমোঃ হারুন ভূইয়া\nমাতার নাম =\nমোসাঃ সেলিনা বেগম\nওয়ার্ড: ০৩, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "id": 50,
+      "text": "নাম বাংলায়: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\n★ জন্ম তারিখঃ 12/08/1995\nকততম সন্তান: 4\nFather:\nমোঃ হারুন ভূইয়া\nMother:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, পোস্টঃ মনিপুর, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "id": 51,
+      "text": "★ নাম: বাংলায়ঃ এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\n★ জন্ম তারিখ: 10/05/2005\nকততম সন্তান: 5\n♦️পিতার তথ্য♦️\nপিতার নাম বাংলায়ঃ\nমোঃ হারুন ভূইয়া\n♦️মাতার তথ্য♦️\nমাতার নাম বাংলায়ঃ\nমোসাঃ সেলিনা বেগম\nঠিকানা: গ্রাম মনিপুর, ডাকঘর মনিপুর, জেলা কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 52,
+      "text": "★ নামঃ মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্ম তারিখ: 08 July 2004\nকততম সন্তান: 6\nপিতার তথ্য\nপিতার নাম:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য\nমাতার নাম:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, ডাকঘরঃ মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 53,
+      "text": "নাম: ইমা\nEnglish Name : EMA\nজন্ম তারিখঃ 01-01-1990\nকততম সন্তান: 1\nপিতার নামঃ\nমোঃ হারুন ভূইয়া\nমাতার নামঃ\nমোসাঃ সেলিনা বেগম\nVillage: MONIPUR, Postoffice: MONIPUR, District: Cumilla",
+      "strongMarkers": 5
+    },
+    {
+      "id": 54,
+      "text": "নামঃ আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\nDate of Birth: 20/12/2000\nকততম সন্তান: 2\nFather Name:\nমোঃ হারুন ভূইয়া\nMother Name:\nমোসাঃ সেলিনা বেগম\nঠিকানাঃ গ্রাম মনিপুর, ওয়ার্ড ৩, জেলা কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 55,
+      "text": "Name: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\nDOB: 12/08/1995\nকততম সন্তান: 3\nFather's Name:\nমোঃ হারুন ভূইয়া\nMother's Name:\nমোসাঃ সেলিনা বেগম\nগ্রাম: মনিপুর\nডাকঘর: মনিপুর\nজেলা: কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 56,
+      "text": "★ বাংলায়: এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\nbirth date: 10/05/2005\nকততম সন্তান: 4\nপিতা:\nমোঃ হারুন ভূইয়া\nমাতা:\nমোসাঃ সেলিনা বেগম\nPost office: MONIPUR, District: Cumilla",
+      "strongMarkers": 3
+    },
+    {
+      "id": 57,
+      "text": "নাম বাংলা: মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্মতারিখ: 08 July 2004\nকততম সন্তান: 5\nfather name:\nমোঃ হারুন ভূইয়া\nmother name:\nমোসাঃ সেলিনা বেগম\nইউনিয়ন: মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 7
+    },
+    {
+      "id": 58,
+      "text": "নামের প্রথম অংশ (বাংলায়): ইমা\nEnglish Name : EMA\nজন্ম তারিখ - 01-01-1990\nকততম সন্তান: 6\nপিতার তথ্য:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য:\nমোসাঃ সেলিনা বেগম\nAddress: Village MONIPUR, District CUMILLA",
+      "strongMarkers": 6
+    },
+    {
+      "id": 59,
+      "text": "নাম বাংলায়: আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\ndate of birth: 20/12/2000\nকততম সন্তান: 1\nপিতার নাম =\nমোঃ হারুন ভূইয়া\nমাতার নাম =\nমোসাঃ সেলিনা বেগম\nওয়ার্ড: ০৩, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "id": 60,
+      "text": "নাম বাংলায়: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\n★ জন্ম তারিখঃ 12/08/1995\nকততম সন্তান: 2\nFather:\nমোঃ হারুন ভূইয়া\nMother:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, পোস্টঃ মনিপুর, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "id": 61,
+      "text": "★ নাম: বাংলায়ঃ এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\n★ জন্ম তারিখ: 10/05/2005\nকততম সন্তান: 3\n♦️পিতার তথ্য♦️\nপিতার নাম বাংলায়ঃ\nমোঃ হারুন ভূইয়া\n♦️মাতার তথ্য♦️\nমাতার নাম বাংলায়ঃ\nমোসাঃ সেলিনা বেগম\nঠিকানা: গ্রাম মনিপুর, ডাকঘর মনিপুর, জেলা কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 62,
+      "text": "★ নামঃ মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্ম তারিখ: 08 July 2004\nকততম সন্তান: 4\nপিতার তথ্য\nপিতার নাম:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য\nমাতার নাম:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, ডাকঘরঃ মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 9
+    },
+    {
+      "id": 63,
+      "text": "নাম: ইমা\nEnglish Name : EMA\nজন্ম তারিখঃ 01-01-1990\nকততম সন্তান: 5\nপিতার নামঃ\nমোঃ হারুন ভূইয়া\nমাতার নামঃ\nমোসাঃ সেলিনা বেগম\nVillage: MONIPUR, Postoffice: MONIPUR, District: Cumilla",
+      "strongMarkers": 5
+    },
+    {
+      "id": 64,
+      "text": "নামঃ আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\nDate of Birth: 20/12/2000\nকততম সন্তান: 6\nFather Name:\nমোঃ হারুন ভূইয়া\nMother Name:\nমোসাঃ সেলিনা বেগম\nঠিকানাঃ গ্রাম মনিপুর, ওয়ার্ড ৩, জেলা কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 65,
+      "text": "Name: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\nDOB: 12/08/1995\nকততম সন্তান: 1\nFather's Name:\nমোঃ হারুন ভূইয়া\nMother's Name:\nমোসাঃ সেলিনা বেগম\nগ্রাম: মনিপুর\nডাকঘর: মনিপুর\nজেলা: কুমিল্লা",
+      "strongMarkers": 8
+    },
+    {
+      "id": 66,
+      "text": "★ বাংলায়: এনামুল ইসলাম\nEnglish Name : ANAMUL ISLAM\nbirth date: 10/05/2005\nকততম সন্তান: 2\nপিতা:\nমোঃ হারুন ভূইয়া\nমাতা:\nমোসাঃ সেলিনা বেগম\nPost office: MONIPUR, District: Cumilla",
+      "strongMarkers": 3
+    },
+    {
+      "id": 67,
+      "text": "নাম বাংলা: মুসলিমা আক্তার\nEnglish Name : MUSLIMA AKHTER\nজন্মতারিখ: 08 July 2004\nকততম সন্তান: 3\nfather name:\nমোঃ হারুন ভূইয়া\nmother name:\nমোসাঃ সেলিনা বেগম\nইউনিয়ন: মনিপুর, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 7
+    },
+    {
+      "id": 68,
+      "text": "নামের প্রথম অংশ (বাংলায়): ইমা\nEnglish Name : EMA\nজন্ম তারিখ - 01-01-1990\nকততম সন্তান: 4\nপিতার তথ্য:\nমোঃ হারুন ভূইয়া\nমাতার তথ্য:\nমোসাঃ সেলিনা বেগম\nAddress: Village MONIPUR, District CUMILLA",
+      "strongMarkers": 6
+    },
+    {
+      "id": 69,
+      "text": "নাম বাংলায়: আজিজুর রহমান জামিল\nEnglish Name : AJIJUR RAHAMAN JAMIL\ndate of birth: 20/12/2000\nকততম সন্তান: 5\nপিতার নাম =\nমোঃ হারুন ভূইয়া\nমাতার নাম =\nমোসাঃ সেলিনা বেগম\nওয়ার্ড: ০৩, উপজেলা: হোমনা, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "id": 70,
+      "text": "নাম বাংলায়: মোঃ আলাউদ্দিন\nEnglish Name : MD ALAUDDIN\n★ জন্ম তারিখঃ 12/08/1995\nকততম সন্তান: 6\nFather:\nমোঃ হারুন ভূইয়া\nMother:\nমোসাঃ সেলিনা বেগম\nগ্রামঃ মনিপুর, পোস্টঃ মনিপুর, জেলা: কুমিল্লা",
+      "strongMarkers": 5
+    },
+    {
+      "text": "Name : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\nGender : Female\nDate Of Birth: 22/01/1996\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : GHALA ABDULKAREEM\nGender : Female\nDate Of Birth: 23/09/2014\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: মোহাম্মদ আবছার\nMohammed Absar\nGender: Male\nজন্ম তারিখ- 01-03-1983\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: নুর জাহান\nNur Jahan\nজন্মস্থান- ৩ ঠিকানা`জন্ম নিবন্ধনের জন্য চাহিত তথ্য`\nনাম বাংলাঃ মোঃ আলামিন হোসেন\nName English : Md Alamin Hossen\nলিঙ্গঃ পুরুষ\nDate of Birth : 24-11-2007\nজন্মস্থানঃ যশোর\nPlace of Birth : JASHORE\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ ইমা\n★ইংরেজী:  EMA\n★জন্ম তারিখ:  01-01-1990\n★কততম সন্তান: 01\n★লিঙ্গঃ FEMALE\n★ জন্মস্থানঃ মুন্সিগঞ্জ\n♦পিতার তথ্য♦\n★নাম বাংলায়ঃ জাহাঙ্গীর শিকদার\n★নাম ইংরেজিতেঃ JAHANGIR SIKDER\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ\n★জন্ম তারিখঃ\n★জাতীয়তাঃ BANGLADESHI\n♦মাতার তথ্য♦\n★নাম বাংলায়ঃ  বকুল\n★নাম ইংরেজিতেঃ BOKUL\n★আইডি নাম্বারঃ\n★জন্ম নিবন্ধন নম্বরঃ\n★জন্ম তারিখঃ\n★জাতীয়তাঃ Bangladeshi\n♦♦♦ঠিকানা:♦♦♦\nVodropara, Basaullah, Ariol Bazar-1520, Tongibari, Munshiganj\nভদ্রপাড়া, বসাউল্লা, আড়িয়ল বাজার-১৫২০, টঙ্গীবাড়ী, মুন্সীগঞ্জ★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ আজিজুর রহমান জামিল\n★ইংরেজী: AJIJUR RAHAMAN JAMIL\n★জন্ম তারিখ: 12/08/1995\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ নোয়াখালী\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ আবুল বাশার\n★নাম ইংরেজিতেঃ ABUL BASAR\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ বিবি মরিয়ম\n★নাম ইংরেজিতেঃBIBI MORIUM\nঠিকানা:গ্রাম পশ্চিম চরজব্বর,ডাকঘর চরজব্বর, ওয়ার্ড ২, উপজেলা, সুবর্ণচর,জেলা নোয়াখালী, বাড়ী,আবুল বাশার কন্ট্রাক্টর বাড়ী★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মোহাম্মদ সিয়াম\n★ইংরেজী: Mohammad Siam\n★জন্ম তারিখ:  01/02/2005\n★লিঙ্গঃ  পুরুষ\n★ জন্মস্থানঃ  কুমিল্লা\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ  এরশাদ মিয়া\n★নাম ইংরেজিতেঃ ARSHAD MIA\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ আকলিমা আক্তার\n★নাম ইংরেজিতেঃ AKLIMA AKTER\nঠিকানা:আকুসার, আমড়াতলী, ওয়ার্ড ৫, দক্ষিণ শীল মুড়ি, বরুড়া কুমিল্লা,\nAkushar, Amratali, Ward 5, Dakshin, Shilmuri, Barura, Cumilla★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ দিপক বড়ুয়া\n★ইংরেজী: DIPOK BARUA\n★জন্ম তারিখ: 10 - 12 - 1990\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ কক্সবাজার\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ স্বপন বড়য়া\n★নাম ইংরেজিতেঃ SOPON BARUA\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ ঝর্ণা বড়ুয়া\n★নাম ইংরেজিতেঃ JARNA BARUA\nঠিকানা: NORTH MITA CHARI, WARD NO - 02,  JOARIANALA, RAMU, COX'S BAZAR( উত্তর মিতা ছড়ি ওয়ার্ড নং-০২ জোয়ারিয়ানালা, রামু, কক্সবাজার)নতুন নিবন্ধনের তথ্য\n★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ হাফসা আক্তার\n★ইংরেজী: HAFSA AKTER\n★জন্ম তারিখ: 31-05-2021\n★কত তম সন্তান 01\n★লিঙ্গঃ নারী\nপিতার তথ্য\n★নাম বাংলায়ঃ মো: শাহরিয়ার হোসেন\n★নাম ইংরেজিতে: MD SHAHRIAR HOSSEN\n★আইডি নাম্বার:\n★*জন্ম নিবন্ধন নম্বর:\n★জাতীয়তাঃ BANGLADESHI\nমাতার তথ্য\n★নাম বাংলায়ঃ তানজিনা আক্তার\n★নাম ইংরেজিতে: TANJINA AKTER\n★আইডি নাম্বার:\n★*জন্ম নিবন্ধন নম্বর:\n★জাতীয়তাঃ Bangladeshi\nঠিকানা:\n★গ্রামঃ ধোপল্লা\n★Village: DHOPOLLA\n★ডাকঘর : উয়ারুক বাজার\n★ Post office : WARUK BAZAR\n★পৌরসভা/ ইউনিয়নঃ টামটা দক্ষিণ ইউনিয়ন পরিষদ\n★Up, TAMTA DAKSHIN UNION PARISHAD\n★Post code 3620\n★উপজেলাঃ শাহরাস্তি\n★Upzala:  Shahrasti\n★জেলা: চাঁদপুর\n★Districts: Chandpur\n★বিভাগঃ চট্টগ্রাম\n★ Divition_CHITTAGONG\n★ওয়ার্ডঃ\n★ জন্মস্থানঃ চাঁদপুর\n★★মোবাইল নম্বরঃ",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: ELENA CATALINA FREDEL\nজন্ম তারিখঃ 22/01/1994\nসন্তান নংঃ\nলিঙ্গঃ  মহিলা\nজন্ম স্থানের ঠিকানা বাংলাঃ\nপিয়াত্রা নেয়ামত\nরোমানিয়া\nজন্ম স্থানের ঠিকানা ইংরেজিঃ\nPiatra Neamt\nRomania\nস্থায়ী  ঠিকানাঃ\nবিভাগঃ সিলেট\nজেলাঃ সিলেট\nইউনিয়ন : লাউতা\nওয়ার্ড নংঃ ০৫\nWord No:05\nডাকঘরঃ বাহাদুরপুর-৩১৭১\nPOST OFFICE: Bahadurpur-3171\nগ্রামঃ  বাউরভাগ\nVILLAGE: Baurbagh\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME:  Elena Cristina Botezatu\nBRN No NID No:\nDate of Birth: 23/05/1975:: পসেবুল জন্ম নিবন্ধন এর ফরমেট :::\nনাম বাংলাঃ ফাতেমাতুজ জোহরা\nName English: Fatematuj Zohura\nবাবা-মায়ের কততম সন্তানঃ 2\nলিঙ্গঃ  Female\nমোবাইলঃ\nDate of birth: 30- 01- 2008\nবিভাগঃ সিলেট\nজেলাঃ মৌলভীবাজার\nউপজেলাঃ বড়লেখা\nইউনিয়ন/পৌরসভাঃ বড়লেখা ইউনিয়ন\nওয়ার্ড নংঃ ৬\nডাকঘরঃ বড়লেখা - ৩২৫০\nPost office : Barlekha - 3250\nগ্রামঃ মুছেগুল\nVillage : Musegul\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name: Md Khoyarul Islam\nDate of birth:\nFather's NID : 4626614897\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃস্বপন চক্রবওী\n★ইংরেজী: sopon chakroborty\n★জন্ম তারিখ: 12- 05-2002\n12 তারিখ ৫ মাস ২০০২\n★লিঙ্গঃ পুরুষ\n* জাতি/সম্প্রদায়: হিন্দু\n★ জন্মস্থানঃ সিলেট\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ  রবীন্দ্র চক্রবওী\n★নাম ইংরেজিতেঃ rabindra chakroborty\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃসর্ব্বানী চক্রবওী\n★নাম ইংরেজিতেঃsabbani chakroborty\nস্থায়ী ও বর্তমান ঠিকানা: গ্রাম: জলঢুপ, ডাকঘর: জলঢুপ–৩১৭১, ৭ নং ওয়াড উপজেলা: বিয়ানীবাজার, জেলা: সিলেট\nJaldhup, P.O.: Jaldhup-3171, Upazila: Beanibazar, Dist: Sylhetনাম-  মোঃ মহি উদ্দিন ভূইয়া (MD MOHI UDDIN BHUIYAN), পিতা- আবদুল বাছির ভূইয়া( ABDUL BASIR BHUIYAN), মাতা- জোহরা খাতুন (JOHARA KHATUN), গ্রাম- নাওঘাট( NAWGAT)  ওয়ার্ড নং- ০৮( WORD NO-08) ডাকঘর- তালশহর( TALSHOHOR) উপজেলা- আশুগঞ্জ,(ASHOGONJ) জেলা- ব্রাক্ষণবারিয়া(BRAMONBARIA), জন্ম তারিখ- ১২/০১/১৯৭৭ ইং।",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: ইংরেজি:Mst Umme Najifa\n🗣️ জন্ম তারিখ : 07 - 12 - 2024\n🗣️ লিঙ্গ: নারী\n🗣️ জন্মস্থান: নাটোর\nপিতার নাম\n🗣️",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name : U K Monowara Begum\nSex : Female\nস্থায়ী ঠিকানা :\nগ্রাম : বাসা- ২০/৩১, বাবর রোড, ফ্ল্যাট: এ/৫,ব্লক-বি,মোহাম্মদপুর, ঢাকা- ১২০৭ জেলা: ঢাকা,\nওয়ার্ড- ৩২, ডিএনসিসি ওয়ার্ড ৩২, ঢাকা\nPermanent address: 20/31. Babor road, Flat- A/5, Block-b, Mohammadpur, Dhaka-1207, Ward-32,Dncc Ward 32, Dhaka\nজন্ম স্থান : বগুড়া\nPlace of birth: Bogura৮.৫.১৯৭২★নাম বাংলা:\nনিমা আক্তার\n★ইংরেজী:\nNima Akter\nজন্ম তারিখ: 10/01/2006\n★কত তম সন্তান: 02\n★লিঙ্গঃমহিলা\n★জন্মস্থানঃ ব্রাহ্মণবাড়িয়া\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ\nআবদুল মালেক মালী\n★নাম ইংরেজিতেঃ\nAbdul Malek Mali\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ\nআম্বিয়া বেগম\n★নামইংরেজিতেঃ\nAmbia Begum\nঠিকানা:বাংলা: উজিরের বাড়ি, আমিনপুর ,ডাকঘর:\nগোকর্ণঘাট -৩৪০০, ওয়ার্ড নং-০৭,\nব্রাহ্মণবাড়িয়া পৌরসভা,  ব্রাহ্মণবাড়িয়া সদর, ব্রাহ্মণবাড়িয়া।\nইংরেজি:\nUjirer Bari, Aminpur ,\nP.o Gokarnaghat- 3400,\nWard No 07,\nBrahmanbaria Paurashava,  Brahmanbaria Sadar, Brahmanbariaনাম (বাংলায়): ফাতেমা হাওলাদার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name: MD RAFIQUL ISLAM\nBirth (17) number :\nDate of birth:\nFather's NID :\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: HALIMA\nBirth (17) number:\nDate of birth:\nMother's NIDনাম- কাকুলী মারমা\nNAME- KAKULI MARMA\nDATE OF BIRTH- 05/04/2007\nকততম  সন্তান- 5\nপুরুষ/নারী- নারী\nপিতার নাম- ক্যজাই মারমা\nFATHER- KYAJAI MARMA\nপিতার জন্মনিবন্ধন নং-\nপিতার জন্ম তারিখ- 11/08/1967\nপিতার এনআইডি নং- 19634616531431109\nমাতার নাম- ঞোক্রই মারমা\nMOTHER- NEOKRAY MARMA\nমাতার জন্মনিবন্ধন নং-\nমাতার জন্ম তারিখ- 16/05/1984\nমাতার এনআইডি নং- 2851026316\nজন্মস্থানঃ খাগড়াছড়ি\nplace of birth- KHAGRACHHARI\nস্থায়ী ঠিকানা-\nবাড়ির নাম –\nগ্রাম- বীজিতোলা মারমা পাড়া,\nইউনিয়ন নাম- কমলছড়ি,\nওয়ার্ড নং- ০৮ নং ওর্য়াড\nডাকঘর (কোডসহ)- খাগড়াছড়ি-৪৪০০,\nউপজেলা- খাগড়াছড়ি সদর\nজেলা- খাগড়াছড়ি\nবিভাগ- চট্টগ্রাম\nইংরেজি ঠিকানা নিচে\nHouse Name –\nVillage- BEECHITOLA MARMA PARA,\nUnion Name- KAMALCHHARI\nWard No.- 07 NO WORD\nPost Office (with code)- KHAGRACHARI-4400\nUpazila- KHAGRACHARI SADAR\nDistrict- KHAGRACHARI\nDivision- CHATTOGRAMমোহাম্মদ আবু তাহের\nMOHAMMAD ABU TAHER\n",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ ফারিহা জাহান\n★ইংরেজী: FARIHA JAHAN\n★জন্ম তারিখ: 12/10/2024\n★লিঙ্গঃ মেয়ে\n★ জন্মস্থানঃ  শরীয়ত পুর\nSHARIATPUR\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ  মোহাম্মদ জাহাঙ্গীর শাহ\n★নাম ইংরেজিতেঃ MOHAMMAD JAHANGIR SHAH\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ মুসলিমা আক্তার\n★নাম ইংরেজিতেঃ MUSLINA AKTER\nঠিকানা:★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মোহাম্মদ ফারুক\n★ইংরেজী: MOHAMMAD FARUK\n★জন্ম তারিখ: 01 - 1 - 1995\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ কক্সবাজার\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ নুর আলম\n★নাম ইংরেজিতেঃ NUR ALAM\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ নূর বেগম\n★নাম ইংরেজিতেঃ NUR BEGUM\nঠিকানা: POSSIM MORICHCHA, MORICHCHA PALONG, UKHIA,  COX'S BAZAR(পশ্চিম মরিচ্যা,   মরিচ্যা পালং, উখিয়া,  কক্সবাজার)★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম:\n★ বাংলায়: হাফসা আক্তার মুনা\n★ ইংরেজি: HAFSA AKTAR MUNA\n★ জন্ম তারিখ: 06 June 2007 (০৬ জুন ২০০৭)\n★ লিঙ্গঃ মহিলা\n★ জন্মস্থানঃ\n★ বাংলায়: মুন্সিগঞ্জ\n★ ইংরেজি: MUNSHIGANJ\n♦️ পিতার তথ্য ♦️\n★ নাম বাংলায়: মোঃ মিরাজ হোসেন\n★ নাম ইংরেজিতে: MD MIRAZ HOSSAIN\n♦️ মাতার তথ্য ♦️\n★ নাম বাংলায়: সুমা বেগম\n★ নাম ইংরেজিতে: SUMA BEGAM\n★ ঠিকানাঃ\n★ বাংলায়: ঢাকা কলেজ ক্যাম্পাস, নিউমার্কেট - ডাকঘর: নিউ মার্কেট (১২০৫), নিউমার্কেট, ঢাকা\n★ ইংরেজি: DHAKA COLLEGE CAMPUS, NEW MARKET - Post Office: NEW MARKET (1205), NEW MARKET, DHAKA★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ নুরুল হুদা\n★ইংরেজী: NURUL HUDA\n★জন্ম তারিখ: 17 - 10 - 1994\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ কক্সবাজার\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ নুরুল হোসেন\n★নাম ইংরেজিতেঃ NURUL HOSEN\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ খুরসিদা বেগম\n★নাম ইংরেজিতেঃ KURSIDA BEGUM\nঠিকানা: NATUN PARA, WARD NO - 07,  JOARIANALA, RAMU,  COX’S BAZAR( নতুন পাড়া, ওয়ার্ড নং -০৭,  জোয়ারিয়ানালা, রামু, কক্সবাজার)রিনা রানী\nRINA RANI\n20/06/2008\n1st Child\nFemale\nরিপন চন্দ্র মালী\nRIPON CHANDRA MALI\nসুচিত্রা রানী\nSUCHITRA RANI\nগ্রামঃ তালুক মৃতিঙ্গা, ডাকঘরঃ কুর্শামারী-৫৫০০, ওয়ার্ড-০২, গোকুন্ডা,  লালমনিরহাট সদর, লালমনিরহাট\nVillage: Taluk Mritinga, Post Office: Kurshamari-5500, Ward-02, Gokunda, Lalmonirhat Sadar, Lalmonirhat\nডট হবেমোসাম্মৎ সুমী আক্তার\nMOSAMMAT SUMI AKTER\n26/08/2007\n3rd Child\nFemale\nমোঃ রবিউল ইসলাম\nMD RABIUL ISLAM\nমোছাঃ মাজেদা বেগম\nMST MAZEDA BEGUM\nগ্রামঃ বালা বামুনিয়া, ডাকঘরঃ ফকিরহাট- ৫৭৩০, ওয়ার্ড নং-৬, পবনাপুর ইউনিয়ন",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME : Mst. Lamia Akter\nসন্তানের ক্রমঃ\nলিঙ্গঃ নারী\nজন্ম তারিখঃ 03/08/2007\nপিতার নাম- রোস্তম ছৈয়াল\nFather- ROSTUM SAYAL\nDob:\nBirth c. No:\nNID -\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: FATEMA\nDob:\nBirth c. No:\nNID -\nজন্মস্থান : শরীয়তপুর\nShariatpur\nঠিকানাঃ\nকিরননগর , দক্ষিণ তারাবুনিয়া, ওয়ার্ড নং - ০৮, বালারহাট-৮০৩০, সখিপুর, শরীয়তপুর ।\nAddress:\nKironogor , Dokkhin Tarabunia, Ward No- 08, Balarhat-8030, Shakhipur, Shariatpur.নতুন নিবন্ধনের তথ্য\n★নামের প্রথম অংশ (বাংলায়): শারমিনা পারভীন\n★নামের শেষ অংশ (বাংলায়): দীনা\n★নামের প্রথম অংশ (ইংরেজি): SARMINA PARVIN\n★নামের শেষ অংশ (ইংরেজি): DINA\n★জন্ম তারিখ: 31/12/1987\n★বাবা-মায়ের কত তম সন্তান: ০২\n★লিঙ্গঃ  Female\n★জন্মস্থানঃ বরগুনা\n★মোবাইল নম্বর:  017\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ আব্দুল খালেক\n★নাম ইংরেজিতেঃ  ABDUL KHALEK\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ আকলিমা রহমান\n★নাম ইংরেজিতেঃ AKLIMA BEGUM\n♦️♦️♦️ স্থায়ী ঠিকানা ♦️♦️♦️\n★বিভাগ- ঢাকা\n★জেলা-ঢাকা\n★উপজেলাঃ মিরপুর\n★পৌরসভা/ ইউনিয়নঃ উত্তর সিটি\n★ওয়ার্ড  নং- ০২\n★ডাকঘর (বাংলায়)-  মিরপুর -১২১৬\n★ডাকঘর : MIRPUR-1216\n★ গ্রাম: সেকশন -১২, ব্লক-সি,    বাসা-২৫\n★ Village :   Section- 12, Block -",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম:  নয়নতারা  nayantara\nজন্ম তারিখ : 05-04-2008\nসন্তান নং ০1\nলিঙ্গ : মেয়ে\nবিভাগ : ঢাকা  DHAKA\nজেলা :কিশোরগঞ্জ  KISHOREGANJ\nউপজেলা : বাজিতপুর BAJITPUR\nইউনিয়ন :  মাইজচর Maijchar\nওয়াড নং: ০৮\nপো:হুমাইপুর Humaipur\nগ্রাম : বাহেরবালী  Baherbali\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:AZAHAR ALI\nজন্ম তারিখঃ 30/12/1983\nলিঙ্গঃ পুরুষ\nগ্রামঃ তামাট\nডাকঘরঃ তামাট বাজার\nইউনিয়নঃ কাচিনা\nথানাঃ ভালুকা\nজেলাঃ ময়মনসিংহ।\nVill- Tomat\nPost- Tomat Bazar\nUnion- Kachina\nP/S- Bhaluka\nDist- Mymensingh\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: রোসতম আলী\nFather Name- Rostom Ali\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখ ;\nপিতার জাতীয়তা:  বাংলাদেশী\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:MST LIMA AKTER\nজন্ম তারিখঃ 05/05/2000\nলিঙ্গঃ মহিলা\nগ্রামঃআদাবর\nডাকঘরঃ মোহাম্মদপুর\nইউনিয়নঃ মোহাম্মদপুর\nথানাঃ মোহাম্মদপুর\nজেলাঃ ঢাকা সিটি\nVill- ADABOR\nPost- MOHAMMADPUR\nUnion- MOHAMMADPUR\nP/S- MOHAMMADPUR\nDist- DHALA SITE\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: মোঃ কাঞ্চন\nFather Name-MD KANCHAN\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখ ;\nপিতার জাতীয়তা:  বাংলাদেশী\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: CHAINA AKTER\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃ★নাম বাংলায়ঃ সৌরভ সাহা\n★ইংরেজীঃ Sourov Saha\n★জন্ম তারিখঃ 28 Aug 2020\n★কত তম সন্তানঃ 01\n★লিঙ্গঃ পুরুষ\n*পিতার তথ্য*\n★নাম বাংলায়ঃ সুজিত কুমার সাহা\n★নাম ইংরেজিতেঃ Sujit Kumar Shaha\n★NID নম্বরঃ 19882692058089231\n★জন্ম তারিখঃ 16/05/1988\n★জাতীয়তাঃ বাংলাদেশী\n*মাতার তথ্য*\n★নাম বাংলায়ঃ ঐশী সাহা\n★নাম ইংরেজিতেঃ Awyshi Saha\n★ NID নম্বরঃ 19994825001005908\n★জন্ম তারিখঃ 07/09/1999\n★জাতীয়তাঃ বাংলাদেশী\n*সঠিক অথ্য দিয়ে সহযোগিতা করুন, আপনার তথ্য ভুল প্রমানিত হলে সম্পূর্ণ দায় আপনার সুতরাং সকল  তথ্য আবার চেক করুন। ধন্যবাদ আপনাকে*\n*স্থায়ী ঠিকানা*\n★জেলাঃ কুমিল্লা\n★District: Cumilla\n★উপজেলাঃ মুরাদনগর\n★Upazila: Muradnagar\n★ইউনিয়নঃ আন্দিকুট\n★Union: Andikot\n★ওয়ার্ড নম্বরঃ ৩\n★Ward No: 3\n★ডাকঘরঃ আন্দিকুট\n★Post Office: Andhikut\n★পোস্টকোড: ৩৫৪৬\n★Post Code: 3546\n★গ্রামঃ আন্দিকুট সিদ্দিগঞ্জ\n★Village: Andhikut Sidhiganj\n★বাসা/হ",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : Mahmuda\nস্থায়ী ঠিকানাঃ উদয়পুর আড়ুয়াকান্দী মোল্লাহাট, ওয়ার্ড-৪ উদয়পুর, মোল্লাহাট, বাগেরহাট,\nPermanent Address : Udaypur Aruakandi Mollahat,Ward-4,Udaypur,Mollahat,Bagerhat,নাম বাংলা : মোসাঃ সিমা\nName English : Mst Shima\nলিঙ্গঃ নারী\nসন্তান নং : ০১\nDate of Birth : 01/01/2003\nজন্মস্থানঃ ভোলা\nPlace of Birth : Bhola\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :  Mst Sokina Khatun\nস্থায়ী ঠিকানাঃ পাঙ্গাশিয়া, গজারিয়া, লালমোহন, ভোলা\nPermanent Address :Pangasia,Gazaria, Lalmohan, Bholaনাম বাংলা : ছামিয়া আক্তার\nName English :Samia  Akter\nলিঙ্গঃ নারী\nসন্তান নং : ০৩\nDate of Birth :11/11/2007\nজন্মস্থানঃ ভোলা\nPlace of Birth : Bhola\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:SELIM REZA\nজন্ম তারিখঃ 01/09/1987\nলিঙ্গঃ পুরুষ\nগ্রামঃ দিঘীর চালা\nডাকঘরঃ এবাদতনগর\nইউনিয়নঃ কাকড়াজান\nথানাঃ সখিপুর\nজেলাঃ টাঙ্গাইল।\nVill- DIGHIR CHALA\nPost- ABADATNAGAR\nUnion- KAKRAJAN\nP/S- SAKHIPUR\nDist- TANGAIL\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: কুরবান আলী\nFather Name-KURPAN ALI\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখ ;\nপিতার জাতীয়তা:  বাংলাদেশী\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: KHODEZA BEGUM\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃনাম বাংলা : জুনাইদ ইসলাম\nName English : Junaid Islam\nলিঙ্গঃ  পুরুষ\nসন্তান নং : ০২\nDate of Birth : 02/08/2017\nজন্মস্থানঃ লক্ষীপুর\nPlace of Birth : Lakhipur\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :   Mst Nasima Akter\nস্থায়ী ঠিকানাঃ হাজিমাড়া, ইসলামগঞ্জ,রায়পুর,লক্ষীপুর\nPermanent Address : Hajimara, Islamganj,Raipur,Lakhipurনাম বাংলা : সুমাইয়া ইসলাম\nName English : Sumaiya Islam\nলিঙ্গঃ  নারী\nসন্তান নং : ০ ১\nDate of Birth : 28/07/2010\nজন্মস্থানঃ লক্ষীপুর\nPlace of Birth : Lakhipur\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Mst. Nusrat Jahan prity\nজন্ম তারিখঃ 09/01/2008\nসন্তানঃ ২য়\nলিঙ্গঃ মহিলা\nজন্মস্থানঃ নওগা\nস্থায়ী ঠিকানা বাংলাঃ পশ্চিম বালুভরা, রানীনগর ৬৫৯০- খট্টেশ্বর,রানীনগর নওগাঁ, রাজশাহী\nParmanet Adders: Paschim BaluVhara,Raninagar 6590- Khatteshwar, raninagar naogaon Rajshahi\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ  শাহিন\n★ইংরেজী:  SHAHIN\n★জন্ম তারিখ: 3-5-1970\n★কত তম সন্তান-\n★লিঙ্গঃ  পুরুষ\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ ছালামত উল্লাহ\n★নাম ইংরেজিতেঃ SALAMOT ULLAH\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ                    জন্ম তারিখ\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ আরোজা বেগম\n★নাম ইংরেজিতেঃ  AROJA BEGUM\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ                   জন্ম তারিখ\n★জাতীয়তাঃ Bangladeshi\n★ জন্মস্থানঃ মুন্সীগঞ্জ",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: মো: রাকিব হোসেন রানা\nname MD Rakib Hossain Rana\nজন্ম তারিখ :২১/০৭/২০০৭\nকত তম সন্তান: ০১\nলিঙ্গ : পুরুষ\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ   মোবারক হোসেন\n★ইংরেজী: MUBARAK HOSSAN\n★জন্ম তারিখ: 19-10-1985\n★কত তম সন্তান-\n★লিঙ্গঃ পুরুষ\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ  মোঃ জালাল উদ্দিন\n★নাম ইংরেজিতেঃ  MD JALAL UDDIN\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ                    জন্ম তারিখ\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ  সামিনা খাতুন'\n★নাম ইংরেজিতেঃ   SAMINA KHATUN'\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ                   জন্ম তারিখ\n★জাতীয়তাঃ Bangladeshi\n★ জন্মস্থানঃ MUNSHUGINJ",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Yasin Arfat\nজন্মস্থান: চট্টগ্রাম\nজন্ম তারিখঃ 10/06/2003\nবাবা-মায়ের কত তম সন্তানঃ 3\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:Most jannatul\nজন্ম তারিখঃ 30/06/2008\nইংরেজি তে =\nলিঙ্গঃ  মহিলা\n৩. জন্মস্থানের ঠিকানাঃ বরগুনা\nঠিকানাঃ\nবাসাঃ\nগ্রামঃ গোজখালী\nডাকঘর:বাইবুনিয়া\nইউনিয়নঃ আমতলী\nথানাঃ\nজেলাঃ\nHome-\nVill- Gosskhali\nPost- bybunia\nUnion- Amtoli\nP/S-\nDist-\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: ZERIN SHEIKH\nDate Of Birth: 08/08/2026\nকত তম সন্তানঃ 3\nধর্ম: ইসলাম\nলিঙ্গঃ FEMALE\n*জন্মস্থানঃ পোল্লা, ইতালি\nবিভাগঃ খুলনা\nজেলাঃ খুলনা\nDistrict: KHULNA\nউপজেলাঃ খুলনা সদর\nUpzilla: KHULNA SADAR\nওয়ার্ডঃ  24\nডাকঘরঃ খুলনা সদর-৯১০০\nPost: KHULNA SADAR-9100\nগ্রামঃ  ১৫ টুটপাড়া,সেন্ট্রাল রোড\nVillage: 15 TUTPARA, CENTRAL ROAD\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ শারমিন আক্তার\n★ইংরেজী: SHARMIN AKTER\n★জন্ম তারিখ: 01-01-2000\n★কত তম সন্তান: 1\n★লিঙ্গঃ Female\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মোঃ মীর জাফর\n★নাম ইংরেজিরতেঃ MD MIR ZAFAR\n★ এনিইডি :\n★জাতীয়তাঃ বাংলাদেশী BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ মোছাঃ পারুল\n★নাম ইংরেজিতেঃ MST PARUL\n★ এনাইডি নম্বর :\n★জাতীয়তাঃ Bangladeshi\nঠিকানা:♦️♦️♦️\n★গ্রামঃ\n★Village: BHABANIPUR\n★ডাকঘর : বড়জয়না\n★ Postoffice : BARABILLA BAZAR\nওয়ার্ড: 03\n★ ইউনিয়নঃ ভবানীপুর\n★উপজেলাঃ ফুলবাড়ীয়া\n★Upzala:\n★জেলা: ময়মনসিংহ\n★Districts: Mymensingh\n★বিভাগঃ ময়মনসিংহ\n★ Divition : Mymensingh‎এই ফরমটা পূরণ করে দেন।\n‎নামের আগে পরে কোন ডট ব্যবহার করা যাবে না বা কমা দেওয়া যাবে না\n‎এন আইডি নাম্বার অবশ্যই ইংরেজিতে লিখতে হবে\n‎\n‎\n‎বাংলা",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MOHAMMAD HASAN\n‎বাবা মায়ের কত তম সন্তানঃ ০১\n‎\n‎জন্ম তারিখ ইংরেজিঃ  01/06/2005\n‎লিঙ্গঃ পুরুষ\n‎\n‎বিভাগঃ  চট্টগ্রাম\n‎\n‎জেলাঃ চট্টগ্রাম\n‎\n‎উপজেলাঃ  ফটিকছড়ি\n‎\n‎ইউনিয়নঃ ১০নং সুন্দরপুর ইউ পি\n‎ওয়ার্ড নাম্বারঃ03\n‎\n‎ডাকঘরঃ আজিমপুর\n‎Post Office: AZIMPUR\n‎গ্রামঃ   পূর্ব আজিমপুর\n‎Village: EAST AZIMPUR\n‎\n‎বাসা হোল্ডিং নং বাংলাঃ কালা গাজীর বাড়ী\n‎বাসা হোল্ডিং নং ইংরেজীঃ KALA GAZIR BARI\n‎পিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মোছাঃ শিউলি আক্তার\n★ইংরেজী: Mst Shiuli Akter\n★জন্ম তারিখ:  05/03/2002\n★কত তম সন্তান: 1\n★লিঙ্গঃ female\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মোঃ আব্দুল ওয়াহাব\n★নাম ইংরেজিরতেঃ Md Abdul Wahab\n★ এনিইডি :  6419152993\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ মোছাঃ সীমা আক্তার\n★নাম ইংরেজিতেঃ  Mst Sima Akter\n★ এনাইডি নম্বর : 9559573655\n★জাতীয়তাঃ Bangladeshi\nঠিকানা:♦️♦️♦️\n★গ্রামঃ কাতলামারী\n★Village: Katlamari\n★ডাকঘর : আংগারগাড়া\n★ Postoffice : Anggargara\nওয়ার্ড: 07\n★ ইউনিয়নঃ ডাকাতিয়া\n★ইউনিয়ন: Dakatia\n★উপজেলাঃ ভালুকা\n★Upzala: Bhaluka\n★জেলা: ময়মনসিংহ\n★Districts: Mymensingh\n★বিভাগঃ ময়মনসিংহ\n★ Divition : Mymensingh\nপূর্বে নিবন্ধন করা",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MOYNA AKTER\nবাবা-মায়ের কততম সন্তানঃ 01\nলিঙ্গঃ  মহিলা\nDATE OF BIRTH: 22-05-2007\nজন্মস্থান:  চট্রগ্রাম / CHATTAGRAM\nস্থায়ী ঠিকানা : আম্বিয়া ভিলা, কোরবান আলী সওদাগর পাড়া, দক্ষিণ হালিশহর, সেইলর্স কলোনি- ৪২১৮, চট্রগ্রাম পোর্ট, চট্রগ্রাম\nPERMANENT ADDRESS: AMBIA VILA, KORBAN ALI SOUDAGOR PARA, DAKKHIN HALISAHAR, SEILORS COLONY- 4218, CHATTOGRAM PORT, CHATTOGRAM\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME: JANU BEGUM 'নাম বাংলাঃ- নওরিন জাহান ইলমা\nনাম ইংরেজী- Nowrin Jahan Elma\nজন্ম তারিখ-24-02-2008\nলিঙ্গ-FeMale\nবাবা নাম বাংলাঃ- মোঃ হযরত আলী\nবাবা নাম ইংরেজী- Md Hazrat Ali\nমা নাম বাংলাঃ- নাজনীন\nমা নাম ইংরেজী- Najnin\nজন্মস্থান- ঢাকা\nPlace of birth- Dhaka\n(পিতার ঠিকানা)\nডাকঘরঃ হাসানহাট\nP/O- Hasonhat\nগ্রামঃ  সাহাপুর\nVill- Shahapur\nথানা-  সদর\nThana-  Shodor\nজেলা- নোয়াখালী\nDist- Noakhali",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MOHAMMAD JAHEDUL ISLAM\n‎বাবা মায়ের কত তম সন্তানঃ ০৪\n‎\n‎জন্ম তারিখ ইংরেজিঃ  03/07/2005\n‎লিঙ্গঃ পুরুষ\n‎\n‎বিভাগঃ  চট্টগ্রাম\n‎\n‎জেলাঃ চট্টগ্রাম\n‎\n‎উপজেলাঃ ফটিকছড়ি\n‎\n‎ইউনিয়ন/পৌরসভাঃ ফটিকছড়ি পৌরসভা\n‎ওয়ার্ড নাম্বারঃ\n‎\n‎ডাকঘরঃ ফটিকছড়ি\n‎Post Office: FATIKCHHARI\n‎গ্রামঃ দক্ষিণ রাঙ্গামাটিয়া\n‎Village: SOUTH RANGAMATIA\n‎\n‎বাসা হোল্ডিং নং বাংলাঃ ইউসুফ আলীর বাড়ী\n‎বাসা হোল্ডিং নং ইংরেজীঃ YUSUF ALIR BARI\n‎পিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ  মারজান হোসেন\n★ইংরেজী:Marjan Husan\n★জন্ম তারিখ: 17-06-2009\n★কত তম সন্তানঃ ৫ম\n★লিঙ্গঃ:পুরুষ\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ নিজাম উদ্দীন\n★নাম ইংরেজিতেঃ Nizam Uddin\n★আইডি নাম্বারঃ 1945251765\n★*জন্ম নিবন্ধন নম্বরঃ\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ রেনু বেগম\n★নাম ইংরেজিতেঃ Renu Begum\n★আইডি নাম্বারঃ1021033186\n★*জন্ম নিবন্ধন নম্বরঃ\n★জাতীয়তাঃ BANGLADESH\n♦️♦️♦️ঠিকানা:♦️♦️♦️\n★গ্রামঃ নয়াগ্রাম\n★Village:Noyagram\n★ডাকঘর :Beanibazar\n★ ইউনিয়নঃ  Beanibazar\n★ Postoffice :Beanibazar\n★Post code 3170\n★উপজেলাঃ বিয়ানীবাজার\n★Upzala:Beanibazar\n★জেলা: সিলেট\n★Districts :Sylhet\n★বিভাগ:সিলেট\n★ Divition:Sylhet\n★ওয়ার্ডঃ  5\n★মোবাইল নং-01722482307\n★ জন্মস্থানঃ সিলেট\n★★মোবাইল নম্বরঃ01722482307\n♥️♠️সঠিক অথ্য দিয়ে সহযোগিতা করোন /আপনার তথ্য ভুল প্রমানিত হলে কাজ বাতিল করা হবে। ধন্যবাদ আপুনাকে ♠️♥️‎♦নতুন নিবন্ধনের তথ্য♦\n‎\n‎★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ সুলতান বাদশা\n‎★ইংরেজী: Sultan Badsha\n‎★জন্ম তারিখ: 01-02-2001\n‎★লিঙ্গঃ পুরুষ\n‎\n‎            ♦পিতার তথ্য♦\n‎★নাম বাংলায়ঃ মোঃ রজিবুল ইসলাম\n‎★নাম ইংরেজিতেঃ Md Razibul Islam\n‎★জাতীয়তাঃ BANGLADESHI\n‎\n‎            ♦মাতার তথ্য♦\n‎★নাম বাংলায়ঃ সেলিমা আক্তার\n‎★নাম ইংরেজিতেঃ Selima Akter\n‎★জাতীয়তাঃ BANGLADESH\n‎\n‎     ♦♦♦ঠিকানা:♦♦♦\n‎★গ্রামঃ\n‎★Village:\n‎★ডাকঘর :\n‎★ ইউনিয়ন:\n‎★Union:\n‎★ Postoffice :\n‎★Post code:\n‎★উপজেলাঃ\n‎★Upzala:\n‎★জেলা: সুনামগঞ্জ\n‎★Districts: Sunamganj\n‎★বিভাগ: সিলেট\n‎★ Division : Sylhet\n‎★ জন্মস্থানঃ সুনামগঞ্জ\n‎‎♦নতুন নিবন্ধনের তথ্য♦\n‎\n‎★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মোঃ সাব্বির\n‎★ইংরেজী: Md Sabbir\n‎★জন্ম তারিখ: 26-07-2009\n‎★লিঙ্গঃ পুরুষ\n‎\n‎            ♦পিতার তথ্য♦\n‎★নাম বাংলায়ঃ মোঃ মঈন উদ্দিন\n‎★নাম ইংরেজিতেঃ Md Moin Uddin\n‎★জাতীয়তাঃ BANGLADESHI\n‎\n‎            ♦মাতার তথ্য♦\n‎★নাম বাংলায়ঃ মোছাঃ সাবিয়া বেগম\n‎★নাম ইংরেজিতেঃ Mst Sabia Begum\n‎★জাতীয়তাঃ BANGLADESH\n‎\n‎     ♦♦♦ঠিকানা:♦♦♦\n‎★গ্রামঃ\n‎★Village:\n‎★ডাকঘর :\n‎★ ইউনিয়ন:\n‎★Union:\n‎★ Postoffice :\n‎★Post code:\n‎★উপজেলাঃ\n‎★Upzala:\n‎★জেলা: সুনামগঞ্জ\n‎★Districts: Sunamganj\n‎★বিভাগ: সিলেট\n‎★ Division : Sylhet\n‎★ জন্মস্থানঃ সুনামগঞ্জ\n‎মোঃ রিফাত\nMd Rifat\n01/06/2012\nDhaka\nমোঃ জুয়েল\nMd Jueal\nমোসাঃ হাসিনা\nMst Hasina\nআবু বকরপুর, আমিনাবাদ, চর ফ্যাশন, ভোলা*নিজের তথ্য-\nনাম (বাংলায়):  মিতু আক্তার\nনাম (ইংরেজী): Mitu Akter\nজন্ম তারিখ: 22/04/2009\nলিঙ্গ: মহিলা\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ হরিপুর, ওয়ার্ড নং-০৬, রায়পুরা পৌরসভা, নরসিংদী।\nস্থায়ী ঠিকানা (ইংরেজী)-\nVill: Horipur, Ward No-06, Raipura Paurashav",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: KAMRUN NAHAR\nজন্ম তারিখঃ 19/09/1998\nইংরেজি তে =\nলিঙ্গঃ নারী\nকত তম সন্তানঃ৩\n৩. জন্মস্থানের ঠিকানাঃ\n*জন্ম স্থান  কি দিবেন লিখে দেন*\nবাসাঃ জাফর ইকবাল হোসেনের বাড়ী\nগ্রামঃ পূর্ব ছিলোনীয়া\nডাকঘরঃ ছনুয়া বাজার ৩৯০১\nইউনিয়নঃ ছনুয়া ইউনিয়ন\nথানাঃ ফেনী সদর\nজেলাঃ  ফেনী\nHome- JAFAR IQBAL HOSSEN ER BARI\nVill- EAST CHILONIA\nPost- CHANUA BAZAR\nUnion- CHANUA UNION\nP/S- FENI SADAR\nDist- Chattogram\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : RUHUL AMIN\nনিবন্ধন / এনআইডি নাম্বারঃ 8255853916\nজন্ম তারিখ 19/03/1962\nপিতার জাতীয়তা:  বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MD RIFAT HOSSEN\nজন্ম তারিখঃ ০৭-০১-২০০৬\nইংরেজি তে = 07-01-2006\nলিঙ্গঃপুরুষ\nকত তম সন্তানঃ ০৩\n৩. জন্মস্থানের ঠিকানাঃ টাঙ্গাইল\n*জন্ম স্থান  কি দিবেন লিখে দেন\nবাসাঃ\nগ্রামঃ ঝাওয়াইল\nডাকঘরঃ ঝাওয়াইল\nইউনিয়নঃ ঝাওয়াইল ইউনিয়ন পরিষদ\nথানাঃ গোপালপুর\nজেলাঃ  টাঙ্গাইল\nHome-\nVill-\nPost-\nUnion-\nP/S-\nDist-\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :  Md. Abdul Jalil\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখ\nপিতার জাতীয়তা:  বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: mst Rafia Begum\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃনাম বাংলাঃ খুশি আক্তার টিনা\nName English:  KUSHI AKTER TINA\nবাবা-মায়ের কততম সন্তানঃ 4\nলিঙ্গঃ Fmale\nDate of birth: 02/01/2007\nবিভাগঃ ঢাকা\nজেলাঃ নারায়ণগঞ্জ\nউপজেলাঃ  নারায়ণগঞ্জ\nইউনিয়ন/পৌরসভাঃ নারায়ণগঞ্জ সিটি কপোরেশন\nওয়ার্ড নংঃ Ncc Ward 15\nডাকঘরঃ নতুন জিমখানা নারায়ণগঞ্জ-১৪০০\nPost office : New Jimkkhana Narayanganj-1400\nগ্রামঃ  ৬৪ বঙ্গবন্ধু রোড\nVillage : 64 Bangobondhu Road\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No:\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name: KHORSHED ALAM\nBirth (17) number :\nDate of birth:\nFather's NID :\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:  SWEETY BEGUUM\nBirth (17) number:\nDate of birth:\nMother's NID:\nমোবাইলঃ 01881279478নাম বাংলাঃ সান্তু পাল\nName English:  SANTU PAUL\nবাবা-মায়ের কততম সন্তানঃ 4\nলিঙ্গঃ male\nDate of birth: 06/12/1999\nবিভাগঃ চট্টগ্রাম\nজেলাঃ চাঁদপুর\nউপজেলাঃ  হাজীগঞ্জ\nইউনিয়ন/পৌরসভাঃ ২নং বাকিলা  ইউনিয়ন\nওয়ার্ড নংঃ 09\nডাকঘরঃ বাকিলা\nPost office : BAKILA\nগ্রামঃ  খলাপাড়া\nVillage : KHALAPARA\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No:\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name: GOTUM PAUL\nBirth (17) number :\nDate of birth:\nFather's NID :\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ নাজিম উদ্দিন\nইংরেজীঃ nazim uddin\nজন্ম তারিখ:  16/06/2005\nকত তম সন্তান- 4\nলিঙ্গঃ MALE\n¬¬¬\nপিতার নাম বাংলাঃ নাসির উদ্দিন\nপিতা নাম ইংরেজিঃ Nasir uddin\nমাতার নাম বাংলাঃ লিলি আক্তার\nমাতার নাম ইংরেজিঃ LiLi Akter\nজন্মস্থানঃ নোয়াখালী\n♦♦♦ঠিকানা:♦♦♦\nবাড়ীঃ বাইয়ার বাড়ী,\nHme:  baiyar bari,\n★গ্রামঃ  আইছাপাড়া\n★Village: aichpara\nইউনিয়নঃ  আমিশাপাড়া ইউনিয়ন পরিষদ\n★ডাকঘরঃ  ঈদগাহ আমিন বাজার\n★ ওয়ার্যার০৯\n★Up:  amishapara\n★ Post office : eidgaonn amin bazar\n★Post code 3836\n★উপজেলাঃ সোনাইমুড়ী\n★Upzala: sonaimuri\n★জেলাঃ  নোয়াখালী\n★Districts:  NOAKHALI\n★বিভাগঃ চট্রগ্রামনাম – মোহাম্মদ ইব্রাহীম দুলাল.\n★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MOHAMMED IBRAHIM DULAL.\n★জন্ম তারিখ : 13/08/1987\n★কত তম সন্তান – 01\n★লিঙ্গ – পুরুষ\n♦️পিতার তথ্য♦️\n★নাম – মোহাম্মদ আইন উদ্দিন\n★Name – MOHAMMED INUDDIN\n★আইডি নাম্বার -  5101375748\n♦️মাতার তথ্য♦️\n★নাম – হাসিনা আকতার\n★Name- HASINA AKTER\n★আইডি নাম্বার - 1518666231989\n♦️♦️♦️স্থায়ী ঠিকানা ♦️♦️♦️\nজন্মস্থান - ঠাকুরগাঁও\n★গ্রাম – সাসলা পিয়ালা\n★Village –  SASLA PIYALA\n★ওয়ার্ড নং -  ০৩\n★Ward No - 03\n★ডাকঘর – কচু বাড়ি\n★ Post office-KOCHU BARI\n★/ ইউনিয়ন –৬ নং আউলিয়া পুর\n★/ Union - 06 no Awliapur\n★উপজেলা - ঠাকুরগাঁও সদর\n★Upazila - Thakurgaon Sadar\n★জেলা - ঠাকুরগাঁও\n★Districts - Thakurgaon\n★বিভাগ -  রংপুর\n★ Division - Rangpur¥নাম –মোঃ মুক্তার হোসেন\n★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MD MUKTAR HOSSAIN\n★জন্ম তারিখ : 15/06/2003\n★কত তম সন্তান – 01\n★লিঙ্গ – পুরুষ\n♦️পিতার তথ্য♦️\n★নাম – মোঃ সেলিম\n★Name – MD SELEM\n★আইডি নাম্বার -  5061416557\n♦️মাতার তথ্য♦️\n★নাম – নুর জাহান বেগম\n★Name – NUR JAHAN BEGUM\n★আইডি নাম্বার - 51133711065656\n♦️♦️♦️স্থায়ী ঠিকানা ♦️♦️♦️\nজন্মস্থান - লক্ষী পুর\n★গ্রাম – চর লরেন্চ\n★Village –  Chor Lawres\n★ওয়ার্ড নং -  ০৮\n★Ward No - 08\n★ডাকঘর – জগবন্ধু  -৩৭৩১\n★ Post office-\nJagbondu-3731\n★/ ইউনিয়ন –  চর লরেন্চ\n★/ Union - Chor Lawres\n★উপজেলা - কমলনগর\n★Upazila - Kamal Nagar\n★জেলা -লক্ষীপুর\n★Districts - Laxmipur\n★বিভাগ - চট্টগ্রাম\n★ Division - Chattogram………………………………….\nনাম (বাংলা) : নাপিজা আক্তার.\nName (English) : NAFIJA AKTER.\nDate of Birth : 11/07/2008\nকততম সন্তান : 1\nলিঙ্গ / Gender : Female\nআইডি না  :\n………………………………….\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : SUFIYA AKTER CHOWDARY\nBRN :\nDoB :\nNID : 4212559068\n………………………………….\nইউনিয়ন পর্যন্ত ইংরেজিতে লিখবেন না।\nপরবর্তী গুলো ইংরেজিতে বাধ্যতামূলক।\nজন্মস্থান ও স্থায়ী ঠিকানাঃ\nবিভাগঃ   চট্টগ্রাম\nজেলাঃ  কুমিল্লা\nউপজেলাঃ   চৌদ্দগ্রাম\nইউনিয়ন/পৌরসভা/সিটিঃ চিওড়া\nঅঞ্চল/জোনঃ\nওয়ার্ড নংঃ ৬\nডাকঘরঃ শুকচাইল - ৩৫৮৩\nPost Office: Sukchail - 3583\nগ্রামঃ কাপড়চতলী\nVillage: Kaporchatoli\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No.:\nআবেদনে ডট দিবেননাম=মনোয়ার হোসেন.\nMONOWAR HOSSAIN.\nজন্ম তারিখ= 20-01-1976\nকতো তম সন্তান = তৃতীয় তম সন্তান\nলিঙ্গ=পুরুষ\nপিতার নাম= ওয়ালি উল্লাহ\nWALI ULLAH\nমাতা=আনোয়ার বেগম\nANOWAR BEGUM\nজন্মস্থান :লক্ষ্মীপুর",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নামঃ\nআকলিমা বেগম'\nAklima Begum'\nঠিকানাঃ\nভাদুঘর উত্তর  পাড়া,ওয়ার্ড নং ১১, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর, ব্রাহ্মণবাড়িয়া\nBhadughar Uttar Para,\nWard No: 11, Brahmanbaria Paurashava, Brahmanbaria Sadar, Brahmanbariaনিজ দায়িত্বে সঠিক বানান লিখতে হবে।\nফরমে যেমন থাকবে, তেমনই অনলাইন!\n………………………………….\nনাম (বাংলা) : ঝর্না আক্তার\nName (English) : JORNA AKTER\nDate of Birth : 01/01/1999\nকততম সন্তান : 1\nলিঙ্গ / Gender : Female\nআইডি না  :\n………………………………….\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :MD SIYAM MIAH\nDate of Birth : 10/05/2005\nলিঙ্গ : পুরুষ\nবাবা মায়ের কত তম সন্তান 1\n💠পিতার তথ্য💠\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :YEASIN MIAH\nDate of Birth : 15/08/2005\nলিঙ্গ : পুরুষ\nবাবা মায়ের কত তম সন্তান 1\n💠পিতার তথ্য💠\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME: Md. Oli Ullah Akhin\nDATE OF BIRTH: 16-03-2019\nপিতা মাতার কততম সন্তানঃ 2\nলিঙ্গঃ পুরুষ\n*জন্মস্থানের ঠিকানাঃ*\nবিভাগঃ রংপুর\nজেলাঃ রংপুর\nউপজেলাঃ পীরগঞ্জ\nইউনিয়নঃ ১১নং পাঁচগাছী\nওয়ার্ড নংঃ ০৮\nডাকঘরঃ জাহাঙ্গীরাবাদ\nPOST OFFICE: Jahangirabad\nগ্রামঃ দশমৌজা কেশবপুর\nVILLAGE: Dashamauja Keshabpur\n___________________\n*পিতার তথ্যঃ",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME: Mst. Rumi Begum\nNID NUMBER: 8517663571974\n___________________\n*স্থায়ী ঠিকানার তথ্যঃ*\nবিভাগঃ রংপুর\nজেলাঃ রংপুর\nউপজেলাঃ পীরগঞ্জ\nইউনিয়নঃ ১১নং পাঁচগাছী\nওয়ার্ড নংঃ ০৮\nডাকঘরঃ জাহাঙ্গীরাবাদ\nPOST OFFICE: Jahangirabad\nগ্রামঃ দশমৌজা কেশবপুর\nVILLAGE: Dashamauja Keshabpur\n______________________\n*ডকুমেন্টের ছবিগুলো স্পষ্ট করে তুলে দিবেন*নিজের তথ্য-\nনাম (বাংলায়): মোঃ সজিব হোসেন শেখ\nনাম (ইংরেজী): Md. Sojib Hossain Sheikh\nজন্ম তারিখ: 02-02-2008\nকত তম সন্তান: 05\nলিঙ্গ: পুরুষ\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ দক্ষিন কেবলনগর\nইউনিয়ন/পৌরসভাঃ চিকন্দি\nপোস্ট অফিসঃ গয়ঘর\nপোস্ট কোডঃ ৮০০২\nউপজেলাঃ শরীয়তপুর সদর\nজেলাঃ শরীয়তপুর\nওয়ার্ড নং-০৮\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage:Dokkin Kebolnagor\nUnion/Pourashova: Chikandi\nPost Office: Goighor\nPost Code: 8002\nUpazila: Shariatpur Sadar\nDistrict: Shariatpur\nWard No-08\nজন্মস্থান (বাংলায়)-\nজেলা: শরীয়তপুর\nDistrict: Shariatpur\nপিতার তথ্য\nনাম বাংলায়ঃ মোঃ হাসমত শেখ\nনাম ইংরেজিতেঃ M",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :MD YEAMIN ARAFAT\nDate of Birth : 01/09/2005\nলিঙ্গ : পুরুষ\nবাবা মায়ের কত তম সন্তান 1\n💠পিতার তথ্য💠\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MST ROJINA AKTER'\nNid number :5546882878\nজন্মস্থানঃ  কুমিল্লা\nBirth Place:  Cumilla\n💠স্থায়ী ঠিকানা বাংলা💠\nগ্রাম:  লক্ষীপুর কান্দা,,ইউনিয়ন:ধামঘর   ,পৌঃ দারোরা , মুরাদনগর , কুমিল্লা\n💠স্থায়ী ঠিকানা ইংরেজি:LAKSHMIPUR,DARORA-3540,MURADNAGAR,Cumillaনিজের তথ্য-\nনাম (বাংলায়): মোছাঃ ফারজানা আক্তার\nনাম (ইংরেজী): Mst. Ferjana Akter\nজন্ম তারিখ: 05-03-1990\nকত তম সন্তান: 02\nলিঙ্গ: নারী\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ সাতারকুল\nইউনিয়ন/পৌরসভাঃ সাতারকুল\nপোস্ট অফিসঃ সাতারকুল\nপোস্ট কোডঃ ২৯৪১\nউপজেলাঃ বাড্ডা\nজেলাঃ ঢাকা\nওয়ার্ড নং- ৪১\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: Satarkul\nUnion/Pourashova: Satarkul\nPost Office: Satarkul\nPost Code: 2941\nUpazila: Badda\nDistrict: Dhaka\nWard No- 41\nজন্মস্থান (বাংলায়)-\nজেলা: ঢাকা\nDistrict: Dhaka\nপিতার তথ্য\nনাম বাংলায়ঃ মোঃ আঃ বাহার\nনাম ইংরেজিতেঃ Md. Abdul Bahar\nভোটার আইডি নম্বর- 8650071809\nজন্ম নিবন্ধন নম্বর-\nমাতার তথ্য\nনাম বাংলায়ঃ মোসাঃ  মুর্শিদা'\nনাম ইংরেজিতেঃ Mst. Murs",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:   Md Norul Amin Sarker\nজন্ম তারিখঃ 10/01/2007\nসন্তান নংঃ 2\nলিঙ্গঃ পুরুষ\nজন্মস্থানঃ নেত্রকোণা, বাংলাদেশ\n*ঠিকানা সম্পুর্ন  এক লাইনে লিখে দেন*\n______________\nঠিকানা  বাংলা: গ্রামঃ কল্যানপুর, ডাকঘরঃ কৃষ্ণপুর-২৪৬১, উপজেলাঃ খালিয়াজুরী, জেলাঃ নেত্রকোনা।\nঠিকানা English: Village: Kallayanpur, Po: Krishnapur-2461, Upazila: Khaliajuri, District: Netrokana,\n______________\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Mohajjel Biswas\nজন্ম তারিখঃ 17/06/1961\nকততম সন্তানঃ 01\nলিঙ্গঃ MALE\n৩. জন্মস্থানের ঠিকানাঃ\nদেশঃ বাংলাদেশ\nবিভাগঃ খুলনা\nজেলাঃ নড়াইল\nউপজেলাঃ কালিয়\nইউনিয়নঃ পেড়লী\nওয়ার্ড: 04\nডাকঘর: খড়রিয়া-৭৫০০\nPost Office: Khororia - 7500\nবাড়ি: কদমতলা\nHolding: Kadamtala\n৪. পিতার তথ্যঃ\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Kuti Mia Biswas\nআইডি নাম্বারঃ\nজন্ম তারিখঃ\nপিতার জন্ম নিবন্ধন:\nপিতার জাতীয়তা: বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Sokina Begum\nআইডি নাম্বারঃ\nজন্ম তারিখঃ\nমাতার জন্মনিবন্ধন:\nমাতার জাতীয়তাঃ বাংলাদেশীনিজের তথ্য-\nনাম (বাংলায়): দীপা মনি ঊর্মি'\nনাম (ইংরেজী): Dipa Moni Urmi'\nজন্ম তারিখ: 01-03-2012\nকত তম সন্তান: 03\nলিঙ্গ: নারী\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রামঃ বনতিয়শ্রী\nইউনিয়ন/পৌরসভাঃ ফতেপুর\nপোস্ট অফিসঃ ফতেপুর\nপোস্ট কোডঃ ২৪৯০\nউপজেলাঃ মদন\nজেলাঃ নেত্রকোণা\nওয়ার্ড নং- ০৭\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: Banteosree\nUnion/Pourashova: Fatehpur\nPost Office: Fatehpur\nPost Code: 2490\nUpazila: Madan\nDistrict: Netrakona\nWard No- 07\nজন্মস্থান (বাংলায়)-\nজেলা: নেত্রকোণা\nDistrict: Netrakona\nপিতার তথ্য\nনাম বাংলায়ঃ মোঃ উল্লাস\nনাম ইংরেজিতেঃ Md Ullash\nভোটার আইডি নম্বর- 1513729136687\nজন্ম নিবন্ধন নম্বর- 19727215610121122\nমাতার তথ্য\nনাম বাংলায়ঃ বকুলা আক্তার\nনাম ইংরেজিতেঃ Bakula Akter\nভোটার আইডি নম্বর- 1513729113446\nজন্ম নিবন্ধন নম্বর- 19837215610121129\n★আবেদনকারী/অভিভাবকের মোবাইল নাম্বারঃ 01758322311",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Mst. Masuma Begum\nজন্ম তারিখঃ 10-01-1998\nকততম সন্তানঃ ১য়\nলিঙ্গঃ নারী\n৩. জন্মস্থানের ঠিকানাঃ\nদেশঃ বাংলাদেশ\nবিভাগঃ খুলনা\nজেলাঃ বাগেরহাট\nউপজেলাঃ মোড়লগঞ্জ\nঅঞ্চল:\nওয়ার্ড: 05\nডাকঘর: জিউধরা-৯৩২০\nPost Office: Jiudhara-9320\nগ্রাম/রাস্তাঃ জিউধরা\nVillage/Road: Jiudhara\nবাড়ি: শেখ  বাড়ী\nHolding: Sheikh Bari\n৪. পিতার তথ্যঃ\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Md. Abdul Satter Sheikh\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ 04-03-1969\nপিতার আইডি: 6401674319\nপিতার জাতীয়তা: বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Mst. Rabia Khatun\nনিবন্ধন নাম্বারঃ\nজন্ম তারিখঃ 05-03-1977\nমাতার আইডি: 5500420475\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃ 01625161165মোছঃরাবেয়া বসরী\nmat.rabeya boshri\n07/02/2022\nলিঙ্গ  নারি\nপিতা: সোহাগ হোসেন\nshoagh hossain\nপিতার জন্ম নিবন্ধন নম্বর\n20013610281119545\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : RUQAYYA ABDULRAHMAN HAJI NAZIR HUSSIN\nPlace Of Birth\nSAUDI ARABIA`জন্ম নিবন্ধনের জন্য চাহিত তথ্য`\nনাম বাংলাঃ মোঃ আলামিন হোসেন\nName English : Md Alamin Hossen\nলিঙ্গঃ পুরুষ\nDate of Birth : 24-11-2007\nজন্মস্থানঃ যশোর\nPlace of Birth : JASHORE\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ আজিজুর রহমান জামিল\n★ইংরেজী: AJIJUR RAHAMAN JAMIL\n★জন্ম তারিখ: 12/08/1995\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ নোয়াখালী\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ আবুল বাশার\n★নাম ইংরেজিতেঃ ABUL BASAR\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ বিবি মরিয়ম\n★নাম ইংরেজিতেঃBIBI MORIUM\nঠিকানা:গ্রাম পশ্চিম চরজব্বর,ডাকঘর চরজব্বর, ওয়ার্ড ২, উপজেলা, সুবর্ণচর,জেলা নোয়াখালী, বাড়ী,আবুল বাশার কন্ট্রাক্টর বাড়ী♦নতুন নিবন্ধনের তথ্য♦\n★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ দিপক বড়ুয়া\n★ইংরেজী: DIPOK BARUA\n★জন্ম তারিখ: 10 - 12 - 1990\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ কক্সবাজার\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ স্বপন বড়য়া\n★নাম ইংরেজিতেঃ SOPON BARUA\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ ঝর্ণা বড়ুয়া\n★নাম ইংরেজিতেঃ JARNA BARUA\nঠিকানা: NORTH MITA CHARI, WARD NO - 02,  JOARIANALA, RAMU, COX'S BAZAR( উত্তর মিতা ছড়ি ওয়ার্ড নং-০২ জোয়ারিয়ানালা, রামু, কক্সবাজার)★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মোহাম্মদ সিয়াম\n★ইংরেজী: Mohammad Siam\n★জন্ম তারিখ:  01/02/2005\n★লিঙ্গঃ  পুরুষ\n★ জন্মস্থানঃ  কুমিল্লা\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ  এরশাদ মিয়া\n★নাম ইংরেজিতেঃ ARSHAD MIA\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ আকলিমা আক্তার\n★নাম ইংরেজিতেঃ AKLIMA AKTER\nঠিকানা:আকুসার, আমড়াতলী, ওয়ার্ড ৫, দক্ষিণ শীল মুড়ি, বরুড়া কুমিল্লা,\nAkushar, Amratali, Ward 5, Dakshin, Shilmuri, Barura, Cumilla",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME:  Elena Cristina Botezatu\nBRN No NID No:\nDate of Birth: 23/05/1975নাম বাংলায়: ইসরাত জাহান ফারিয়া\nনাম ইংরেজিতে: Israt  Jahan  Fariya\nজন্ম তারিখ: 2022/03/26\nপিতা-মাতার কততম সন্তান : ১\n★লিঙ্গঃ মেয়ে\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মোঃ রিফাত হোসেন শান্ত\n★নাম ইংরেজিতে MD RIFAT HOSSIN SANTO\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ  20022692504261099\nBOB: 17/10/2002\n★জাতীয়তাঃবাংলাদেশী  BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ মোছা: কবিতা আক্তার\n★নাম ইংরেজিতেঃMst:Kabita Aktor\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ 20012692062069545\nDOB: 02/06/2001\nস্থায়ী ঠিকানা:\nVill - , vidhatapur\nP.O -  Andul Wadia Bazar\nP.S - , Jibon Nagar\nDisti - .Chuha danga\nগ্রাম: বিধাতাপুর\nপো:আন্দুলবাড়ীয়া বাজার\nথানা: জীবননগর\nজেলা: চুয়াডাঙ্গা\n★ জন্মস্থানঃ গাজীপুরনাম বাংলায়: ইসমাইল আহমেদ ইকরাম\nনাম ইংরেজিতে: Ismail Ahmed Ikram\nজন্ম তারিখ: 2023/05/02\nপিতা-মাতার কততম সন্তান : 2\n★লিঙ্গঃ ছেলে\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মোঃ র",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MABIYA JANNAT\nDate of birth : 02/02/2008\nবিভাগ : ঢাকা\nজেলা : নরসিংদী\nউপজেলা : রায়পুরা\nইউনিয়ন : আদিয়াবাদ\nডাকঘর : রাধাগঞ্জ বাজার\nPost : Radhaganj Bazar\nওয়াড নং: ০৫\nগ্রাম : আদিয়াবাদ পূর্ব পাড়া\nVillage :Adiabad purbo para\nপিতা: আবদুল ছোবাহাব খা\nFather :ABDUL SUBAHAN KHA\nমাতা : রাফেজা বেগম\nMother : Rafeza Begum\n01959654721নতুন নিবন্ধনের তথ্য\n★নামের প্রথম অংশ (বাংলায়): সাগর\n★নামের শেষ অংশ (বাংলায়): শিকদার\n★নামের প্রথম অংশ (ইংরেজি): Shagor\n★নামের শেষ অংশ (ইংরেজি): Shikdar\n★জন্ম তারিখ: ১-২-১৯৯৭\n★বাবা-মায়ের কত তম সন্তান: ০1\n★লিঙ্গঃ  Male\n★জন্মস্থানঃ বরগুনা\n★মোবাইল নম্বর:  01731832175\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মো: আলি হোসেন\n★নাম ইংরেজিতেঃ Ali Hossain\n★জন্ম নিবন্ধন নম্বরঃ নাই\n★জন্ম তারিখঃ ১১-৩-১৯৫৭\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ  নিলু\n★নাম ইংরেজিতেঃ Nilu\n★জন্ম নিবন্ধন নম্বরঃ নাই\n★জন্ম তারিখঃ ৫-২-১৯৬৯\n★জাতীয়তাঃ BANGLADESHI\n♦️♦️♦️ স্থায়ী ঠিকানা ♦️♦️♦️\n★বিভাগ- বরিশাল\n★জে",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নামঃমোঃনূর নবী\nইংরেজিঃ MD.NOOR NOBY\nজন্ম তারিখঃ03-05-2004\nকত তম সন্তানঃ৩য়\nলিঙ্গঃপুরুষ\nজন্মস্থাঃকুমিল্লা\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:IMAMA ISLAM\nDate of birth : 17/08/2007\nবিভাগ : ঢাকা\nজেলা : নরসিংদী\nউপজেলা : রায়পুরা\nইউনিয়ন : আদিয়াবাদ\nডাকঘর : রাধাগঞ্জ বাজার\nPost : Radhaganj Bazar\nওয়াড নং: ০3\nগ্রাম : আদিয়াবাদ উত্তর পাড়া\nVillage :Adiabad Uttar  para\nপিতা: মোঃজুলকার নাইন\nFather :MD JULKAR NINE\nমাতা : সুমাইয়া বেগম\nMother : Somia Begum\n01731731607★",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ মানিক মিয়া\n★ইংরেজী: MANIK MIYA\n★জন্ম তারিখ: 20/04/1982\n★কত তম সন্তান - 01\n★লিঙ্গঃ পুরুষ\n★ জন্মস্থানঃ চাঁদপুর\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ পারুল বেগম\n★নাম ইংরেজিতেঃ  PARUL BEGUM\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ ছিদ্দিকুর রহমান\n★নাম ইংরেজিতেঃ SIDDQUR RAHMAN\nchandpu ঃ\nVillage : রান্ধুনীমুড়া , ডাকঘর: হাজীগঞ্জ  ১০ উপজেলা: হাজীগঞ্জ , চাঁদপুর\nVillage : Randunimura,  Post: Hajiganj , chandpurনাম-মোহাম্মদ রাশেল\nNAME- Mohammad Rashel\nDATE OF BIRTH- 25/12/2009\nকততম  সন্তান-3\nপুরুষ/নারী-পুরুষ\nপিতার নাম-মোঃ হোছাইনুল হক\nFATHER-Md Hossainul Hoque\nপিতার জন্মনিবন্ধন নং- 19842219031060488\nতারিখ-10/05/1984\nপিতার এনআইডি নং-9140002289\nমাতার নাম-ইয়াসমিন আরা\nMOTHER- Yeasmin Ara\nমাতার জন্মনিবন্ধন নং19872219031084277\nমাতার জন্ম তারিখ 10/01/1987\nমাতার এনআইডি নং5990051004\nস্থায়ী ঠিকানা\nবাড়ির নাম - ৮২৩\nগ্রাম- দক্ষিণ আলী খালী\nইউনিয়ন নাম-হ্নীলা\nওয়ার্ড নং- ০৮\nডাকঘর (কোডসহ)-৪৭৬১-হ্নীলা\nউপজেলা-টেকনাফ\nজেলা-  কক",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: jahida Naznin\nজন্ম তারিখঃ 07/06/1996\nEn:\nসন্তান নংঃ 1\nলিঙ্গঃFemale\nঠিকানাঃ👇👇👇\nবিভাগঃ চট্টগ্রাম\nEn Chittagong\nজেলাঃককসবাজার\nEn Cox’s Bazar\nউপজেলাঃচকরিয়া\nEn chakaria\nইউনিয়নঃবদর খালী\nEn: Badar Khali\nপৌরসভাঃ\nEn\nসিটি কর্পোরেশনঃ\nওয়ার্ড নংঃ০৯\nEn:09\nডাকঘরঃ বদর খালী\npost office: Badar Khali\nগ্রামঃ গোদাম পাড়া ০৯নং ওয়ার্ড\nvillage:Godam Para 09No Word\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name: Farija Begum\nNid নাম্বারঃ3281660948\nবয়স-11/10/1972নাম (বাংলায়): মোছাঃ মরিয়ম ইসলাম\nনাম (ইংরেজী): MST. MORIOM ISLAM\nজন্ম তারিখঃ 01/01/2008\nকত তম সন্তান: 2\nলিঙ্গ:নারী\nপিতার তথ্য\nনাম বাংলায়ঃ মোসলেম উদ্দিন\nনাম ইংরেজিতেঃ MOSLEM UDDIN\nমাতার তথ্য\nনাম বাংলায়ঃ  মোসাঃ আসমা আক্তার\nনাম ইংরেজিতেঃ MST. ASMA AKTER\nস্থায়ী ঠিকানা (বাংলায়)-\nগ্রাম : বাসা সড়ক-230, গ্রামঃ মুড়িহার\nপোস্ট অফিস :গৈলা-8241\nইউনিয়ন: গৈলা\nওয়ার্ড-1\nথানা: আগৈলঝাড়া\nজেলা:বরিশাল\nস্থায়ী ঠিকানা (ইংরেজী)-\nVillage: HOUSE-230, VILL: MURIHARI\nWORD:1\nPost: GOILA\n**বাবা মায়ে নাম ডট হবে",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: MOHAMMED ALI AZAM\nজন্ম তারিখঃ 10/02/1989\nEn:\nসন্তান নংঃ 1\nলিঙ্গঃ Male\nঠিকানাঃ👇👇👇\nবিভাগঃ চট্টগ্রাম\nEn Chittagong\nজেলাঃককসবাজার\nEn Cox’s Bazar\nউপজেলাঃচকরিয়া\nEn Chakaria\nইউনিয়নঃবদর খালী\nEn: Badar Khali\nপৌরসভাঃ\nEn\nসিটি কর্পোরেশনঃ\nওয়ার্ড নংঃ০৬\nEn:06\nডাকঘরঃ বদর খালী\npost office: BODORKHALI\nগ্রামঃ মগনামা পাড়া ০৬নং ওয়ার্ড বদরখালী\nvillage:MAGNAMA PARA,06NO WORD BODORKHALI\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name\n: Mahanur Khanam\nDate of Birth\n: 15/11/2007\nSex: Female\nসন্তান ক্রমিক নং : 05\nমাতা\n: আছমা বেগম\nMother\nAchma Begum\nমাতার জাতীয়তা\n: বাংলাদেশী\nNationality\n: Bangladeshi\nপিতা\n: মোঃ রওশন আলী মোল্লা\nFather\n: Md Rouson Ali Molla\nপিতার জাতীয়তা\nবাংলাদেশী\nNationality\n: Bangladeshi\nজন্মস্থান\n: গোপালগঞ্জ, বাংলাদেশ\nPlace of Birth :\n: Gopalganj, Bangladesh\nস্থায়ী ঠিকানা :\n: # ২৮৬. উত্তর পাড়া ফলসী নিজামকান্দি ৮১০১, নিজামকান্দি, কাশিয়ানী, গোপালগঞ্জ\nPermanent Address :\n#286 North Para Falshi Nizamkandi-8101, Nijamkandi, Kashiani, Gopalganj",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Happy Akter\nজন্মতারিখ :২৫-১১-২০০৭\nDate of Birth: 25-11-2007\nলিঙ্গঃ নারী\nকত তম সন্তানঃ 1\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: Mst. Sumaiya Akter\nজন্মতারিখ :২০-১২-২০০৭\nDate of Birth: 20-12-2007\nলিঙ্গঃ নারী\nকত তম সন্তানঃ 4\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: SAMIA AKTER\nজন্ম তারিখঃ 01/10/2014\nইংরেজি তে = 01/10/2014\nলিঙ্গঃনারী\nকত তম সন্তানঃ 3\n৩. জন্মস্থানের ঠিকানাঃ\nজন্ম স্থান  কি দিবেন লিখে দেন\nবাসাঃ শাহাদাত বেপারীর বাড়ি\nগ্রামঃ আল আমিন গ্রাম\nডাকঘরঃ চৌরঙ্গী হাতিয়া বাজার- ৩৮৯৩\nইউনিয়নঃ ২ নং চানন্দী    ,   ওয়ার্ড নং- ০৩,\nথানাঃ  হাতিয়া\nজেলাঃ  চট্টগ্রাম\nHome- SHAHADAT BEPARIR BARI\nVill- AL AMIN GRAM\nPost-  CHOWRONGI HATIYA BAZAR - 3893\nUnion- 2 NO CHANONDI\nP/S- HATIYA\nDist- CHATTOGRAM\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name :  MOHAMMAD AMJAD MAJI\nনিবন্ধন নাম্বারঃ 19771591629109057\nজন্ম তারিখ\nপিতার জাতীয়তা:  বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : SUMAIYA AKTER MISHKAT\nজন্ম তারিখঃ 24/05/2007\nবাবা মায়ের কত তম সন্তানঃ ১\nলিঙ্গঃ মহিলা\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MD. MAKSUDUR RAHAMAN\nপিতার আইডি নং - ৬৭২৬৮১৬৫৮৬৯৫৮\nপিতার জন্ম নিবন্ধন নং - ১৯৮৬০৯১৬৫২১১১১৯৬৩\nজন্ম তারিখঃ 01/06/1986\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : SHARMIN JAHAN SHAMIMA\nমাতার আইডি নং - 6726816588055\nমাতার জন্ম নিবন্ধন নং - 19890916521111965\nজন্ম তারিখঃ 30/12/1989\n*জন্মস্থান এর ঠিকানা*\nবিভাগঃ বরিশাণ\nDIVISION : BARISHAL\nজেলাঃ ভোলা\nDistrict : BHOLA\nউপজেলাঃ মনপুরা\nUpazila : MONPURA\nইউনিয়নঃ ৪নং দক্ষিন সাকুচিয়া\nUnion : 4NO DAKKHIN SAKUCHIA\nওয়ার্ড নং - ৮\nWard No : 8\nডাকঘরঃ  সাকুচিয়া\nPost Office : SAKUCHIA\nগ্রামঃ রহমানপুর\nVillage : RAHAMANPUR\nমোবাইল নম্বর -\nস্থায়ী ঠিকানাঃ একই\nPermanent Address : SAME",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MD. NUR NABI BOLI\nজন্ম তারিখঃ 01/08/2004\nবাবা মায়ের কত তম সন্তানঃ ১\nলিঙ্গঃ পুরুষ\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : MD.EUNUS\nপিতার আইডি নং - ১৯৮৩০৯১৬৫৭১৫৬৪৯১৮\nপিতার জন্ম নিবন্ধন নং - ১৯৮৩০৯১৬৫২১১১৭৪৮০\nজন্ম তারিখঃ 0২/0৬/১৯৮৩\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : AYASHA KHATUN\nমাতার আইডি নং - ১৯৮৭০৯১৬৫৭১৫৬৪১৭০\nমাতার জন্ম নিবন্ধন নং - ১৯৮৭০৯১৬৫২১১১৩৯৮১\nজন্ম তারিখঃ ০১/০১/১৯৮৭\n*জন্মস্থান এর ঠিকানা*\nবিভাগঃ বরিশাণ\nDIVISION : BARISHAL\nজেলাঃ ভোলা\nDistrict : BHOLA\nউপজেলাঃ মনপুরা\nUpazila : MONPURA\nইউনিয়নঃ ৪নং দক্ষিন সাকুচিয়া\nUnion : 4NO DAKKHIN SAKUCHIA\nওয়ার্ড নং - ৮\nWard No : 8\nডাকঘরঃ  সাকুচিয়া\nPost Office : SAKUCHIA\nগ্রামঃ রহমানপুর\nVillage : RAHAMANPUR\nমোবাইল নম্বর -\nস্থায়ী ঠিকানাঃ একই\nPermanent Address : SAME*জন্ম নিবন্ধন ফর্ম পূরন করে দিন",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:  Naima  Akter\nজন্ম তারিখ : 16-07-2008\nমা বাবার কত নং সন্তান : 1\nলিঙ্গ : নারী\nপিতা নাম বাংলা: মোহাম্মাদ আলী চোকদার\nপিতা নাম ইংরেজি : Mohammad Ali Chokdar\nপিতার নিবন্ধন নাম্বার:\nপিতার জন্ম তারিখ:\nমাতা নাম বাংলা: নাজমা\nমাতা নাম ইংরেজী,Nazma\nমাতার নিবন্ধন নাম্বার:\nমাতার জন্ম তারিখ:\nবিভাগ: ঢাকা\nজেলা: শরীয়তপুর, Shariatpur\nউপজেলা : জাজিরা, Janjira\nইউনিয়ন : নাওডোবা, Naodoba\nওয়ার্ড: 7\nডাকঘর পোস্টকোড সহ: নাওডোবা-৮০১০, Naodoba- 8010\nগ্রাম বাংলা: কাদির মিনার কান্দি\nইংরেজি: Kadir Minar  Kandi\nফোন নাম্বার:*জন্ম নিবন্ধন ফর্ম পূরন করে দিন",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name:  Anika Akter\nজন্ম তারিখ : 13-01-2008\nমা বাবার কত নং সন্তান : 1\nলিঙ্গ : নারী\nপিতা নাম বাংলা: মোঃ জলিল মাদবর\nপিতা নাম ইংরেজি : MD Jalil Madbar\nপিতার নিবন্ধন নাম্বার:\nপিতার জন্ম তারিখ:\nমাতা নাম বাংলা: ফেরদৌসী  বেগম\nমাতা নাম ইংরেজী,Ferdousi Begum\nমাতার নিবন্ধন নাম্বার:\nমাতার জন্ম তারিখ:\nবিভাগ: ঢাকা\nজেলা: শরীয়তপুর, Shariatpur\nউপজেলা : জাজিরা, Janjira\nইউনিয়ন : নাওডোবা, Naodoba\nওয়ার্ড:\nডাকঘর পোস্টকোড সহ: নাওডোবা-৮০১০, Naodoba- 8010\nগ্রাম বাংলা: কলম ঢালীর কান্দি\nইংরেজি: Kolam Dhalir Kandi\nফোন নাম্বার:",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম:  মোঃ ইমরান হোসেন মোল্যা\nজন্ম তারিখ: ৩০/১০/১৯৭৫\nলিঙ্গ: ছেলে\nসন্তান নং: ১ম\nপিতা:  মোঃ ইব্রাহীম মোল্যা\nমাতা: মোসাঃ হালিমা বেগম\nগ্রাম: মধু শিকদারের ডাঙ্গী\nপো: চর ভদ্রাসন\nথানা:  চর ভদ্রাসন\nজেলা: ফরিদপুর\nবিভাগ: ঢাকা\nজন্ম স্থান: ফরিদপুর",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "NAME : khirul amin\nসন্তানের ক্রমঃ 02\nলিঙ্গঃ পুরুষ\nDate of birth: 15-03-1984\nবিভাগঃ   চট্টগ্রাম\nজেলাঃ   কক্সবাজার\nউপজেলাঃ  ঈদগাঁও\nইউনিয়ন/ পৌরসভাঃ ইসলামপুর\nওয়ার্ড নংঃ 01\nডাকঘর: বটতলী\nPost Office: Bottali 4702\nগ্রামঃবাঁশকাটা\nVillage: Bashkata\nবাসা:\nHouse:\nপিতার জাতীয়তা:\nমাতার জাতীয়তা:\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: রুহামা জান্নাত নুহি\nRuhama Jannat Nuhi\nজন্ম তারিখঃ ১৪/২/২০০৬\nইংরেজি তে = 14/2/2006\nলিঙ্গঃমহিলা\nকত তম সন্তানঃচতুর্থ\n৩. জন্মস্থানের ঠিকানাঃ\nবাসাঃ\nমহল্লাঃ সারপিং,কুচাই\nডাকঘরঃ কদমতলী\nওয়ার্ড নংঃ৪১\nসিলেট সিটি কর্পোরেশন\nথানাঃ মোগলাবাজার\nজেলাঃ  সিলেট\nHome-য়\nVill- Sharping,Kuchai\nPost- Kadamtali\nWord no-41\nP/S- Moglabazar\nDist-sylhet\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name : NAZRUL ISLAM BADSHA\nপিতার NiD  নাম্বার- 4642262747\nজন্ম তারিখ 18/2/1978\nপিতার জাতীয়তা:  বাংলাদেশী\n৫. মাতার তথ্যঃ-\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: EMRANA BEGUM\nমাতার NID  নাম্বার - 5994251873\nজন্ম তারিখঃ 7/4/1977\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃ01780501847📋 ♦ ব্যক্তিগত তথ্য ♦\n★ নাম (বাংলা): মোহাম্মদ সানি\n★ নাম (ইংরেজি): MOHAMMAD SANI\n★ জন্ম তারিখ: 30/07/2005\n★ কত তম সন্তান:  2\n★ লিঙ্গ: পুরুষ\n👨👦 ♦ পিতার তথ্য ♦\n★ নাম (বাংলা): সহিদুল্লাহ\n★ নাম (ইংরেজি): SHAHIDULLAH\n★ আইডি নম্বর:  1953605696\n👩👧 ♦ মাতার তথ্য ♦\n★ নাম (বাংলা): মোসাঃ পারভীন আক্তার\n★ নাম (ইংরেজি): MST PARVIN AKTAR\n★ আইডি নম্বর:  7312522555\n🏡 ♦ ঠিকানা ♦\n★ গ্রাম (বাংলা):রাওনাট\n★ Village (English):RAWNAT\n★ ডাকঘর কোড সহ: রাওনাট রাওনাট-১৭৩০\n★ Post Office with Code:RAWNAT-1730\n★ ওয়ার্ড - 03\n★ Ward -\n★ Union-\n★ ইউনিয়ন- দূর্গাপুর\n★ উপজেলা: কাপাসিয়া\n★ Upazila: গাজীপুর",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: রুবাইয়্যা জান্নাত অমি\nRubaiya Jannat Omi\nজন্ম তারিখঃ ৩/৭/২০০৩\nইংরেজি তে = 3/7/2003\nলিঙ্গঃমহিলা\nকত তম সন্তানঃদ্বিতীয়\n৩. জন্মস্থানের ঠিকানাঃ\nবাসাঃ\nমহল্লাঃ সারপিং,কুচাই\nডাকঘরঃ কদমতলী\nওয়ার্ড নংঃ৪১\nসিলেট সিটি কর্পোরেশন\nথানাঃ মোগলাবাজার\nজেলাঃ  সিলেট\nHome-য়\nVill- Sharping,Kuchai\nPost- Kadamtali\nWord no-41\nP/S- Moglabazar\nDist-sylhet\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "Name: EMRANA BEGUM\nমাতার NID  নাম্বার - 5994251873\nজন্ম তারিখঃ 7/4/1977\nমাতার জাতীয়তাঃ বাংলাদেশী\nমোবাইল নাম্বারঃ01780501847নাম বাংলাঃ মোঃ আরাফাত সিদ্দিকী শুভ\nName English: MD ARAFAT SIDDIQY SHUVO\nবাবা-মায়ের কততম সন্তানঃ 03\nলিঙ্গঃ male\nমোবাইলঃ\nDate of birth: 01 June 2005\nবিভাগঃ RAJSHAHI\nজেলাঃ SIRAJGANJ\nউপজেলাঃ ULLAPARA\nইউনিয়ন/পৌরসভাঃ উল্লাপাড়া /  ULLAPARA\nওয়ার্ড নংঃ 04\nডাকঘরঃ উল্লাপাড়া\nPost Office:  ULLAPARA\nগ্রামঃ বাাখুয়া\nVillage: BAKHUYA\nবাসা/হোল্ডিং নংঃ\nHouse/Holding No:\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম: বাংলায়ঃ  জহিরুল হক\n★ইংরেজী:  JAHIRUL HOQUE\n★জন্ম তারিখ: 14/AUG/1946\n★কত তম সন্তানঃ ০১\n★লিঙ্গঃ পুরুষ\n♦️পিতার তথ্য♦️\n★নাম বাংলায়ঃ মৃতঃ  মোঃ লালা মিয়া সরকার\n★নাম ইংরেজিতেঃ Late Md. Lala Mia Sarker\n★আইডি নাম্বারঃ\n★জন্ম নিবন্ধন নম্বরঃ\n★জাতীয়তাঃ BANGLADESHI\n♦️মাতার তথ্য♦️\n★নাম বাংলায়ঃ মৃত আম্বিয়া বেগম\n★নাম ইংরেজিতেঃ Late Ambia Begum\n★আইডি নাম্বারঃ\n★*জন্ম নিবন্ধন নম্বরঃ\n★জাতীয়তাঃ Bangladeshi\n♦️♦️♦️ঠিকানা:♦️♦️♦️\n★গ্রামঃ লক্ষণ খোলা\n★Village:  Lakkhan Khola\n★ডাকঘর : লক্ষণ খোলা\n★পৌরসভাঃ  কদম রসুল পৌরসভা\n★Up :\n★ Postoffice : Lakkhan Khola\n★Post code: ১৪১২\n★উপজেলাঃ বন্দর\n★Upzala: Bandar\n★জেলা: নারায়ণগঞ্জ\n★Districts: Narayanganj\n★বিভাগঃ ঢাকা\n★ Divition: Dhaka\n★ওয়ার্ডঃ ২৫\n★Holding (যদি থাকে): ৫৪\n★ জন্মস্থানঃ নারায়নগঞ্জ।\n★★মোবাইল নম্বরঃ 01405311769\n*♥️♠️সঠিক অথ্য দিয়ে সহযোগিতা করোন /আপনার তথ্য ভুল প্রমানিত হলে কাজ বাতিল করা হবে। ধন্যবাদ আপনাকে ♠️♥️",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "নাম : শিরিনা  Shirina\nমাতার জন্ম তারিখ\nমাতার NID কার্ডের নাম্বার :\nমোবাইল নাম্বারনাম বাংলাঃ মোঃতানজীল\nName English:  MD:TANJiL\nবাবা-মায়ের কততম সন্তানঃ 2\nলিঙ্গঃ পুরুষ\nমোবাইলঃ ০১৮১৩৯৪৮২৮৭\nDate of birth: ১৬-০৩-২০০৮ইং\nবিভাগঃ চট্টগ্রাম\nDivision:\nজেলাঃনোয়াখালী\nDistrict:\nউপজেলা সোনাইমুড়ী\nUpazila:\nইউনিয়ন/পৌরসভাঃ  ৭নং বজরা\nওয়ার্ড নংঃ  ৭নং\nডাকঘরঃ  বজরা\nPost office :\nগ্রামঃ বজরা\nVillage :\nবাসা/হোল্ডিং নংঃ ৩৮২৪\nHouse/Holding 3824\nপিতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    },
+    {
+      "text": "name:MD RiPON\nBirth (17) number : ১৯৭৮৭৫১৮৩২১০৩৮৮৩৩\nDate of birth: ২৪-০৬-১৯৭৮ইং\nFather's NID : ৭৫১৮৩২১৫৪৬১১৭\nমাতার",
+      "source": "uploaded_history_txt",
+      "kind": "real_history"
+    }
+  ]
+}

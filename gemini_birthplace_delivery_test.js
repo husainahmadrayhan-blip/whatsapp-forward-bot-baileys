@@ -1,0 +1,22 @@
+'use strict';
+const fs=require('fs');
+const vm=require('vm');
+const assert=require('node:assert/strict');
+const source=fs.readFileSync('V153-Engine/src/index.js','utf8');
+const start=source.indexOf('function captureGeminiBirthplace(');
+const end=source.indexOf('function localGeminiKey()',start);
+assert(start>=0&&end>start,'Gemini birthplace delivery functions must exist');
+const context={structuredClone};
+vm.createContext(context);
+vm.runInContext(source.slice(start,end),context);
+const session={data:{birthPlace:{houseRoadBn:'বাড়ি ১২',villageBn:'কামালপুর',postOfficeBn:'কাকাইলছেও',ward:'০১',upazila:'আজমিরীগঞ্জ',district:'হবিগঞ্জ',houseRoadEn:'House 12',villageEn:'Kamalpur',postOfficeEn:'Kakailseo',upazilaEn:'Ajmiriganj',districtEn:'Habiganj'}}};
+context.captureGeminiBirthplace(session,session.data);
+// Simulate later office/Geo selection overwriting the form payload.
+session.data.birthPlace={district:'Geo District',upazila:'Geo Upazila',villageBn:'Geo Village'};
+const message=context.birthPlaceMessage({birthBn:'BDRIS Geo Bangla',birthEn:'BDRIS Geo English'},session);
+assert.equal(message,'বাংলা: বাড়ি ১২, কামালপুর, কাকাইলছেও, ওয়ার্ড - ০১, আজমিরীগঞ্জ, হবিগঞ্জ\nEnglish: House 12, Kamalpur, Kakailseo, Ward - 01, Ajmiriganj, Habiganj');
+assert(!message.includes('Geo '));
+assert(!message.includes('BDRIS'));
+const noAi=context.birthPlaceMessage({birthBn:'Geo fallback',birthEn:'Geo fallback'}, {data:{birthPlace:{}}});
+assert.equal(noAi,'📍 জন্মস্থানের ঠিকানা পাওয়া যায়নি।');
+console.log('PASS: Bot sends saved original Gemini birthplace in exactly two lines; ignores Extension/Geo Data address and has no Geo fallback.');

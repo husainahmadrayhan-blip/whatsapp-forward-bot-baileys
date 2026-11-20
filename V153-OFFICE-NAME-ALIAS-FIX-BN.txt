@@ -1,0 +1,7 @@
+V153 OFFICE NAME ALIAS FIX
+- Office name matching now normalizes common Bengali spelling variants:
+  উওর / উত্তর / উত্তোর -> উত্তর
+- This normalization is used by findOffice(), so both command authorization
+  and the named-office command handler resolve the same office.
+- Supported commands: /উত্তর and /উওর (also /আবেদন উত্তর).
+- No office address data is duplicated or modified by this alias fix.

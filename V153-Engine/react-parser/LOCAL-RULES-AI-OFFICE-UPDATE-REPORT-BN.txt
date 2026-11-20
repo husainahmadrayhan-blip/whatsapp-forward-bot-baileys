@@ -1,0 +1,30 @@
+BDRIS AutoFill React Parser Update Report
+Base: BDRIS-BOT-ORIGINAL-FORMAT-SENDER-DELIVERY-FIXED.zip
+
+Completed in Python/backend source:
+- Date normalization supports Bengali digits, Bengali and English month names, ISO dates, D/M/YYYY, DD/MM/YYYY, repeated hyphens and dots.
+- Invalid calendar dates are rejected.
+- Compact 8-digit DOB is accepted only beside an explicit DOB label.
+- Main DOB label recognition includes common Bengali/English variants and selected typos.
+- Father/Mother DOB and 17-digit BRN are separated using role/section context.
+- Gemini HTTP timeout changed from 120 seconds to 16 seconds per request.
+- Existing targeted second-pass logic remains: it only requests source-evidenced fields that were left blank. Parent DOB/BRN/NID fields are included in the targeted recovery candidate list when present in a parent section.
+- Gemini prompt now contains the supplied DOB alias, Father/Mother context, date-format, BRN/NID and no-guess rules.
+- Local office rename endpoint updates existing preset/custom office names in the React preset and Bot preset files while preserving address data.
+
+React UI source changes:
+- main.jsx includes office rename controls for existing office cards.
+- New office form source includes district/upazila/union/ward Geo dropdowns, bilingual post-office/village inputs, and a Birth Place prefill action.
+- Existing UI source layout was extended in-place.
+
+Build limitation:
+- The environment did not have the React/Vite dependencies installed. `npm ci` timed out, so the compiled `dist/assets` bundle was not regenerated here.
+- `BUILD-REACT-UPDATED.bat` is included. Run it on the Windows PC with internet access to install dependencies and compile the updated React UI before relying on the new office UI controls.
+- The existing dist bundle and matching V337 version marker were kept intact so the currently shipped UI does not fail its version check. Python parser/backend changes are in the source files.
+
+Tests:
+- Python unit test discovery: 22 tests passed.
+- Python compile checks passed for server.py, rules.py, date_utils.py, gemini_bridge.py.
+- JSX syntax/transpile parse check passed using the installed TypeScript compiler.
+- Node syntax checks passed for root index.js, V153-Engine/src/index.js and ai_provider_gateway.js.
+- A live Gemini API request was not made. Timeout and targeted retry were tested with a mocked transport.

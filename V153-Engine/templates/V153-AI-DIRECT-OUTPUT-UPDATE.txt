@@ -1,0 +1,20 @@
+V153 AI DIRECT OUTPUT UPDATE
+============================
+
+Changes:
+1. For a selected AI provider, the parser sends the original Format directly to that provider before any local Rules extraction.
+2. AI-success data is no longer prefilled by local parent-document Rules extraction.
+3. React UI shows the provider's returned Field/Value JSON in a separate "AI-এর সরাসরি Output" panel.
+4. Auto mode tries only providers enabled in the local React System UI.
+5. Each external provider request has a 13-second network timeout (Gemini, Groq, OpenRouter, Mistral, Cloudflare, SambaNova, FreeLLMAPI).
+6. Provider enable/disable settings are saved on the Bot PC in react-parser/ai-providers-enabled.local.
+7. If all enabled AI providers fail, the parser falls back to Local Rules JSON.
+8. Public Review supports the same AI-first flow and falls back to Rules after enabled providers fail.
+9. Gemini's extra recovery request was removed so one provider attempt stays within its 13-second request limit.
+
+Build on the Bot PC after extracting:
+  cd react-parser
+  npm ci
+  npm run build
+
+Then restart the Bot. The ZIP contains updated React source; the compiled dist bundle could not be rebuilt in this environment because npm dependencies are not cached/offline-available.

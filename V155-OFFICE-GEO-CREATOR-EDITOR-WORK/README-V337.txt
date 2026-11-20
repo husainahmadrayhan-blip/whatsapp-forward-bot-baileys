@@ -1,0 +1,12 @@
+V337 - React key save to live Bot gateway. Includes V336 Format DOB bridge, V335 Groq diagnostics and V334 pair-group routing.
+
+Back up existing folder. Stop bot, extract over the same existing bot folder, restart ONCE for this code update. Use the NEW Local React URL opened by this bot; close old React tabs. Select intended provider (Groq for Groq-only, Auto for fallbacks), save its key. Subsequent key saves/replacements are read on the NEXT AI task without restarting the bot. This does not restart or alter in-flight API calls.
+
+Code issues corrected: parser discovery previously checked only a shared version string, allowing a server from a different installation folder. Parser health now includes a hash of its canonical installation directory, and Bot requires BOTH version and installation ID. Matching does not expose paths or credentials. Version bumped to v337-shared-ai-key-20261015 to reject old code. Existing foreign servers are not killed; a free port is used.
+Saved local key now takes precedence over environment fallback. Previously environment values overrode saved keys, including whitespace-only environment values. Settings continue to be re-read per AI task and key changes reset gateway cooldown fingerprints.
+React saves keys atomically, reads back and verifies the saved value before success, and shows which providers have saved/environment keys without returning their secrets. Default provider state is consistently Auto. Key save does not silently change a user's explicit provider selection. Key deletion still allows an explicitly configured environment key fallback.
+Console: AI KEY SAVED provider=groq source=saved verified=true; next task AI CONFIG selected=groq configured=groq and provider START. Ordinary Python stderr HTTP access logs now use REACT LOG instead of misleading REACT ERROR.
+
+Validation: actual local Python HTTP save endpoint to an already-running Node gateway tested with isolated fake keys: live save, replacement, saved priority over environment, deletion fallback and health/status without secret exposure. Foreign/stale installation rejection test passed. 18 Python tests, 13 root regression suites, separate Groq diagnostics and V153 Format bridge tests passed. React production build and JS syntax checks passed. External API, user Windows and live WhatsApp not tested. This identifies and closes code-level causes; it does not prove which cause occurred on the user's PC.
+
+Existing runtime keys, databases, Office settings and WhatsApp sessions are not included or overwritten by this CODE UPDATE.

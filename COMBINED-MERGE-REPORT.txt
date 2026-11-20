@@ -1,0 +1,39 @@
+V5.6 MASTER + V153/V138 REGRESSION RESTORE
+==========================================
+
+Architecture checked before merge:
+- ONE WhatsApp/Baileys login only: V5.6 is the master transport.
+- V153 does NOT create a second WhatsApp socket in embedded mode.
+- V153 reuses the V5.6 raw Baileys socket and V5.6 outbound-ID tracking.
+- V5.6 owns its existing document/office/delayed queue and /make flows.
+- V153 owns explicit /আবেদন, /প্রোফাইল, /profiles, /verify and active BDRIS sessions.
+- V5.6 skips duplicate routing while a V153 BDRIS workflow owns a message.
+
+Ports:
+- 8787: V5.6 admin/control server
+- 8791: V153 Extension Bridge + OTP page (8790 remains reserved for the existing PC Agent)
+- 3000: Normal /make server
+- 3001: /make Original server
+- 3002: reserved default for the separate Verification Server used by V153 /verify (not bundled here)
+- React parser: dynamic free port (V153 excludes all fixed ports above)
+
+Startup protection:
+- PRECHECK-COMBINED-PORTS.ps1 checks 8787/8791/3000/3001.
+- It kills only stale Node processes identifiable as this project/old BDRIS/Make processes.
+- If an unrelated program owns a required port, startup stops instead of killing it.
+
+Preserved:
+- Existing root auth_info_baileys is the only WhatsApp auth directory used by the master bot.
+- Normal /make remains on its old server.
+- /make Original remains on its separate server with no seal/image-selection path.
+- V153/V138 files are kept under V153-Engine, including AI-Extension and react-parser.
+
+Static validation performed:
+- node --check index.js: PASS
+- node --check V153-Engine/src/index.js: PASS
+- node --check V153-Engine/src/react-application.js: PASS
+- Python compile: server.py/rules.py/gemini_bridge.py PASS
+
+Important:
+Run INSTALL-COMBINED-FIRST-TIME.bat once on a fresh folder, then RUN-ALL-WINDOWS.bat.
+Keep your existing auth_info_baileys folder in the root.

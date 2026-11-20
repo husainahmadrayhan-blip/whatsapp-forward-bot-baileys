@@ -1,0 +1,24 @@
+V153 Groq Model Policy Update (Windows)
+
+এই build-এ Groq model allowlist:
+- openai/gpt-oss-20b
+- openai/gpt-oss-120b
+- qwen/qwen3.8-27b
+
+allam-2-7b, Llama 3.1 8B Instant, Llama 3.3 70B Versatile এবং অন্য অজানা model চেষ্টা করা হবে না।
+
+প্রতিটি Groq generation request-এ:
+- temperature: 0
+- reasoning_effort: low
+- response_format: {"type":"json_object"}
+- Prompt-এর শেষে: Return ONLY valid JSON. No explanation, no markdown.
+
+403 model_permission_blocked_project হলে শুধু ওই model skip করে পরের allowlisted model চেষ্টা হবে।
+401 হলে API key error দেখাবে। 429/5xx/timeout এবং invalid JSON হলে cooldown ও fallback চলবে।
+
+মনে রাখবেন: JSON Object Mode বৈধ JSON syntax চায়, কিন্তু আপনার app-এর নির্দিষ্ট fields/source schema আলাদাভাবে validate করা হয়। Groq project-এর model access আলাদা হতে পারে।
+
+পরীক্ষা:
+python -m unittest test_v153_groq_rotation.py -v
+
+Live API test করতে নিজের Groq key Local Parser UI-তে দিন। API key কাউকে পাঠাবেন না।

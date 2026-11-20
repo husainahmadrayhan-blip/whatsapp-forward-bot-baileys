@@ -1,0 +1,18 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');const identity=require('./office_identity_policy');const s=fs.readFileSync('index.js','utf8');
+let officeCalls=0,classifierCalls=0;
+const config={OFFICES:{O:{id:'O',number:'01812345678',whatsappIds:['999@lid','1122@g.us']}},AUTO_OFFICE_ROUTING_SOURCES:[{sourceId:'120363418189243977@g.us',defaultOfficeId:'O'}]};
+const c={config,officeIdentity:{...identity,discoverCustomerGroup:async()=>{}},client:{sock:{user:{id:'8801700000000@s.whatsapp.net',lid:'888@lid'}}},console:{log(){},warn(){}},reloadRuntimeConfigIfChanged(){},isBotSelfMessage:m=>m.botGenerated,isRecentMakeBotReply:()=>false,handleNoticeCommand:async()=>false,ensureSerializedMessageId(){},cleanText:x=>String(x||''),sixDigitCodeMonitor:{recordMessage(){}},getSender:m=>m.author||m.from,messageClassifier:{classifyMessage:()=>({type:'document'})},extractApplicationNumbers:()=>[],isGroupMessage:m=>m.from.endsWith('@g.us'),resolveOfficeByIncomingChat:async id=>identity.officeFor(config,id),fs:{existsSync:()=>false,writeFileSync(){},renameSync(){}},OFFICE_LID_BINDINGS_FILE:'test.json',handleOfficeImageMatch:async(m,o)=>{assert(o);officeCalls++;return true},getCustomerApplications:()=>{classifierCalls++;throw Error('Office entered Customer flow')}};vm.createContext(c);vm.runInContext(s.slice(s.indexOf('async function handleIncomingMessage('),s.indexOf('async function safeGetChat(')),c);
+(async()=>{
+ for(const from of ['8801812345678@s.whatsapp.net','999@lid','1122@g.us'])await c.handleIncomingMessage({from,body:'',hasMedia:true,raw:{key:{}}});assert.equal(officeCalls,3);assert.equal(classifierCalls,0);
+ // A new Office is recognized live without reloading module caches.
+ config.OFFICES.N={id:'N',number:'01987654321',whatsappIds:[]};await c.handleIncomingMessage({from:'8801987654321@s.whatsapp.net',body:'',hasMedia:true,raw:{key:{}}});assert.equal(officeCalls,4);
+ await c.handleIncomingMessage({from:'120363418189243977@g.us',author:'999@lid',hasMedia:true,body:'',raw:{key:{participantAlt:'8801812345678@s.whatsapp.net'}}});assert.equal(officeCalls,4);assert.equal(classifierCalls,1);
+ // Transport dispatch: two-member mapped group, owner-typed app, own-self text,
+ // bot-generated output and unconfigured group are kept separate.
+ let handled=[];Object.assign(c,{handleIncomingMessage:async m=>handled.push(m.from),handleMakeAddressReaction:async()=>false,handleMakeOriginalReaction:async()=>false,handleManualOfficeDobReply:async()=>false,makeSessions:new Map(),makeKey:m=>m.from,isDuplicateMakeMessage:()=>false,makeKeyValue:'',incomingMessageKey:m=>m.id,handledIncomingMessageIds:new Set(),handleMakeCommand:async()=>false,extractApplicationNumber:t=>/265123456/.test(t)?'265123456':null,extractBirthDate:t=>/02\/01\/2000/.test(t)?'02/01/2000':null,isBirthRegistrationFormat:t=>t==='valid format',isConfiguredGroupMessage:m=>!m.from.endsWith('@g.us')||identity.mappedGroup(config,m.from)});
+ vm.runInContext(s.slice(s.indexOf('function ownerMappingInputAllowed('),s.indexOf('// START\n',s.indexOf('function ownerMappingInputAllowed('))-64),c);
+ for(const from of ['120363418189243977@g.us','123@lid','888@lid','unconfigured@g.us'])await c.routeIncomingEvent({from,fromMe:true,id:from,body:'265123456 02/01/2000'},'test');
+ assert.deepEqual(handled,['120363418189243977@g.us','123@lid']);
+ await c.routeIncomingEvent({from:'123@lid',fromMe:true,botGenerated:true,id:'new',body:'265123456 02/01/2000'},'test');assert.equal(handled.length,2);
+ console.log('PASS: actual Office entry skips Customer/AI, new Office live, manual fromMe group/customer accepted, bot output/self/unconfigured group excluded.');
+})().catch(e=>{console.error(e);process.exitCode=1});

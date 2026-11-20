@@ -1,0 +1,9 @@
+V5.4 /make Original fix
+
+Fixed actual integration bug found in V5.3:
+1. Bot now sends mode=original to Make-Server /api/submit-captcha.
+2. Normal /make sends mode=normal and retains old hard validation.
+3. Original mode never selects a PDF image.
+4. After editing Original review fields, reaction confirmation targets the latest review message.
+5. /make Original command recognition includes own-account messages; recent bot-generated replies are still ignored to prevent loops.
+6. Make-Server originalMode partial-data branch remains separate from normal validation.

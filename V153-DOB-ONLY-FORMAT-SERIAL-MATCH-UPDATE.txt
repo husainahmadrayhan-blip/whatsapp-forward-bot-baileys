@@ -1,0 +1,25 @@
+V153 DOB-ONLY FORMAT SERIAL + SUCCESS MATCH UPDATE
+
+1. Incoming customer message:
+   - Strong Regex runs when the incoming message is received.
+   - Only a valid applicant DOB label/date match is required to register a Format.
+   - Applicant name, Father name and Mother name are NOT required for intake.
+   - Each accepted format gets one persistent Serial and stays in the pending list.
+   - Ordinary chat with an unrelated date is not accepted.
+
+2. Application start:
+   - Office command starts the existing application workflow.
+   - Format-intake recognition is not rerun as an application-start condition.
+
+3. Successful application:
+   - At successful BDRIS submit, compare the successful applicant DOB with pending
+     format records from the same WhatsApp chat/customer.
+   - Matching key is day + month, intentionally ignoring year as requested.
+   - Exactly one matching pending record becomes Completed and receives
+     Application Number, Session ID and Office ID/Name.
+   - Zero matches remain unmatched. More than one match is ambiguous and none
+     are marked completed automatically.
+
+4. The existing application parser/validation remains separate and unchanged.
+5. Rejected/deleted format records are not eligible for success matching.
+6. No live WhatsApp/BDRIS end-to-end test was possible in this environment.

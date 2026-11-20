@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BDRIS Local Site — V153 API-ONLY</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#e2e8f0; --sub:#94a3b8; --ok:#4ade80; --bad:#f87171; --acc:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  .wrap { max-width:920px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:.9rem; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:1rem; margin:0 0 12px; color:var(--acc); display:flex; align-items:center; gap:8px; }
+  .badge { font-size:.7rem; padding:2px 8px; border-radius:99px; background:var(--line); color:var(--sub); }
+  .badge.on { background:#14532d; color:var(--ok); }
+  label { display:block; font-size:.8rem; color:var(--sub); margin:10px 0 4px; }
+  input, textarea { width:100%; background:#0b1220; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px; font-size:.9rem; font-family:inherit; }
+  textarea { min-height:100px; resize:vertical; }
+  textarea.json { font-family:Consolas,monospace; font-size:.8rem; min-height:150px; }
+  input:focus, textarea:focus { outline:none; border-color:var(--acc); }
+  button { background:var(--acc); border:none; color:#0b1220; font-weight:700; padding:10px 18px; border-radius:8px; cursor:pointer; font-size:.9rem; margin-top:12px; font-family:inherit; }
+  button.ghost { background:transparent; color:var(--acc); border:1px solid var(--acc); }
+  button.danger { background:var(--bad); color:#0b1220; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:200px; }
+  .log { background:#0b1220; border:1px solid var(--line); border-radius:8px; padding:12px; font-family:Consolas,monospace; font-size:.78rem; max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+  .log .ok { color:var(--ok); } .log .bad { color:var(--bad); }
+  .result { font-size:1.05rem; padding:12px; border-radius:8px; display:none; margin-top:12px; white-space:pre-wrap; word-break:break-word; }
+  .result.ok { display:block; background:#14532d; color:var(--ok); }
+  .result.bad { display:block; background:#7f1d1d; color:#fecaca; }
+  .steps { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .step { flex:1; min-width:110px; text-align:center; font-size:.75rem; padding:8px 4px; border-radius:8px; background:#0b1220; border:1px solid var(--line); color:var(--sub); }
+  .step.done { border-color:var(--ok); color:var(--ok); }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--sub); font-size:.8rem; }
+  .hint { font-size:.75rem; color:var(--sub); margin-top:6px; }
+  .appid { font-family:Consolas,monospace; font-size:.75rem; color:var(--acc); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🇧🇩 BDRIS Local Site <span class="appid">V153 API-ONLY</span></h1>
+  <div class="sub">V153 রিয়েক্ট পার্সার ফ্লো অনুসরণ করে — কোনো Chrome/Extension নেই, সব সরাসরি API দিয়ে (Stage A–E)। কুকি/CSRF/OTP কোথাও সেভ বা লগ হয় না।</div>
+
+  <div class="card">
+    <div class="steps">
+      <div class="step" id="s1">A সেশন init</div>
+      <div class="step" id="s2">B OTP পাঠান</div>
+      <div class="step" id="s3">C OTP verify</div>
+      <div class="step" id="s4">D ডকুমেন্ট</div>
+      <div class="step" id="s5">E সাবমিট</div>
+    </div>
+
+    <h2>আবেদন তৈরি (Stage A: initialize) <span class="badge" id="b-app">নেই</span></h2>
+    <label>লগইন করা ব্রাউজারের কুকি (Chrome → F12 → Network → /br/application → Request Headers → Cookie) — ৩০ মিনিটের মধ্যে ব্যবহার করুন</label>
+    <textarea id="cookies" placeholder="APP_SESSION=...; SESSION=..."></textarea>
+    <label>CSRF (পেজের &lt;meta name="_csrf" content="..."&gt; — ঐচ্ছিক; init এ নিজেও বের করে)</label>
+    <input id="csrf" placeholder="meta _csrf ভ্যালু">
+    <label>আবেদন JSON (V153 react-parser schema)</label>
+    <textarea id="json" class="json" placeholder='{"person":{"firstNameBn":"","lastNameBn":"","firstNameEn":"","lastNameEn":"","birthDate":"dd/mm/yyyy","gender":"FEMALE","childOrder":"01"},"father":{"nameBn":"","nameEn":"","nid":""},"mother":{"nameBn":"","nameEn":""},"birthPlace":{"division":"","district":"","upazila":"","union":"","ward":""},"permanentAddress":{...},"presentAddress":{...},"mobile":"01XXXXXXXXX"}'></textarea>
+    <button id="btn-create" onclick="createApp()">আবেদন তৈরি + Stage A</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Stage B–C: OTP <span class="badge" id="b-otp">verify হয়নি</span></h2>
+    <div class="row">
+      <div>
+        <label>মোবাইল (JSON থেকে)</label>
+        <input id="mobile" placeholder="JSON থেকে সেট হবে" disabled>
+        <button onclick="sendOtp()">OTP পাঠান</button>
+      </div>
+      <div>
+        <label>মোবাইলে আসা OTP</label>
+        <input id="otp" placeholder="●●●●" autocomplete="off">
+        <button onclick="verifyOtp()">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Stage D: ডকুমেন্ট আপলোড <span class="badge" id="b-doc">নেই</span></h2>
+    <input type="file" id="image" accept="image/jpeg,image/png">
+    <button onclick="uploadImage()">আপলোড</button>
+    <div class="hint">NID/জন্ম নিবন্ধন সনদের ছবি (JPG/PNG)।</div>
+  </div>
+
+  <div class="card">
+    <h2>Stage E: ফাইনাল সাবমিট</h2>
+    <label>নিশ্চিত করতে লিখুন: CONFIRM-SUBMIT</label>
+    <input id="confirm" placeholder="CONFIRM-SUBMIT">
+    <button class="danger" onclick="submitApp()">আবেদন জমা দিন</button>
+    <div class="hint">⚠️ CONFIRM-SUBMIT না লিখলে কিছুই জমা হবে না। সফল হলে শুধু তখনই আসল আবেদন নম্বর দেখাবে (HTTP 200 দিলেই নয় — V153 নিয়ম)।</div>
+  </div>
+
+  <div class="card">
+    <h2>লগ + Geo match <button class="ghost" style="margin:0 0 0 auto;padding:4px 10px" onclick="refresh()" id="btn-refresh">রিফ্রেশ</button></h2>
+    <div class="log" id="log">—</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let APP = null;
+
+function setStep(n, on) { const el = $('s'+n); if (el) el.classList.toggle('done', on); }
+function setResult(cls, text) { const r = $('result'); r.className = 'result ' + cls; r.textContent = text; }
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+function showApp(app) {
+  APP = app;
+  $('b-app').textContent = 'app: ' + app.id.slice(0, 10);
+  $('b-app').classList.add('on');
+  $('mobile').value = app.mobile || '';
+  $('b-otp').textContent = /otp-verified|uploaded|submitting|submitted/.test(app.stage) ? 'verified ✓' : 'verify হয়নি';
+  $('b-otp').classList.toggle('on', /otp-verified|uploaded|submitting|submitted/.test(app.stage));
+  $('b-doc').textContent = app.attachmentIds.length ? app.attachmentIds.length + ' টি' : 'নেই';
+  $('b-doc').classList.toggle('on', app.attachmentIds.length > 0);
+  setStep(1, app.hasSession || /initialized|otp|upload|submit/.test(app.stage));
+  setStep(2, /otp-sent|otp-verified|uploaded|submitting|submitted/.test(app.stage));
+  setStep(3, /otp-verified|uploaded|submitting|submitted/.test(app.stage));
+  setStep(4, app.attachmentIds.length > 0);
+  setStep(5, app.stage === 'submitted');
+  const l = $('log'); l.textContent = '';
+  if (app.geo.birth.length || app.geo.perm.length) {
+    const g = document.createElement('div');
+    g.textContent = 'Geo numeric IDs (exact match): ' + (app.geo.birth.join('; ') || 'birth ✗') + ' | ' + (app.geo.perm.join('; ') || 'perm ✗');
+    l.appendChild(g);
+  }
+  for (const { msg } of app.logs) {
+    const d = document.createElement('div');
+    d.className = msg.includes('✅') ? 'ok' : msg.includes('✘') || msg.includes('⛔') ? 'bad' : '';
+    d.textContent = msg;
+    l.appendChild(d);
+  }
+  l.scrollTop = l.scrollHeight;
+}
+
+async function createApp() {
+  let json;
+  try { json = JSON.parse($('json').value); }
+  catch (e) { setResult('bad', '❌ JSON ভাঙা: ' + e.message); return; }
+  setResult('', '');
+  $('btn-create').disabled = true;
+  try {
+    const r = await api('/api/app', { json, cookieHeader: $('cookies').value.trim(), csrfToken: $('csrf').value.trim() });
+    if (r.ok) { showApp(r.app); setResult('', ''); }
+    else setResult('bad', '❌ ' + r.code + ': ' + r.error + (r.detail ? '\n\n' + r.detail : ''));
+  } finally { $('btn-create').disabled = false; }
+}
+
+async function sendOtp() {
+  const r = await api('/api/app/' + APP.id + '/otp-send', {});
+  r.ok ? showApp(r.app) : setResult('bad', '❌ ' + r.code + ': ' + r.error);
+}
+
+async function verifyOtp() {
+  const r = await api('/api/app/' + APP.id + '/otp-verify', { otp: $('otp').value.trim() });
+  r.ok ? showApp(r.app) : setResult('bad', '❌ ' + r.code + ': ' + r.error + (r.detail ? '\n\n' + r.detail : ''));
+}
+
+async function uploadImage() {
+  const f = $('image').files[0];
+  if (!f) { setResult('bad', '❌ আগে ফাইল বাছুন'); return; }
+  const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.readAsDataURL(f); });
+  const r = await api('/api/app/' + APP.id + '/upload', { filename: f.name, dataBase64: b64 });
+  r.ok ? showApp(r.app) : setResult('bad', '❌ ' + r.code + ': ' + r.error);
+}
+
+async function submitApp() {
+  const confirm = $('confirm').value.trim();
+  if (confirm !== 'CONFIRM-SUBMIT') { setResult('bad', '⛔ বাতিল — CONFIRM-SUBMIT লেখা হয়নি; কিছুই জমা হয়নি।'); return; }
+  const r = await api('/api/app/' + APP.id + '/submit', { otp: $('otp').value.trim(), confirm });
+  if (r.ok) { showApp(r.app); setResult('ok', '✅ SUCCESS! আসল আবেদন নম্বর: ' + r.applicationNumber); }
+  else setResult('bad', '❌ ' + r.code + ': ' + r.error + (r.detail ? '\n\n' + JSON.stringify(r.detail).slice(0, 600) : '')), showApp(r.app || APP);
+}
+
+async function refresh() {
+  if (!APP) return;
+  const r = await api('/api/app/' + APP.id);
+  if (r.ok) showApp(r.app);
+}
+</script>
+</body>
+</html>

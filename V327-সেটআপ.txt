@@ -1,0 +1,15 @@
+V327 — FreeLLMAPI বিকল্প
+
+১. পুরোনো অফিস, settings, key, WhatsApp session ও Chrome profile রেখে একই Bot ফোল্ডারে আপডেট করুন।
+২. FreeLLMAPI Windows app নিন: https://github.com/tashfeenahmed/freellmapi/releases
+৩. অ্যাপ চালু করে তার Dashboard-এ আপনার provider API key যোগ করুন। Router নিজে ফ্রি quota তৈরি করে না।
+৪. Dashboard থেকে Unified key কপি করুন।
+৫. Bot চালিয়ে Local React Parser খুলুন। FreeLLMAPI ঘরে Base URL http://127.0.0.1:3001/v1, Model auto:fast ও Unified key দিন।
+৬. FreeLLMAPI সেভ → সংযোগ ও JSON পরীক্ষা। Test একটি ছোট AI request করবে।
+৭. AI Provider Auto রাখলে শেষ AI backup হিসেবে ব্যবহার হবে। FreeLLMAPI প্রথমে চাইলে সেটি নির্বাচন করুন।
+
+Key ও URL/model restart-এর পর থাকবে। Router app-টিও চালু থাকতে হবে।
+ছবির জন্য FreeLLMAPI-তে vision provider/model লাগবে।
+সব AI ব্যর্থ হলে Rules চলবে। সোর্সে নেই এমন নাম/DOB গ্রহণ করা হয় না; ঠিকানা local Geo যাচাইয়ের মধ্য দিয়ে যায়।
+
+যাচাই: local mock router-এ আসল HTTP দিয়ে save/test/parse, Gemini 503 fallback, ছবি request, cooldown, source validation, restart backup, React build। ব্যবহারকারীর provider key দিয়ে live inference পরীক্ষা হয়নি।

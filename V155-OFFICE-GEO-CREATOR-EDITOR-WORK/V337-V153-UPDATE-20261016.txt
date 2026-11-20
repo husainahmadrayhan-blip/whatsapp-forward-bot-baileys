@@ -1,0 +1,15 @@
+V337 + V153 Extension update (2026-10-16)
+
+Changes:
+- BDRIS submit polling now checks visible error messages every 350 ms and immediately returns wrong/expired OTP, duplicate-information, and validation errors instead of waiting for the full timeout.
+- Puppeteer submit fallback now checks BDRIS error alerts and returns the actual visible server message when submission fails.
+- OTP expiry errors return the user to phone entry; other BDRIS submit errors are shown instead of always claiming the OTP was wrong.
+- Shortened OTP, submit, gender, and application-start messages.
+- /Make image OCR output now displays BRN and DOB without the PaddleOCR preamble.
+- Shortened /Make input and /verify address prompts.
+- Normalized known duplicate/misspelled English address variants such as Shimrail Kandi, Chandan Nagar, Suhilpur, and Brahmanbaria Sadar.
+
+Validation:
+- Node syntax checks passed for root index.js, V153-Engine/src/index.js, and the V153 AI Extension content.js/background.js.
+- Full root npm test could not run because dependencies are not installed in the extracted environment (missing module: pino).
+- Real BDRIS/WhatsApp end-to-end testing has not been performed.

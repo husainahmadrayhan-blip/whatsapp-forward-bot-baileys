@@ -1,0 +1,1 @@
+V221: disable oneDNN in PaddleOCR CPU engine to avoid PIR ArrayAttribute runtime error. If PaddleOCR fails but Gemini extracts valid BRN/DOB, resume existing review flow; genuine Paddle/Gemini conflicts remain blocked. Live Windows test required.

@@ -1,0 +1,23 @@
+V154 HEADLESS HOST + BDRIS FORM HYDRATION FIX
+
+ব্যবহারকারীর সমস্যা:
+- Bot restart-এর পরও আগের দৃশ্যমান Chrome/Browser tab দেখা যাচ্ছিল।
+- BDRIS officePermanent / officeBirthplace radio DOM-এ প্রথমবার lookup-এ পাওয়া যাচ্ছিল না।
+
+পরিবর্তন:
+1. Bot startup-এ পুরোনো detached Playwright Browser Host-এর contexts বন্ধ করা হয়।
+2. পুরোনো host process terminate করে endpoint file সরানো হয়।
+3. পরের নতুন application command-এ fresh Playwright Browser Host চালু হয়; host config headless:true।
+4. Extension-compatible bridge-এ BDRIS office radio খোঁজার আগে React page hydration-এর জন্য সর্বোচ্চ 20 seconds অপেক্ষা করা হয়।
+5. Radio না পাওয়া গেলে URL ও বর্তমান radio IDs সহ বিস্তারিত diagnostic warning দেওয়া হয়।
+6. Extension-এর homepage → application link navigation এবং fresh application session policy অক্ষত।
+
+পরীক্ষা:
+- node --check: manager, host, content bridge, index, regression test PASS
+- node src/session-recovery-regression.test.js PASS
+- ZIP integrity PASS
+
+সীমাবদ্ধতা:
+- এই পরিবেশে playwright-core dependency নেই, তাই live browser runtime চালানো যায়নি।
+- Windows-এ বাস্তব BDRIS form/OTP/submit end-to-end পরীক্ষা করা হয়নি।
+- Playwright-এর Chromium engine অভ্যন্তরে প্রয়োজন, তবে এটি headless; দৃশ্যমান Chrome window/tab খোলার কথা নয়।

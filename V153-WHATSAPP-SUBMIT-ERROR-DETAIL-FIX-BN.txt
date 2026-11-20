@@ -1,0 +1,24 @@
+V153 BDRIS WHATSAPP SUBMIT ERROR DETAIL FIX
+
+সমস্যা:
+WhatsApp-এ `❌ BDRIS: ×` দেখালে আসল Final Submit rejection/response বোঝা যাচ্ছিল না।
+
+পরিবর্তন:
+1. Final Submit ব্যর্থ হলে error code, HTTP status, final page kind এবং sanitized official response WhatsApp error message-এ দেখানো হবে।
+2. Error message শুধু `×`/`x` হলে সেটিকে কারণ হিসেবে দেখানো হবে না; redirect diagnostics থেকে readable reason নেওয়া হবে।
+3. API submit call exception ছুঁড়ে দিলে তার diagnostics অক্ষত রেখে ব্যবহারযোগ্য বার্তা তৈরি হবে।
+4. BDRIS-এর explicit official success message পাওয়া গেলে application number অনুপস্থিত হলেও success state মিথ্যা করে failure দেখাবে না। HTTP 200 একা success হিসেবে গণ্য হবে না।
+5. OTP verify, multipart upload, session isolation এবং API-only routing অপরিবর্তিত রাখা হয়েছে।
+
+পরীক্ষা:
+- node --check V153-Engine/src/index.js: PASS
+- node --check bdris-orchestrator.js: PASS
+- node --check bdris-api-client.js: PASS
+- bdris-submit-response-capture.test.js: PASS (4 scenarios)
+- bdris-api-contract-test.js: PASS
+- v153-api-only-integration-test.js: PASS
+- bdris-api-bridge-test.js: PASS (14/14)
+- udc-otp-client.test.js: PASS (14 assertions)
+
+সীমাবদ্ধতা:
+Live BDRIS-এ বাস্তব আবেদন submit করে পরীক্ষা করা হয়নি। WhatsApp message-এ এখন diagnostics থেকে পাওয়া প্রকৃত response reason দেখা যাবে; BDRIS-এর server-side rejection হলে সেটি আলাদা করে ঠিক করতে হবে।

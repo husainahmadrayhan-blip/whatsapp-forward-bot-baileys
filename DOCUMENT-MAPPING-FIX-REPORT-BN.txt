@@ -1,0 +1,16 @@
+V153 Browserless API Document Mapping Fix
+=========================================
+
+- Removed mandatory BDRIS_API_PARENT_DOC_TYPE_ID, BDRIS_API_MEDICAL_DOC_TYPE_ID and BDRIS_API_UPLOAD_FIELD_NAME environment settings from the BDRIS application upload path.
+- Read the working Extension source content.js: first document candidates 41/31/21; second document candidates 40/30/20. The source comments explicitly identify 31/30 for applications from 2013 onward and 41/40 for older applications.
+- Added date-based mapping: birth year >= 2013 => first 31, second 30; birth year <= 2012 => first 41, second 40. Unknown/invalid birth year blocks upload instead of guessing.
+- Multipart file field is `files`, matching the Extension's input[type=file][name="files"] selector and the working upload control.
+- Kept application execution on the HTTP API path. No Extension WebSocket or browser automation is used to execute the BDRIS application.
+
+Tests:
+- Document mapping assertions: 10 passed.
+- npm run test:api-only: 13/13 bridge tests passed, plus mobile, routing and contract tests.
+- node --check bdris-api-client.js: passed.
+- node --check V153-Engine/src/index.js: passed.
+
+Important: these are local/mock tests. They do not constitute a live BDRIS upload or final-submission test.

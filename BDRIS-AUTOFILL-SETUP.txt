@@ -1,0 +1,13 @@
+BDRIS AutoFill Server URL
+=========================
+
+The WhatsApp /make flow talks to the existing BDRIS AutoFill server.
+
+Set this environment variable on the BOT server:
+
+BDRIS_AUTOFILL_URL=https://YOUR-BDRIS-AUTOFILL-SERVER-URL
+
+If it is not set, the bot uses:
+http://localhost:3000
+
+Do not put passwords, cookies, OTPs, CAPTCHA values, or other secrets in this file.

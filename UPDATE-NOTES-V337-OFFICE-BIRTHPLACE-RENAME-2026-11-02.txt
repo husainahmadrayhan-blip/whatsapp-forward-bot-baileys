@@ -1,0 +1,14 @@
+BDRIS V337 OFFICE UPDATE
+Date: 2026-11-02
+
+Included office workflows in the React Parser source:
+1. Save the parsed birthPlace address as a named office. The form is prefilled from React Parse birthPlace.
+2. Select district, upazila, union and ward using the Geo hierarchy. Post office (Bangla/English) and village (Bangla/English) remain editable text fields. Other parsed address fields are retained.
+3. Rename preset offices, including offices created before V337. The existing office id and address are retained; only the display name is overridden.
+4. Office overrides/custom offices are persisted in the React Parser local store and POSTed to /api/offices/custom. The Bot reads the same react-custom-offices.json and merges overrides by office id, keeping office routing identifiers stable.
+5. Existing placement modes remain: all three addresses (birth, permanent, present), or permanent + present while preserving the prior birth address.
+
+Important:
+- The existing office preset data is retained unchanged.
+- No Extension files are changed.
+- React Parser production build could not be refreshed in this environment because the local node_modules folder does not contain Vite. Run `npm ci` and `npm run build` in V153-Engine/react-parser on a PC with npm registry access if the existing dist bundle needs rebuilding.

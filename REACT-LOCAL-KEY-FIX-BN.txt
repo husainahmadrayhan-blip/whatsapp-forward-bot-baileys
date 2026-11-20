@@ -1,0 +1,17 @@
+React Parser Local Saved API Key Fix
+
+কেন সমস্যা হচ্ছিল:
+বট React /api/parse-এ provider ধরে request পাঠাচ্ছিল, কিন্তু UI-তে local parser-এ save করা provider key-গুলো request-এ ব্যবহারের নির্দেশ দিচ্ছিল না। ফলে manual UI কাজ করলেও bot-side request fail করতে পারত।
+
+পরিবর্তন:
+- request body-তে useLocalSavedKey ও useLocalSavedGeminiKey পাঠানো হয়।
+- প্রতিটি provider request timeout 45 সেকেন্ড করা হয়েছে।
+- root index.js ও V153-Engine/src/react-application.js আপডেট করা হয়েছে।
+
+ইনস্টল:
+১) বট বন্ধ করুন ও backup নিন।
+২) ZIP extract করুন, বর্তমান বট ফোল্ডারে overwrite করুন।
+৩) React Parser UI-তে যে provider API key ব্যবহার করেন, সেটি Save করা আছে কিনা নিশ্চিত করুন।
+৪) বট restart করে একই format দিয়ে পরীক্ষা করুন।
+
+নোট: Syntax check পাস করেছে। বাস্তব WhatsApp/AI provider end-to-end test করা হয়নি।

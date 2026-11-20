@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const src = fs.readFileSync(path.join(__dirname,'V153-Engine/src/index.js'),'utf8');
+assert(src.includes("const BDRIS_API_ONLY = true"));
+assert(src.includes('bdrisApiOrchestrator.initialize'));
+assert(src.includes('sendUdcOtp({'));
+assert(!/bdrisApiOrchestrator\.sendOtp\(session\.sessionKey, params\)/.test(src));
+assert(src.includes('bdrisApiOrchestrator.verifyOtp'));
+assert(src.includes('bdrisApiOrchestrator.uploadDocument'));
+assert(src.includes('bdrisApiOrchestrator.submitApplication'));
+assert(src.includes("['START_APPLICATION','UPLOAD_FILE','SEND_OTP','SUBMIT_OTP','PREPARE_OTP_SCREENSHOT','FINALIZE_PREVIEW']"));
+assert(!/await requestExtension\([^\n]*'START_APPLICATION'/.test(src));
+assert(!/await requestExtension\([^\n]*'UPLOAD_FILE'/.test(src));
+assert(!/await requestExtension\([^\n]*'SEND_OTP'/.test(src));
+assert(!/await requestExtension\([^\n]*'SUBMIT_OTP'/.test(src));
+console.log('PASS: V153 application start, UDC OTP provider, BDRIS OTP verify, upload and submit are routed server-side; Extension application commands are blocked.');

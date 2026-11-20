@@ -1,0 +1,23 @@
+V153 BDRIS Upload Parameter Fix
+================================
+
+আপনার দেওয়া Live BDRIS Error:
+Required request parameter 'attachmentType' for method parameter type Long is not present
+
+মূল কারণ:
+API multipart request-এ আগে `attachmentTypeId` নামে field পাঠানো হচ্ছিল। কিন্তু BDRIS Controller বাধ্যতামূলক `attachmentType` নামে Long parameter আশা করছে। ফলে Controller required parameter পায়নি এবং Upload ব্যর্থ হয়েছে।
+
+পরিবর্তন:
+1. POST /admin/doc/upload multipart field `attachmentTypeId` থেকে `attachmentType` করা হয়েছে।
+2. Document type-এর numeric value আগের mapping থেকেই পাঠানো হবে; নতুন কোনো অনুমান করা হয়নি।
+3. Upload file field `files`, CSRF, Origin, Accept এবং X-Requested-With header আগের মতো রাখা হয়েছে।
+4. Live test helper এবং mock assertion-ও নতুন `attachmentType` field যাচাই করে।
+
+পরীক্ষা:
+- JavaScript syntax checks: PASS
+- BDRIS API Bridge Test: 13/13 PASS
+- T9+T10 multipart test-এ `name="attachmentType"` নিশ্চিত করা হয়েছে।
+- এটি Local Mock Test; Live BDRIS Upload পুনরায় পরীক্ষা করা হয়নি।
+
+করণীয়:
+পুরোনো ZIP-এর বদলে এই ZIP ইনস্টল করে Bot Server restart করুন এবং আবার Document Upload পরীক্ষা করুন। যদি নতুন Error আসে, সম্পূর্ণ Error Text দিন। Cookie, CSRF, OTP বা ব্যক্তিগত তথ্য পাঠাবেন না।

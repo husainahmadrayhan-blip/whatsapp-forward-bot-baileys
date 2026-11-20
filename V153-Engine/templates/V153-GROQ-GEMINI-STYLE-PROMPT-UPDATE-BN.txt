@@ -1,0 +1,30 @@
+V153 GROQ GEMINI-STYLE PROMPT UPDATE
+
+Changed file:
+  react-parser/groq_bridge.py
+
+What changed:
+- Rewrote Groq extraction instructions in a Gemini-style, source-first format.
+- Added Bengali/English applicant, father and mother label recognition.
+- Added section-context and unlabeled-value interpretation rules.
+- Added strict DOB, gender and parent BRN assignment rules.
+- Required exact verbatim source evidence for every non-empty value.
+- Required the exact {"fields": {field: {"value": "", "source": ""}}} output shape.
+- Kept the existing Groq model allowlist, JSON mode, temperature=0,
+  reasoning_effort=low, cooldown, request pacing, failover and source validation.
+- Address, nationality, child-order and Geo fields remain handled by the existing local/Gemini flows.
+
+Windows update:
+1. Back up the current project.
+2. Extract this ZIP.
+3. Replace the project files, or at minimum replace:
+   groq_json_work/react-parser/groq_bridge.py
+4. Restart the Python/React parser server.
+5. Run one test request and inspect the result.
+
+Validation performed:
+- Python compile check passed.
+- 23 Python regression/unit tests passed (Groq prompt, JSON extraction,
+  model rotation, and mandatory core-field tests).
+- Office builder Node test passed (4 assertions).
+- Live Groq API was not tested; use the user's own API key locally.

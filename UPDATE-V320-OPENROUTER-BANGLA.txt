@@ -1,0 +1,15 @@
+V320 — V319-এর উপর OpenRouter Free integration
+
+চালানো: চলমান Bot বন্ধ করুন। পুরোনো folder backup রাখুন। এই ZIP আগের Bot folder-এ extract/replace করুন। নিজের auth/session/config/key ফাইল মুছবেন না। RUN-LOCAL-WINDOWS.bat চালান।
+
+Bot PC-এর local React URL খুলুন। Public review link-এ API settings ব্যবহার করবেন না।
+১. AI Provider নির্বাচন → OpenRouter Free।
+২. OpenRouter API Key তৈরি করুন লিংক: https://openrouter.ai/settings/keys
+৩. key OpenRouter ঘরে পেস্ট → OpenRouter key সেভ → OpenRouter key পরীক্ষা।
+৪. মূল format দিন → JSON তৈরি করুন।
+
+Provider নির্বাচন Local Bot-এও স্থায়ী হয়। Key browser এবং এই PC-তে থাকে; server response-এ key ফেরত আসে না। Auto নির্বাচন: Gemini → Groq → OpenRouter → Rules। Bot-এর Auto AI অপেক্ষার মোট বাজেট ১৮ সেকেন্ড; তখন না হলে rules fallback।
+
+Model: openrouter/free। শুধু text-to-JSON parser-এ যোগ হয়েছে; /make image OCR provider পরিবর্তন হয়নি। Personal fields উৎসের সঙ্গে যাচাই হয়। Address hints আগের local Geo hierarchy দিয়ে যাচাই হয়। সাধারণ ফ্রি অ্যাকাউন্টে ৫০ request/day; প্রকৃত limit account-এ দেখুন।
+
+Key Test endpoint authentication পরীক্ষা করে, generation success নিশ্চয়তা দেয় না। Live API call নিজের key দিয়ে পরীক্ষা করতে হবে। Mocked HTTP/source-validation/key save/delete/provider persistence এবং Bot provider routing tests পাস করেছে; production React build পাস করেছে।

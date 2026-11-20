@@ -1,0 +1,5 @@
+V321: Auto fallback correction
+V320-এর Bot total 18 seconds budget বাদ দেওয়া হয়েছে। Auto-তে Gemini, Groq, OpenRouter প্রতিটি আলাদা request deadline 16 seconds পায়; তিন provider-এর socket timeout 12 seconds। সবগুলো timeout হলে Auto-তে আনুমানিক 36–48 seconds + local parsing লাগতে পারে। কোনো provider কাজ করলে সঙ্গে সঙ্গে সেটির ফল ব্যবহার হবে। দ্রুত নির্দিষ্ট provider ব্যবহারের জন্য OpenRouter/Groq সরাসরি নির্বাচন করুন।
+AI HTTP 200 হলেও personal fields একেবারে খালি হলে পরের provider চেষ্টা হয়। Rules result হলে প্রতিটি failure/temporary cooldown-এর কারণ দেখায়।
+Bot বন্ধ করুন, আগের folder backup নিন, ZIP extract/replace করুন, RUN-LOCAL-WINDOWS.bat চালান। নতুন Local React URL খুলুন → Auto নির্বাচন করুন → Groq/OpenRouter আলাদা key সেভ করুন। একটি Gemini key অন্য provider-এ চলবে না।
+এই আপডেট external service outage/403/quota ঠিক করার দাবি করে না। API-গুলো নিজের key দিয়ে Live Test করতে হবে।

@@ -1,0 +1,41 @@
+V153 REACT JSON → API FIELD MAPPING FIX
+=======================================
+
+এই প্যাচে Extension/React Parser-এর nested JSON structure-কে API-only BDRIS submit field-এ map করার জন্য একটি shared mapper যোগ করা হয়েছে: bdris-react-json-mapper.js। API Engine-এর apiWireFields() এবং Bot API submit-fields mapper একই mapping logic ব্যবহার করে।
+
+ব্যবহারকারীর দেওয়া sample JSON অনুযায়ী:
+- person.firstNameBn/lastNameBn এবং firstNameEn/lastNameEn আলাদাভাবে map হয়।
+- personNameBn = আখি মনি; personNameEn = AKHI MONI; applicantName = AKHI MONI.
+- person.birthDate, gender, childOrder map হয়; Bangla digit child order normalize হয়।
+- father এবং mother-এর বাংলা/ইংরেজি নাম, nationality, BRN, NID, DOB ও passport field map হয়; blank field বানিয়ে পূরণ করা হয় না।
+- birthPlace, permanentAddress ও presentAddress আলাদা করে map হয়। City Corporation হলে WardInCityCorp ব্যবহৃত হয়; union field জোর করে যোগ করা হয় না।
+- applicant.relation এবং officeType API field-এ map হয়।
+- __bot* এবং __tile* metadata BDRIS payload-এ পাঠানো হয় না; source JSON অপরিবর্তিত থাকে।
+
+নিরাপত্তা/সঠিকতা:
+- Offline Geo cache ID বা Ward number-কে final LocationId হিসেবে পাঠানো হয় না। LocationId/GeolocationId কেবল geo.apiResolved=true এবং numeric BDRIS live ID থাকলেই যোগ হয়।
+- Live Geo ID না থাকলে final submit preflight বন্ধ করে `Geo ID পাই নাই` দেখাবে। এই প্যাচ নিজে live Geo resolver যোগ করেনি এবং sample address-এর live ID যাচাই করেনি।
+- BDRIS-এর live submit করা হয়নি। কোনো success দাবি করা হচ্ছে না।
+
+অতিরিক্ত ফিক্স:
+- bdris-api-client.js-এর numeric Geo ID validation regex-এ escaping ভুল ছিল (`\\d` literal হিসেবে যাচাই হচ্ছিল)। সেটি ঠিক করে numeric ID সঠিকভাবে যাচাই করা হয়।
+- API bridge regression tests-এ applicantName এবং দুইটি Geo ID preflight contract অনুযায়ী যোগ করা হয়েছে।
+
+পরীক্ষা:
+- bdris-react-json-mapper.test.js: 15 assertions PASS.
+- api-json-submit-mapping-regression.test.js: 8 assertions PASS.
+- bdris-document-mapping-test.js: 10 assertions PASS.
+- bdris-api-bridge-test.js: 14/14 PASS.
+- bdris-submit-wire-contract.test.js: PASS.
+- bdris-submit-response-capture.test.js: 4 scenarios PASS.
+- bdris-final-binary-retention.test.js: PASS.
+- bdris-separate-otp-mobile-test.js: PASS.
+- v153-api-only-integration-test.js: PASS.
+- bdris-api-contract-test.js: PASS.
+- udc-otp-client.test.js: 14 assertions PASS.
+
+বাকি পরিচিত test mismatch:
+- npm run test:api-only sequential-document-flow.test.js-এ fail করে। Test file দ্বিতীয় Document চাওয়ার flow আশা করে, কিন্তু বর্তমান production code একই prepared file দুই attachment type-এ upload করে। এই কাজের scope-এর বাইরে থাকায় document flow পরিবর্তন করা হয়নি।
+- application-flow-audit-test.js-এ 6টি পুরোনো mock/contract mismatch আছে (application page 404, OTP mock, offline Geo ID expectation ইত্যাদি)।
+
+এই ZIP local syntax/mock/contract verification-এর জন্য; live BDRIS submit success-এর নিশ্চয়তা নয়।

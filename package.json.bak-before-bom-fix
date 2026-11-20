@@ -1,0 +1,36 @@
+﻿{
+    "name":  "whatsapp-forward-bot",
+    "version":  "1.0.0",
+    "description":  "",
+    "main":  "index.js",
+    "scripts":  {
+                    "test":  "node baileys_transport_test.js \u0026\u0026 node test.js \u0026\u0026 node message_classifier_test.js \u0026\u0026 node pattern_library_test.js \u0026\u0026 node certificate_match_test.js \u0026\u0026 node auto_office_numeric_test.js",
+                    "start:office-dashboard":  "node office-case-dashboard/server.js",
+                    "test:routing":  "node v334-pair-group-test.js \u0026\u0026 node v333-routing-test.js \u0026\u0026 node v333-entry-test.js \u0026\u0026 node v333-admin-test.js \u0026\u0026 node v333-documents-test.js \u0026\u0026 node v333-reaction-repair-test.js \u0026\u0026 node message_classifier_test.js \u0026\u0026 node pattern_library_test.js \u0026\u0026 node baileys_transport_test.js \u0026\u0026 node order_session_priority_test.js \u0026\u0026 node order1_priority_fix_test.js \u0026\u0026 node v324-gateway-test.js \u0026\u0026 node v328-provider-test.js",
+                    "test:groq":  "node v335-groq-gateway-test.js",
+                    "test:format-bridge":  "node v336-v153-format-test.js",
+                    "test:ai-installation":  "node v337-installation-test.js",
+                    "test:office-persistence":  "node v337-pending-application-office-match-test.js \u0026\u0026 node v333-routing-test.js \u0026\u0026 node v334-pair-group-test.js \u0026\u0026 node v336-v153-format-test.js",
+                    "test:v155":  "node V153-Engine/src/playwright-session-queue.test.js \u0026\u0026 node V153-Engine/src/v155-ipc-client.test.js \u0026\u0026 node V153-Engine/src/v155-architecture-regression.test.js \u0026\u0026 node V153-Engine/src/session-recovery-regression.test.js \u0026\u0026 node V153-Engine/src/dashboard-logs-regression.test.js \u0026\u0026 node v337-installation-test.js",
+                    "dev":  "node dev.js"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "dependencies":  {
+                         "baileys":  "^7.0.0-rc14",
+                         "cors":  "^2.8.6",
+                         "express":  "^5.2.1",
+                         "pino":  "^9.6.0",
+                         "puppeteer":  "^24.38.0",
+                         "puppeteer-core":  "^24.20.0",
+                         "qrcode-terminal":  "^0.12.0",
+                         "@whiskeysockets/baileys":  "^6.7.18",
+                         "dotenv":  "^16.4.7",
+                         "sharp":  "^0.35.4",
+                         "ws":  "^8.21.3"
+                     }
+}

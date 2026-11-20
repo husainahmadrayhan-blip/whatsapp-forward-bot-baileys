@@ -1,0 +1,12 @@
+PUBLIC REACTION REVIEW - ORIGINAL UI PRESERVED
+================================================
+
+- Removed the separately designed public-review.html page and its route.
+- Public Review now serves the existing React Parser production build (dist/index.html).
+- The existing React Parser layout, CSS, fields, editor, Geo controls, and buttons are retained.
+- The existing main.jsx review mode supplies saved-provider selection, local-key-only parsing, editable JSON, and explicit approval.
+- RUN-ALL-WINDOWS.bat now rebuilds the existing React UI before starting services, preventing a stale dist bundle from showing the old disabled-review behavior.
+- API keys are not sent to the browser; the proxy uses useLocalSavedKey on the Bot PC.
+- No Extension files were changed.
+
+Build note: this environment has no network access to npm registry, so production Vite build could not be run here. On the user's PC, RUN-ALL-WINDOWS.bat performs npm ci if Vite is absent and then runs npm run build before starting the Bot.

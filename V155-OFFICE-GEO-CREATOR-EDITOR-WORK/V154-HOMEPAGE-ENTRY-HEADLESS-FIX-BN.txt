@@ -1,0 +1,13 @@
+V154 BDRIS Homepage Entry + Headless Fix
+
+পরিবর্তন:
+1. Playwright এখন প্রথমে https://bdris.gov.bd/ হোমপেজ খোলে।
+2. Extension-এর মতো হোমপেজের 'জন্ম নিবন্ধন আবেদন' লিংক দিয়ে /br/application-এ যায়।
+3. আবেদন পেজে যাওয়ার পর Content Bridge প্রস্তুত হলে তবেই BDRIS_FILL চালু হয়।
+4. Browser Host বাধ্যতামূলক Headless=true; Chrome/Browser উইন্ডো স্ক্রিনে দেখা যাবে না।
+5. Extension-এর BDRIS_OPEN_APPLICATION handler পুনরায় ব্যবহার করা হয়েছে।
+
+গুরুত্বপূর্ণ:
+- অফিস Radio selector ও BDRIS-এর live DOM response runtime-এ যাচাই করা প্রয়োজন।
+- এই পরিবর্তন BDRIS-এর OTP বা Submit নিজে থেকে করে না; বিদ্যমান flow-ই ব্যবহার করে।
+- Live BDRIS account-এ end-to-end submission test করা হয়নি।

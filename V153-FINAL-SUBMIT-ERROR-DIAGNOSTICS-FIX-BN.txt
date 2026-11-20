@@ -1,0 +1,23 @@
+V153 FINAL SUBMIT ERROR DIAGNOSTICS FIX
+======================================
+
+এই আপডেটে আগের Shared Orchestrator + Binary Submit Fix অক্ষত রাখা হয়েছে।
+
+যা সংশোধন হয়েছে:
+1. BDRIS হোম পেজের Navigation-এ থাকা 'লগইন' শব্দকে ভুল করে LOGIN_OR_AUTH হিসেবে ধরা হবে না।
+2. Home redirect শনাক্ত হলে HOME_PAGE / HOME_REDIRECT_NO_REASON দেখাবে; প্রকৃত rejection reason response-এ না থাকলে OTP ভুল বা অন্য কোনো কারণ অনুমান করবে না।
+3. Final Submit response-এ একা '×' বা সাধারণ menu text থাকলে সেটিকে error message হিসেবে WhatsApp-এ দেখাবে না।
+4. WhatsApp-এ Final Submit ব্যর্থ হলে POST HTTP status, final HTTP status, page kind, error code এবং নিরাপদ response excerpt দেখানোর মতো human-readable error message তৈরি হবে।
+5. HTTP 200 একা কখনো success নয়; official success indicator/application number আবশ্যক।
+6. CSRF/token/OTP/phone/long ID diagnostics থেকে redact করার existing protection বজায় আছে।
+
+পরীক্ষা:
+- v153-final-submit-error-detail-regression.test.js: 3 scenarios PASS
+- bdris-submit-response-capture.test.js: 4 scenarios PASS
+- bdris-submit-wire-contract.test.js: PASS
+- bdris-final-binary-retention.test.js: PASS
+- test-final-submit-302.js: PASS
+- node --check bdris-api-client.js: PASS
+
+সীমাবদ্ধতা:
+Live BDRIS-এ আবেদন সাবমিট করে পরীক্ষা করা হয়নি। BDRIS যদি redirect করে এমন কোনো পেজ দেয় যেখানে প্রকৃত rejection reason নেই, সফটওয়্যার সেটিকে অনুমান করে OTP/validation error বলবে না; নিরাপদ diagnostic দেখাবে।

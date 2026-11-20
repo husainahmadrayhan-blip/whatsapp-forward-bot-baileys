@@ -1,0 +1,16 @@
+V153 Prepared Document Double Upload Fix
+
+সমস্যা:
+Prepared document/collage একবার তৈরি হওয়ার পর API flow প্রথম Attachment Type-এ upload করছিল, কিন্তু দ্বিতীয় Attachment Type-এর জন্য WhatsApp user-এর কাছে আবার document চাইছিল।
+
+Fix:
+- Prepared document একবার থাকলে সেটিই দুইবার upload হবে।
+- প্রথম upload-এর জন্য apiDocTypeId(1), দ্বিতীয় upload-এর জন্য apiDocTypeId(2) ব্যবহার হবে (যেমন 41 এবং 40, birth-year mapping অনুযায়ী)।
+- Automatic upload path-এ দ্বিতীয় document চাওয়ার WhatsApp prompt পাঠানো হবে না।
+- দুইটি upload attempt সম্পূর্ণ না হলে function error দেবে; পরের OTP flow-এ যাবে না।
+- Manual document intake flow অপরিবর্তিত রাখা হয়েছে।
+
+Verification:
+- V153-Engine/src/index.js: node --check PASS
+- ZIP integrity check required after packaging.
+- Live BDRIS upload not verified in this environment.

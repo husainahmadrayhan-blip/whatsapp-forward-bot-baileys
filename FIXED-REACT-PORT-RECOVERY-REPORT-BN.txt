@@ -1,0 +1,15 @@
+V337 React Dashboard Fixed Port Recovery
+
+স্থায়ী React Dashboard Port: 127.0.0.1:62529
+Expected Version: v153-office-builder-birth-present-20261109
+
+পরিবর্তন:
+1. Port 62529-এ একই Version-এর /api/health সচল থাকলে নতুন Python/React Instance চালু হবে না; পুরোনো Instance REUSE হবে।
+2. Health check তিনবার ব্যর্থ হলে PID-এর CommandLine যাচাই করা হবে। শুধু এই Project-এর V153-Engine/react-parser/server.py চালানো python.exe/pythonw.exe-কে নিজের সার্ভার হিসেবে ধরা হবে।
+3. ওই সার্ভারে Established TCP client connection থাকলে সেটি বন্ধ করা হবে না। Conflict দেখিয়ে Startup থামবে, যাতে চলমান Request/Session ক্ষতিগ্রস্ত না হয়।
+4. কোনো Established client connection না থাকলে এবং Process identity নিশ্চিত হলে তবেই ওই নির্দিষ্ট stale React PID বন্ধ করা হবে। Port 62529 release হলে Launcher একই Port-এ নতুন Instance চালু করবে।
+5. অন্য Process, অন্য Project-এর Python server, Make Server, Bridge, Dashboard API বা অন্য কোনো Port-এর Process kill করা হয় না।
+6. কোনো alternate/dynamic Port ব্যবহার করা হয় না।
+
+সীমাবদ্ধতা:
+Health check ব্যর্থ হলেও যদি established client connection থাকে, স্বয়ংক্রিয়ভাবে Restart করা হবে না। এটি ইচ্ছাকৃত সুরক্ষা, কারণ চলমান Request/Session বন্ধ করার ঝুঁকি নেওয়া হয়নি।

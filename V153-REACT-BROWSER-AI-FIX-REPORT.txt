@@ -1,0 +1,9 @@
+V153 React Browser AI Routing + Name Extraction Fix
+
+Changes:
+1. Bot no longer silently falls back to local/rules JSON when the configured React Parser AI provider fails. It reports the provider error instead.
+2. Bot continues to use ai-provider.local and the provider key/configuration saved by the current React Parser instance through ai_provider_gateway.js.
+3. Gemini name validation now supports WhatsApp first-name/last-name rows such as “নামের প্রথম অংশ (বাংলায়): মীম” and “নামের শেষ অংশ (বাংলায়): আক্তার”, while requiring the exact source block to exist in the original text. The same applies to English names.
+4. No name translation/transliteration or invented values were introduced.
+
+Important: Restart the Bot process after replacing the ZIP. Select and save the AI provider/key in the local React Parser browser before sending a format.

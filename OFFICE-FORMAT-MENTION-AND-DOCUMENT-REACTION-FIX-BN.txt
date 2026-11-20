@@ -1,0 +1,37 @@
+V155 UPDATE — OFFICE FORMAT MENTION + DOCUMENT EMOJI REACTION
+
+যা পরিবর্তন হয়েছে:
+1) /৭, /৮, /৯ বা অন্য অফিস কমান্ড দেওয়ার পর Format message-এ reply/quote করে Bot-কে mention/trigger করলে quoted Format-টিই parse হবে। Mention/trigger text-কে Format হিসেবে parse করার চেষ্টা করবে না।
+2) Office command-এর পর Format গ্রহণ হয়ে Document intake চালু থাকলে সেই chat-এর image/document message ID reaction-এর জন্য register হয়।
+3) ঐ Document message-এ যেকোনো non-empty emoji reaction দিলে একই original WhatsApp document queue-তে নেওয়ার চেষ্টা হবে।
+4) messages.reaction এবং messages.upsert—দুই Baileys event path-এই reaction support যুক্ত হয়েছে।
+5) শুধু একই chat, একই commandStartedAt এবং সক্রিয় preReviewDocuments session হলে reaction গ্রহণ হবে। সাধারণ chat-এ random reaction দিয়ে application document quote/queue হবে না।
+6) একই document আগে queue হলে পরের reaction duplicate হিসেবে বাদ যাবে; session-এ শেষ ৪০টি document message ID রাখা হয়।
+7) /Cancel বা workflow cleanup হলে ওই chat-এর pending document reaction mapping মুছে যায়।
+
+পরীক্ষা:
+- Node syntax check: PASS
+- Office format mention/reaction regression checks: PASS
+- Retry review regression: PASS
+- Session recovery regression: PASS
+- Full Baileys transport test এই build container-এ dependency pino অনুপস্থিত থাকায় চালানো যায়নি। Target PC-তে npm install/npm ci থাকা প্রয়োজন।
+
+ব্যবহার:
+/৭ (বা অন্য অফিস কমান্ড) → Format দিন/Format message quote করে Bot-কে mention করুন → Format নেওয়ার পর Document পাঠান। Document message-এ ❤️/👍/😂 বা যেকোনো emoji reaction দিলেও সেটি ঐ সক্রিয় আবেদনের Document intake-এ ধরা হবে। কমান্ড/আবেদন session ছাড়া সাধারণ reaction কোনো কাজ করবে না।
+
+অতিরিক্ত Mention আচরণ:
+- Format-এর লেখার একই WhatsApp message-এ Bot-কে সত্যিকারের @mention করলেও mention token বাদ দিয়ে Format parse হবে।
+- Format message quote/reply করে Bot-কে mention করলে quoted message-এর Format-ই অগ্রাধিকার পাবে।
+
+
+নতুন Mention character support:
+- Bot-এর আসল WhatsApp @mention metadata মিললে mention label-এ বাংলা বা English—যেকোনো অক্ষর/সংখ্যা/চিহ্ন থাকলেও তা বাদ দিয়ে Format text parse হবে।
+- Format message quote/reply করে Bot-কে mention করার ক্ষেত্রে quoted Format-ই অগ্রাধিকার পাবে; mention-এর ভাষা বা লেখা যাই হোক।
+- নিরাপত্তার জন্য শুধু @ দিয়ে লেখা সাধারণ টেক্সট যথেষ্ট নয়; WhatsApp-এর প্রকৃত mention metadata-তে Bot থাকতে হবে।
+
+
+V155 IMAGE EMOJI REACTION CLARIFICATION:
+- Format গ্রহণের পর সক্রিয় অফিস আবেদন session-এ যেকোনো WhatsApp IMAGE message-এ ❤️ 👍 😂 বা যেকোনো non-empty emoji reaction দিলে সেই নির্দিষ্ট image আবেদন Document হিসেবে queue হবে।
+- এটি শুধু WhatsApp documentMessage attachment-এর জন্য সীমাবদ্ধ নয়; সাধারণ imageMessage, image MIME document এবং ephemeral/view-once wrapped image-ও সমর্থিত।
+- একই image message ID দ্বিতীয়বার গ্রহণ হবে না।
+- এই সুবিধা শুধু একই chat-এর অনুমোদিত অফিস command এবং active preReviewDocuments session চলাকালীন কার্যকর; অন্য সময়ে সাধারণ reaction কোনো কাজ করবে না।

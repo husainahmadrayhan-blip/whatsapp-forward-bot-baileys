@@ -1,0 +1,16 @@
+AI EXACT-SOURCE JSON FIX
+
+What changed:
+- Strengthened Gemini extraction instructions to preserve every name word and source-script character exactly.
+- Added source-evidence validation before accepting AI personal fields. Valid JSON alone is no longer treated as correct data.
+- Names must be supported by the original source substring; BRN/NID/passport values must be present in their source; dates must normalize to the same date as the cited source; child order must match source digits.
+- Unproven values are rejected instead of silently entering the BDRIS JSON. Existing local Rules fallback remains enabled.
+
+Files changed:
+- V153-Engine/react-parser/gemini_bridge.py
+
+Validation performed:
+- Python syntax compilation for gemini_bridge.py, server.py, and rules.py.
+
+Important:
+- This package was syntax-checked, not tested against a live Gemini API key or live BDRIS submission.

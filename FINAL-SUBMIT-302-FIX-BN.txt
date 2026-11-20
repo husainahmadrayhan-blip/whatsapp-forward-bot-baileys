@@ -1,0 +1,23 @@
+V153 FINAL SUBMIT HTTP 302 FIX
+==============================
+
+সমস্যা:
+BDRIS final submit-এর পর HTTP 302 redirect দেয়। 302 নিজে failure নয়; এটি Post/Redirect/Get flow-এর অংশ। আগের API client redirect follow না করলে বা redirect-এর পরের HTML পরীক্ষা না করলে আবেদন নম্বর নিশ্চিত করতে পারত না।
+
+পরিবর্তন:
+1. POST /br/application-এর 301/302/303/307/308 response-এর Location পড়বে।
+2. শুধু একই BDRIS origin-এর redirect follow করবে; অন্য host-এ session cookie পাঠাবে না।
+3. 301/302/303 হলে পরের request GET হবে। 307/308 হলে method/body বজায় থাকবে।
+4. Redirect response-এর Set-Cookie প্রতিটি hop-এ cookie jar-এ সংরক্ষণ হবে।
+5. শেষ পেজে BDRIS-এর অফিসিয়াল সফলতার বাংলা বার্তা অথবা আবেদন নম্বর না পাওয়া পর্যন্ত Success দেখাবে না।
+6. Location ছাড়া 302 এবং body-তে official success evidence না থাকলে স্পষ্ট error দেবে; fake success নয়।
+
+পরীক্ষা:
+- node --check bdris-api-client.js: PASS
+- node --check bdris-api-bridge-test.js: PASS
+- node bdris-api-bridge-test.js: 14/14 PASS
+- T11b: POST 302 -> GET Location -> official success HTML -> application number: PASS
+- T11b: 302 without Location / success evidence -> rejected: PASS
+
+নোট:
+এগুলো local mock integration test। Live BDRIS submission এই পরিবেশ থেকে চালানো হয়নি। নতুন ZIP install করে server সম্পূর্ণ restart করতে হবে; পুরোনো Node process চালু থাকলে পুরোনো কোডই চলতে পারে।

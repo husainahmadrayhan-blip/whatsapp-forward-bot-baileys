@@ -1,0 +1,121 @@
+"""Unified Local Rules assistant: Regex baseline + optional local GLiNER2 + fuzzy label hints + Pydantic guard.
+All output stays in the existing Local Rules JSON; no separate parser/UI."""
+from copy import deepcopy
+import re
+
+ALIASES = {
+    'person.nameBn': ['ব্যক্তির বাংলা নাম', 'আবেদনকারীর বাংলা নাম', 'শিশুর বাংলা নাম', 'নাম বাংলা', 'name bangla', 'applicant bangla name'],
+    'person.nameEn': ['ব্যক্তির ইংরেজি নাম', 'আবেদনকারীর ইংরেজি নাম', 'শিশুর ইংরেজি নাম', 'নাম ইংরেজি', 'name english', 'applicant english name'],
+    'father.nameBn': ['পিতার বাংলা নাম', 'বাবার বাংলা নাম', 'father bangla name', 'পিতা বাংলা নাম'],
+    'father.nameEn': ['পিতার ইংরেজি নাম', 'বাবার ইংরেজি নাম', 'father english name', 'পিতা ইংরেজি নাম'],
+    'mother.nameBn': ['মাতার বাংলা নাম', 'মায়ের বাংলা নাম', 'মায়ের বাংলা নাম', 'mother bangla name'],
+    'mother.nameEn': ['মাতার ইংরেজি নাম', 'মায়ের ইংরেজি নাম', 'মায়ের ইংরেজি নাম', 'mother english name'],
+}
+
+def _label_match(label):
+    """Conservative fuzzy matching for label aliases; returns field or None."""
+    label = re.sub(r'\s+', ' ', str(label or '').strip().lower())
+    if not label:
+        return None
+    try:
+        from rapidfuzz import process, fuzz
+        choices = {alias: path for path, aliases in ALIASES.items() for alias in aliases}
+        match = process.extractOne(label, list(choices), scorer=fuzz.WRatio, score_cutoff=88)
+        return choices[match[0]] if match else None
+    except ImportError:
+        from difflib import SequenceMatcher
+        best = (0, None)
+        for path, aliases in ALIASES.items():
+            for alias in aliases:
+                score = SequenceMatcher(None, label, alias.lower()).ratio() * 100
+                if score > best[0]:
+                    best = (score, path)
+        return best[1] if best[0] >= 88 else None
+
+def _schema_guard(data):
+    """Validate known Local Rules name fields without dropping unknown schema keys."""
+    try:
+        from pydantic import BaseModel, ConfigDict
+        class Person(BaseModel):
+            model_config = ConfigDict(extra='allow')
+            nameBn: str = ''
+            nameEn: str = ''
+            birthDate: str = ''
+            gender: str = ''
+        class Parent(BaseModel):
+            model_config = ConfigDict(extra='allow')
+            nameBn: str = ''
+            nameEn: str = ''
+        class LocalRulesData(BaseModel):
+            model_config = ConfigDict(extra='allow')
+            person: Person
+            father: Parent = Parent()
+            mother: Parent = Parent()
+        parsed = LocalRulesData.model_validate(data)
+        return parsed.model_dump(), 'pydantic'
+    except ImportError:
+        return data, 'schema-lite'
+    except Exception:
+        return data, 'validation-fallback'
+
+def assist(raw, baseline):
+    """Enhance missing name fields only. Regex values always win."""
+    result = deepcopy(baseline)
+    meta = {'rapidfuzz': False, 'pydantic': False, 'gliner2': False, 'onnxruntime': False, 'filled': []}
+    try:
+        import rapidfuzz
+        meta['rapidfuzz'] = True
+    except Exception:
+        pass
+    try:
+        import onnxruntime
+        meta['onnxruntime'] = True
+    except Exception:
+        pass
+    # Fuzzy label aliases fill only blank fields from source-anchored lines.
+    try:
+        from rules import label_value, split_bilingual
+        for source_line in str(raw or '').splitlines():
+            label, payload = label_value(source_line)
+            path = _label_match(label)
+            if not path or not payload:
+                continue
+            role, field = path.split('.', 1)
+            if result.get(role, {}).get(field):
+                continue
+            bn, en = split_bilingual(payload)
+            candidate = bn if field.endswith('nameBn') else en
+            if candidate and candidate in source_line:
+                result.setdefault(role, {})[field] = candidate
+                meta['filled'].append(path+'(fuzzy-label)')
+    except Exception:
+        pass
+    missing = any(not result.get(role, {}).get(field) for role, field in (
+        ('person','nameBn'),('person','nameEn'),('father','nameBn'),('father','nameEn'),('mother','nameBn'),('mother','nameEn')))
+    if missing:
+        try:
+            from local_gliner import enrich
+            enriched, gliner_meta = enrich(raw, result)
+            if isinstance(enriched, dict):
+                for role in ('person','father','mother'):
+                    result.setdefault(role, {})
+                    for field in ('nameBn','nameEn'):
+                        if not result[role].get(field) and enriched.get(role,{}).get(field):
+                            result[role][field] = enriched[role][field]
+                            meta['filled'].append(role+'.'+field)
+            meta['gliner2'] = bool(gliner_meta.get('enabled'))
+            meta['gliner_detail'] = gliner_meta
+        except Exception as exc:
+            meta['gliner_error'] = type(exc).__name__
+    validated, validator = _schema_guard(result)
+    if isinstance(validated, dict):
+        for role in ('person','father','mother'):
+            if role not in result or not isinstance(result[role], dict):
+                continue
+            validated.setdefault(role, {})
+            for field, value in result[role].items():
+                if validated[role].get(field) != value:
+                    validated[role][field] = value
+    meta['pydantic'] = validator == 'pydantic'
+    meta['validation'] = validator
+    return result, meta

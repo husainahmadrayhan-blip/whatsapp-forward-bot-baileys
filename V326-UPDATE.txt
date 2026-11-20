@@ -1,0 +1,4 @@
+V326: Visible blank preview names
+Fixes screenshot-only name values hidden by copied display:none/zero-size/visibility styles; supports nested Bootstrap labels, table cells, punctuation and label language variations. Embedded Bengali font for inserted values. Never overwrites existing names or changes live BDRIS/submitted data.
+Chromium tests: 5 DOM layouts, rendered geometry for all four values, repeated fill preserves values. V325 restart and backup regression passes. React production build passes. No live BDRIS/WhatsApp test.
+Update the existing installation, preserving all local saved settings, office/customer/accounting data, API keys, sessions and profiles. Run START-WHATSAPP-BOT.bat after restarting the bot.

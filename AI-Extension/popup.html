@@ -1,0 +1,49 @@
+
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDRIS AutoFill V3</title>
+<style>
+body{width:380px;margin:0;padding:14px;font-family:Arial,sans-serif;background:#f5f7f6;color:#17201e}
+h3{margin:0 0 6px}p{font-size:12px;color:#5d6865}
+textarea{width:100%;height:300px;box-sizing:border-box;border:1px solid #cbd4d1;border-radius:8px;padding:10px;font:12px Consolas,monospace}
+button{width:100%;border:0;border-radius:8px;padding:11px;margin-top:8px;font-weight:700;cursor:pointer}
+#save{background:#087f68;color:#fff}#fill{background:#183f36;color:#fff}#open{background:#e4ebe8}
+#status{margin-top:9px;font-size:12px}
+.address-choice{display:flex;gap:8px}.address-choice button{margin-top:8px;width:50%}.birth{background:#0b6efd;color:#fff}.permanent{background:#198754;color:#fff}
+</style>
+</head>
+<body>
+<h3>BDRIS AutoFill V3 Fast</h3>
+<p>JSON paste করুন। Save করার পর BDRIS application page-এ গিয়ে Fill Current চাপুন।</p>
+<div id="bridgeBox" style="padding:9px;border:1px solid #cbd4d1;border-radius:8px;background:#fff;font-size:12px">Bot: checking…</div>
+<button id="testBridge" style="background:#087f68;color:#fff">🔌 Connect / Check Bot</button>
+<div id="bridgeTestResult" style="display:none;margin-top:8px;padding:9px;border-radius:8px;font-size:12px;white-space:pre-wrap"></div>
+<button id="reconnectBridge" style="background:#e4ebe8">Reconnect Bot</button>
+<textarea id="json" placeholder='{"person":{...},"birthPlace":{...},"permanentAddress":{...},"presentAddress":{...}}'></textarea>
+<button id="save">Save JSON</button>
+<div class="address-choice"><button class="birth" id="fillBirth">জন্মস্থান</button><button class="permanent" id="fillPermanent">স্থায়ী ঠিকানা</button></div>
+<button id="fill">সব ঠিকানা Fill</button>
+<button id="open">Open BDRIS</button>
+<hr><p>BDRIS actions</p>
+<button id="uploadDocument">Upload Document</button>
+<button id="docParent">পিতা/মাতা (41)</button>
+<button id="docMedical">চিকিৎসা (40)</button>
+<button id="startUpload">Start Upload</button>
+<input id="phoneAction" placeholder="ফোন নম্বর" style="width:100%;box-sizing:border-box;padding:8px;margin-top:8px">
+<button id="sendOtp">ওটিপি পাঠান</button>
+<input id="otpAction" placeholder="OTP" style="width:100%;box-sizing:border-box;padding:8px;margin-top:8px">
+<button id="submitApplication">সাবমিট</button>
+<button id="hasAttachments">ডকুমেন্ট আছে</button>
+<button id="declaration">Declaration</button>
+<button id="selfRelation">নিজে (#self)</button>
+<button id="otherRelation">Other সম্পর্ক</button>
+<button id="copyBirthPerm">জন্মস্থান → স্থায়ী কপি</button>
+<button id="copyPermPresent">স্থায়ী → বর্তমান কপি</button>
+<button id="readApplicationNo">Final Application Number</button>
+<div id="status"></div>
+<script src="popup.js"></script>
+</body>
+</html>

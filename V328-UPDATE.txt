@@ -1,0 +1,3 @@
+V328: Explicit AI selection is strict. Selecting Cloudflare/SambaNova/Gemini/etc calls only that provider, then rules for text parsing. Auto alone allows cross-provider failover. Provider key must match the selected provider; Cloudflare also needs Account ID.
+Update existing installation preserving data and keys. Restart Bot; open the new Local React URL. Version v328-strict-provider-20261014.
+Validated: all 7 explicit providers, Auto failover, React browser Cloudflare->Rules request sequence without Gemini, build. No live user-key provider test.

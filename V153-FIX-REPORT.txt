@@ -1,0 +1,55 @@
+V153 FIX BUILD REPORT
+Build target: v153-entry-test-fixed
+Source archive: v333-entry-test.zip
+
+CHANGES
+1. Concurrent application profile isolation
+   - A user's assigned Chrome profile is reused only when it is free.
+   - If that profile is busy, the next application leases a different connected, unowned, free profile.
+   - Active legacy sessions with a profileId are considered occupied even when their older persisted profileLeaseActive flag is false.
+   - If no safe profile is free, the application waits rather than sharing a busy profile.
+
+2. React API original-format preservation
+   - React parser no longer sanitizes API response fields when loading, previewing, or approving the parsed JSON.
+   - Original nested data, field names, values, and types are preserved through the review UI.
+   - Parser fallback now recognizes separately supplied applicant first/last names in Bangla and English, including the supplied labels.
+   - Parent name labels under father/mother sections are retained.
+   - Production dist bundle updated to match the source preservation behavior.
+
+3. Bangladesh delivery accounting cycle
+   - Daily accounting window is 11:30 Asia/Dhaka to the following day 11:30.
+   - Midnight no longer resets the daily count.
+   - Daily ledger and work summary use the same 11:30 boundary.
+   - 11:50 report snapshots the just-completed 11:30-to-11:30 window.
+   - Bot Control delivery label updated to 11:30.
+
+4. June-07 office command
+   - Supports জুন-০৭, June-07, Jun-07 and existing Zone-07 aliases.
+   - Verified /আবেদন জুন-০৭ resolves to the configured Zone-07 preset.
+
+5. DOB Matching inside Bot Control
+   - Added DOB Matching records panel directly inside Bot Control's Flow page.
+   - Added Total, Matched, Unmatched and Pending counts, search, refresh, and status/reason columns.
+   - Added explicit-confirmation Clear action.
+   - Clear removes only the office DOB mapping database and unmatched pending-media records/files; unrelated delivery history, application data, wallet data and other databases are preserved.
+
+TESTS RUN
+- v333-entry-test.js: PASS
+- v333-routing-test.js: PASS
+- v333-reaction-repair-test.js: PASS
+- v334-pair-group-test.js: PASS
+- v336-v153-format-test.js: PASS
+- order_session_priority_test.js: PASS
+- June-07 command alias test: PASS
+- Concurrent profile lease isolation test: PASS
+- Asia/Dhaka 11:30 cycle boundary test: PASS
+- Completed-window 11:50 report test: PASS
+- Pending DOB clear preserves unrelated delivery history: PASS
+- Sample split applicant and parent-name parser test: PASS
+- Bot Control DOB API list/stats/confirmed-clear test: PASS
+- Changed JavaScript/Python syntax checks: PASS
+
+LIMITATIONS
+- No live BDRIS browser session, real Chrome profile concurrency, or live WhatsApp delivery was run in this environment.
+- React parser dependency installation/build could not be run offline; the included production bundle was updated directly and its JS syntax checked.
+- Existing unrelated source file V153-Engine/react-parser/testimonial_parser_source.js has a pre-existing duplicate declaration (`isEnglishName`) and was not modified.

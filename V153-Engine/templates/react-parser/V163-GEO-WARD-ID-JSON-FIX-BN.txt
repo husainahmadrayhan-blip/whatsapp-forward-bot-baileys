@@ -1,0 +1,35 @@
+V163 GEO WARD ID JSON FIX (2026-11-08)
+
+পরিবর্তন:
+1. React Parser-এর Geo candidate থেকে Division, District, Upazila, Union এবং Ward-এর আসল BDRIS ID JSON-এ যোগ হয়।
+2. পুরোনো ward ফিল্ডে Ward Number আগের মতোই থাকে; wardNumber-এও Number এবং wardId-তে আসল BDRIS option value থাকে।
+3. wardLabel-এ Dropdown-এর সম্পূর্ণ বাংলা label থাকে; wardParentId-তে parent union ID থাকে।
+4. Permanent ও Present Address-এর district -> upazila -> union -> ward chain Geo Master-এ exact match হলে সেগুলোর ID-ও যুক্ত হয়। Parent mismatch হলে ID অনুমান করা হয় না।
+5. Extension প্রথমে wardId দিয়ে exact option value নির্বাচন করে, তারপর wardLabel, তারপর পুরোনো JSON-এর numeric ward fallback ব্যবহার করে। wardId/wardLabel দেওয়া থাকলে কোনো অচেনা Option-এ প্রথম Ward ধরে নেওয়া হয় না।
+6. Combined locality label যেমন “২. পাহাশিয়াখালী, সিকদার পাড়া, উত্তর লরাবাগ” full label এবং প্রকৃত ID-সহ সংরক্ষিত হয়।
+7. সাধারণ Numeric Ward-এর পুরোনো ward field এবং legacy JSON matching অক্ষত রাখা হয়েছে।
+8. Area/Zone-এর areaId থাকলে Extension সেটি exact value দিয়ে নির্বাচন করে। তবে এই ZIP-এর BDRIS_MASTER_GEO.json-এ আলাদা Area/Zone catalog নেই; তাই areaId বানিয়ে/অনুমান করে দেওয়া হয় না। প্রকৃত Area/Zone ID-এর উৎস যোগ হলে একইভাবে সংরক্ষণ করা যাবে।
+
+কক্সবাজার -> ঈদগাঁও -> ইসলামাবাদ উদাহরণ:
+{
+  "divisionId": "3",
+  "districtId": "19",
+  "upazilaId": "12829",
+  "unionId": "1984",
+  "ward": "2",
+  "wardNumber": "2",
+  "wardId": "7056",
+  "wardLabel": "২. পাহাশিয়াখালী, সিকদার পাড়া, উত্তর লরাবাগ",
+  "wardParentId": "1984"
+}
+
+Compatibility:
+- ward আগের মতো Number-ই থাকে।
+- wardId হলো BDRIS Dropdown-এর প্রকৃত option value।
+- wardLabel হলো পূর্ণ Option text।
+- areaId কেবল প্রকৃত মান পাওয়া গেলে ব্যবহার হবে; অনুমান করা হবে না।
+- Extension ফাইল replace করে Chrome Extensions থেকে extension Reload করতে হবে।
+- Parser-এর নতুন Python পরিবর্তনের জন্য Parser server restart করতে হবে।
+
+Regression tests:
+python -m unittest test_v163_geo_ward_ids.py -v

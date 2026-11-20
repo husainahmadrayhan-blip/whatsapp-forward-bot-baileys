@@ -1,0 +1,29 @@
+BDRIS V153 - Original Make Startup Removal
+===========================================
+
+পরিবর্তন:
+1. RUN-ALL-WINDOWS.bat থেকে Make-Original-Server\index.js বাধ্যতামূলক ফাইল চেক সরানো হয়েছে।
+2. Port 3001-এ Original Make Server চালু করার ধাপ সরানো হয়েছে।
+3. Bot startup command থেকে BDRIS_ORIGINAL_URL সরানো হয়েছে।
+4. RUN-ALL-WINDOWS-SAFE.bat এবং RUN-ALL-WINDOWS-V5.8-REACT-FIX.bat থেকেও Original Make dependency/startup সরানো হয়েছে।
+5. PRECHECK-FIXED-PORTS.ps1 আর ORIGINAL_MODE/port 3001 চেক করে না।
+6. PRECHECK-COMBINED-PORTS.ps1 এবং CHECK-ALL-SERVICES.bat-এ port 3001 আর required service নয়।
+
+বর্তমান স্থির পোর্ট:
+- React Dashboard: 62529
+- Make Server: 3000
+- Extension Bridge: 8791
+- Dashboard API: 8792
+- Review Funnel: 10000 (Bot-managed)
+
+Original Make Server সম্পূর্ণ মুছে ফেলা হয়নি। শুধু startup থেকে বিচ্ছিন্ন করা হয়েছে, যাতে অনুপস্থিত
+Make-Original-Server\index.js-এর কারণে পুরো Bot startup বন্ধ না হয়। Port 3001 অন্য কোনো
+প্রোগ্রাম ব্যবহার করলে সেটিকে এই launcher স্পর্শ করবে না।
+
+টেস্ট:
+- সব পরিবর্তিত BAT/PS1 ফাইলে Make-Original-Server\index.js বাধ্যতামূলক চেক নেই।
+- Startup launcher-এ port 3001-এর Original Make process start করা হয় না।
+- Existing Make Server 3000, React, Bot ও Bridge startup ধাপ অপরিবর্তিত রাখা হয়েছে।
+
+নোট: Windows-এ প্রকৃত চালু পরীক্ষা এই পরিবেশে করা হয়নি। আপনার PC-তে চালানোর পর নতুন কোনো error
+দেখালে সম্পূর্ণ log পাঠাবেন।

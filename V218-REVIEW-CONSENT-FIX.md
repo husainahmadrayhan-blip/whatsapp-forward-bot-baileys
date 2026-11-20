@@ -1,0 +1,1 @@
+V218: Review consent UI only shows checked after successful approve response. Review polling restores original three-address office selection before application, logs approved transitions. Review still requires explicit checkbox consent; no auto-approval. Verify with live WhatsApp and browser.

@@ -1,0 +1,24 @@
+TorveAI API setup for BDRIS V337
+================================
+
+This update adds TorveAI as an OpenAI-compatible provider in the Node.js AI gateway.
+
+1. Open the bot project folder and copy .env.example to .env (if you do not already have a .env).
+2. Add these lines to .env:
+   TORVEAI_API_KEY=your_private_key
+   TORVEAI_MODEL=gpt-5.6-sol
+3. Use a model ID marked Available on your TorveAI dashboard. The default above is only a starting value; if TorveAI reports model-not-found, replace it with an exact available model ID such as claude-sonnet-5 or nvidia/nemotron-3-super-120b-a12b-2.
+4. Restart the Node.js bot.
+5. In Auto mode, TorveAI is attempted when it is configured and prior providers are missing or fail. The key is read server-side from the environment; it is not embedded in the web page.
+6. To prefer TorveAI, use the Auto provider setting and configure only TorveAI, or change the provider order in ai_provider_gateway.js for your local policy.
+
+API endpoint: https://api.torveai.com/v1/chat/completions
+Authentication: Authorization: Bearer YOUR_API_KEY
+Request format: OpenAI-compatible Chat Completions.
+Image input: this integration treats TorveAI as text-only; image tasks skip it.
+
+Security:
+- Never commit .env or send it to anyone.
+- Do not paste your full API key into chat.
+- If a key was exposed publicly, revoke it and create a replacement.
+- This code-level change does not prove the live TorveAI endpoint/model is available; test with a small request first.

@@ -1,0 +1,118 @@
+
+==========================================
+≡ƒÜÇ Starting NORMAL WhatsApp Forward Bot
+==========================================
+
+Γ£à Normal WhatsApp authenticated
+≡ƒº¬ Transport diagnostics: waiting for READY + WWebJS injection...
+ΓÅ│ Waiting for WhatsApp READY event...
+≡ƒòÉ SIX-DIGIT CODE MONITOR ΓåÆ 01:00 Asia/Dhaka daily report scheduled
+Γ£à WhatsApp READY event received
+
+==========================================
+≡ƒÜÇ NORMAL WHATSAPP BOT READY (official ready event)
+==========================================
+
+Configured offices:
+ΓÇó αªàαª₧αºìαªÜαª▓-αºªαº» / Zon-09 ΓåÆ +8801904325245
+ΓÇó αªàαª₧αºìαªÜαª▓-αºªαº« / Zon-08 ΓåÆ +8801720543351
+ΓÇó αªàαª₧αºìαªÜαª▓-αºªαº¡ / Zon-07 / Mymensingh City Zon-02 ΓåÆ +8801989382710
+ΓÇó αªàαª₧αºìαªÜαª▓-αºªαº⌐ / Zon-03 Azimpur ΓåÆ +8801747697869
+ΓÇó αªàαª₧αºìαªÜαª▓-αºªαº¼ / Zon-06 ΓåÆ +8801319145271
+ΓÇó αªëαªñαºìαªñαª░ / Zon-10 ΓåÆ +8801989382710
+
+Waiting for customer work...
+
+≡ƒôä Format Group target: 120363429732077636@g.us
+Γ£à Format Group ID configured; startup chat lookup skipped
+≡ƒôÜ Office-match database loaded: 23
+≡ƒô¥ message_create ΓåÆ From=15990649786380@lid FromMe=true
+ΓÅ¡∩╕Å BOT SELF MESSAGE IGNORED ΓåÆ 15990649786380@lid
+≡ƒô¥ message_create ΓåÆ From=137169159065687@lid FromMe=false
+Γå⌐∩╕Å Duplicate incoming message ignored (message) ΓåÆ false_137169159065687@lid_A5F9313CE8DD7B9754BCE0DBB787C130
+
+------------------------------------------
+≡ƒô⌐ NEW MESSAGE
+Source: 137169159065687@lid
+Sender: 137169159065687@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+ΓÜá∩╕Å getChat error (ignored for routing): r
+≡ƒôÑ DOCUMENT HELD BEFORE APPLICATION ΓåÆ 137169159065687@lid:: ΓåÆ 1/6
+≡ƒô¥ message_create ΓåÆ From=8801331167629@c.us FromMe=true
+ΓÅ¡∩╕Å BOT SELF MESSAGE IGNORED ΓåÆ 8801331167629@c.us
+≡ƒô¥ message_create ΓåÆ From=15990649786380@lid FromMe=true
+ΓÅ¡∩╕Å BOT SELF MESSAGE IGNORED ΓåÆ 15990649786380@lid
+≡ƒô¥ message_create ΓåÆ From=8801331167629@c.us FromMe=true
+ΓÅ¡∩╕Å BOT SELF MESSAGE IGNORED ΓåÆ 8801331167629@c.us
+≡ƒô¥ message_create ΓåÆ From=120363418189243977@g.us FromMe=false
+Γå⌐∩╕Å Duplicate incoming message ignored (message) ΓåÆ false_120363418189243977@g.us_ACF255C286FD4058F72D244AB3A95DED_34562155540586@lid
+
+------------------------------------------
+≡ƒô⌐ NEW MESSAGE
+Source: 120363418189243977@g.us
+Sender: 34562155540586@lid
+Media: false
+Applications: -
+Classifier: ordinary_text (0%)
+Text: .
+≡ƒÜÇ AUTO-OFFICE ROUTING ΓåÆ 120363418189243977@g.us ΓåÆ αªàαª₧αºìαªÜαª▓-αºªαº» / Zon-09
+------------------------------------------
+ΓÜá∩╕Å getChat error (ignored for routing): r
+≡ƒæÑ GROUP DETECTED
+   Group Name: (name unavailable)
+   Group ID: 120363418189243977@g.us
+   Customer/Sender: 34562155540586@lid
+   ≡ƒæë αªÅαªç Group ID-αªƒαª╛αªç AUTO-OFFICE GROUP config-αªÅ αª¼αºìαª»αª¼αª╣αª╛αª░ αªòαª░αª╛ αª»αª╛αª¼αºçαÑñ
+≡ƒô¥ message_create ΓåÆ From=120363418189243977@g.us FromMe=false
+Γå⌐∩╕Å Duplicate incoming message ignored (message) ΓåÆ false_120363418189243977@g.us_AC568E3B0206816F1C73376CDA3BE187_34562155540586@lid
+
+------------------------------------------
+≡ƒô⌐ NEW MESSAGE
+Source: 120363418189243977@g.us
+Sender: 34562155540586@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+≡ƒÜÇ AUTO-OFFICE ROUTING ΓåÆ 120363418189243977@g.us ΓåÆ αªàαª₧αºìαªÜαª▓-αºªαº» / Zon-09
+------------------------------------------
+ΓÜá∩╕Å getChat error (ignored for routing): r
+≡ƒæÑ GROUP DETECTED
+   Group Name: (name unavailable)
+   Group ID: 120363418189243977@g.us
+   Customer/Sender: 34562155540586@lid
+   ≡ƒæë αªÅαªç Group ID-αªƒαª╛αªç AUTO-OFFICE GROUP config-αªÅ αª¼αºìαª»αª¼αª╣αª╛αª░ αªòαª░αª╛ αª»αª╛αª¼αºçαÑñ
+≡ƒôÑ DOCUMENT HELD BEFORE APPLICATION ΓåÆ 34562155540586@lid::120363418189243977@g.us ΓåÆ 1/6
+≡ƒô¥ message_create ΓåÆ From=34562155540586@lid FromMe=false
+Γå⌐∩╕Å Duplicate incoming message ignored (message) ΓåÆ false_34562155540586@lid_AC5247336FC481F00C080628A6AF422B
+
+------------------------------------------
+≡ƒô⌐ NEW MESSAGE
+Source: 34562155540586@lid
+Sender: 34562155540586@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+≡ƒÜÇ AUTO-OFFICE ROUTING ΓåÆ 34562155540586@lid ΓåÆ αªëαªñαºìαªñαª░ / Zon-10
+------------------------------------------
+ΓÜá∩╕Å getChat error (ignored for routing): r
+≡ƒôÑ DOCUMENT HELD BEFORE APPLICATION ΓåÆ 34562155540586@lid:: ΓåÆ 1/6
+≡ƒô¥ message_create ΓåÆ From=34562155540586@lid FromMe=false
+Γå⌐∩╕Å Duplicate incoming message ignored (message) ΓåÆ false_34562155540586@lid_AC0ED563E2E5D2D46FACE27BCC59551E
+
+------------------------------------------
+≡ƒô⌐ NEW MESSAGE
+Source: 34562155540586@lid
+Sender: 34562155540586@lid
+Media: true
+Applications: -
+Classifier: unsupported_media (95%)
+Text: 
+≡ƒÜÇ AUTO-OFFICE ROUTING ΓåÆ 34562155540586@lid ΓåÆ αªëαªñαºìαªñαª░ / Zon-10
+------------------------------------------
+ΓÜá∩╕Å getChat error (ignored for routing): r

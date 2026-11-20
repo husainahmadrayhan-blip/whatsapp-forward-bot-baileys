@@ -1,0 +1,47 @@
+V153 Engine update notes
+
+Implemented in source:
+- Public Review uses a token-scoped provider list endpoint. Only configured provider names are returned; API keys remain in the Bot PC server.
+- Public Review Format -> Parse uses the local parser endpoint internally with useLocalSavedKey=true. The browser never receives an API key.
+- Re-parse keeps the existing office-selected address mappings, while updating parsed personal data and the pending review draft.
+- Approval sends the edited Format with the reviewed JSON and validates the submitted Format before approval.
+- Added persistent office display-name overrides shared by React and the Bot. Renaming changes only the display name, not address data.
+- Added a shortcut to prefill the new-office form from the parsed birthplace address.
+
+Important build step:
+The React source was updated, but the precompiled react-parser/dist bundle could not be rebuilt in this environment because npm registry dependencies were unavailable. On the Bot PC, run:
+  cd react-parser
+  npm ci
+  npm run build
+Then restart the V153 Bot/React Parser. The existing dist bundle must be regenerated for the UI changes to appear.
+
+The Python source passes py_compile. Existing unit tests: 12 passed; one pre-existing test_v337_key_sync.py cannot run from this archive because it expects ai_provider_gateway.js at the archive parent path, which is not included in this ZIP.
+
+নতুন Pending Format Queue:
+- Bot চালু হলে CMD-তে Pending Format Queue URL দেখাবে।
+- ডিফল্ট URL: http://127.0.0.1:8791/pending-formats
+- প্রতিটি Format আলাদা Serial-এ থাকবে।
+- আবেদন সফল না হওয়া পর্যন্ত Pending তালিকায় থাকবে।
+- সফল হলে Application Number ও Completed Status সেভ হবে।
+- Bot Restart হলেও Queue bot-state.json থেকে ফিরে আসবে।
+
+নতুন Strong Regex Format Control Update:
+- Format চিনতে AI অনুমান নয়, src/format-gate.js-এর deterministic Strong Regex ব্যবহার হবে।
+- Applicant Name + বৈধ Applicant DOB + Father Section/Name + Mother Section/Name না মিললে নতুন Serial হবে না।
+- বাংলা/ইংরেজি DOB Label, Symbol, বাংলা সংখ্যা, Date Separator, English/Bangla Month, compact DDMMYYYY এবং structured JSON সমর্থন করা হয়েছে।
+- Original WhatsApp Format, DOB, Regex Match Reason ও Match Result সংরক্ষণ হবে।
+- /pending-formats-এ Completed, Pending, Rejected, Failed, Unique Customer এবং প্রতি Customer-এর মোট Format Count দেখা যাবে।
+- View Details, Reject ও Delete অপশন যুক্ত হয়েছে। Completed Application Reject করা যাবে না। Format Delete করলেও Application Mapping মুছবে না।
+- Reject/Delete bot-state.json-এ সংরক্ষিত থাকবে।
+- Regex Test: node test-format-gate.js
+
+2026-11-04 React Office Three-Address JSON Fix:
+- Office save এখন birthPlace, permanentAddress, presentAddress আলাদা JSON object হিসেবে রাখে।
+- `/আবেদন OFFICE/৩` তিনটি address আলাদা করে বসায়; `/আবেদন OFFICE` স্থায়ী + বর্তমান বসায়।
+- Office name command Bot registry sync successful না হলে save success দেখায় না।
+- Custom office delete React এবং Bot registry উভয় জায়গায় sync হয়।
+- RUN-BOT.bat এখন Bot start-এর আগে React UI build করে; পুরোনো dist bundle চালু রাখে না।
+
+
+--- DOB-ONLY FORMAT SERIAL + SUCCESS MATCH UPDATE ---
+Format আসার সময় Strong Regex শুধু মূল ব্যক্তির DOB Label ও বৈধ Date খুঁজে Serial তৈরি করবে। পিতা-মাতার নাম বাধ্যতামূলক নয়। আবেদন শুরুতে Format Regex দিয়ে আবেদন আটকে দেওয়া হবে না। আবেদন সফল হলে একই WhatsApp customer-এর Pending Format-এর DOB-এর দিন+মাস মিলিয়ে একটিমাত্র unique record Completed হবে। একাধিক match হলে Ambiguous থাকবে, ভুল record Complete হবে না।

@@ -1,0 +1,41 @@
+V153 React Parser / Public Review Tunnel Fix
+===========================================
+
+Root cause:
+The Bot could fall back to REACT_PARSER_URL when the embedded/local parser
+could not be reached. If that URL was a public Review tunnel (trycloudflare,
+lhr.life, or localhost.run), private Bot API calls such as /api/parse and
+/api/reviews were sent through the public review proxy. That proxy intentionally
+allows only the review UI and review endpoints, so it correctly returned HTTP
+403 with:
+  "এই public link শুধু Bot review-এর জন্য..."
+
+Fix:
+- Added explicit detection for ephemeral public Review tunnel hostnames.
+- Public Review tunnel origins are never accepted as private parser API origins.
+- A stale discovered tunnel origin is cleared before starting/locating the
+  embedded parser.
+- Health probing rejects public Review tunnel origins.
+- USE_REMOTE_REACT=1 cannot override this safety guard for public Review URLs.
+- Normal local parser and explicitly configured non-tunnel remote parser behavior
+  remains available.
+- Kept the public Review proxy allow-list restrictive; did not expose /api/parse
+  or API keys to the public internet.
+- Set Bot format parse request and rules fallback request timeout to 130 seconds,
+  consistent with the 120-second provider timeout.
+
+Expected behavior:
+- Format parsing uses the local embedded React Parser.
+- Document-follow-up React review/verification uses the same local parser origin.
+- Public HTTPS Review URL remains only for the user-facing review page.
+- If the local parser is unavailable, Bot reports the local parser startup error
+  rather than sending private API requests through the public Review tunnel.
+
+Validation:
+- node --check V153-Engine/src/react-application.js: PASS
+- node --check V153-Engine/src/public-review-tunnel.js: PASS
+- v336-v153-format-test.js: PASS
+- v333-documents-test.js: PASS
+- test_v335_groq.py: 6 tests PASS
+- test_v337_key_sync.py: 1 test PASS
+- Live WhatsApp/local Windows runtime not available in this environment.

@@ -1,0 +1,7 @@
+BDRIS AutoFill - FIXED LOCAL DIRECT
+
+1. Extract this ZIP to a normal folder.
+2. Run RUN-SERVER.bat.
+3. Open http://localhost:3000
+
+This version does not depend on server.js being the entry point. It runs index.js directly.

@@ -1,0 +1,23 @@
+V153 React Parser - Groq Model Allowlist & JSON Configuration
+
+Configured allowlist:
+1. openai/gpt-oss-20b
+2. openai/gpt-oss-120b
+3. qwen/qwen3.8-27b
+
+Generation configuration:
+- temperature=0
+- reasoning_effort=low
+- response_format={"type":"json_object"}
+- JSON-only prompt instruction is appended.
+
+Failover:
+- 403 project permission: skip that model and continue.
+- 429/5xx/timeout: respect bounded cooldown and try next model.
+- Invalid JSON: cool down that model and try next model.
+- Minimum 2-second pacing between requests in this Python server process.
+
+The active Groq project must have access to at least one configured model. No live request was made using the user's API key. Tests use mocked API responses.
+
+Test:
+python -m unittest test_v153_groq_rotation.py -v

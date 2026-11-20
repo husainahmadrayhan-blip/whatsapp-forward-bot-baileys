@@ -1,0 +1,21 @@
+IMPORTANT - KEEP EXISTING WHATSAPP LOGIN
+
+This package keeps the WhatsApp bot at the ROOT, exactly where the existing Baileys bot expects it.
+The Make Server is only added as: Make-Server\
+
+To preserve the already-scanned WhatsApp login:
+1. STOP the currently running bot.
+2. Open your EXISTING whatsapp-forward-bot-baileys folder.
+3. Copy/extract the contents of this ZIP INTO that same existing folder and allow file replacement.
+4. DO NOT delete or rename auth_info_baileys.
+5. Run RUN-ALL-WINDOWS.bat.
+
+Do NOT run this ZIP from a brand-new empty folder if you expect the old WhatsApp login to exist there, because WhatsApp login credentials are stored locally in auth_info_baileys and are not included in shared project ZIPs.
+
+Structure after copying:
+  whatsapp-forward-bot-baileys\
+    index.js
+    baileys_transport.js
+    auth_info_baileys\   <-- your existing local login remains here
+    Make-Server\
+    RUN-ALL-WINDOWS.bat

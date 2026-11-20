@@ -1,0 +1,22 @@
+V155 OFFICE COMMAND MODIFIERS
+
+New numeric office-command modifiers:
+- /0: suppress generation/sending of the testimonial/certificate card for this application.
+- /2: use the existing React 'জন্ম + বর্তমান অফিস' selection semantics. The selected office is applied to birthPlace and presentAddress; the independently parsed permanentAddress JSON is preserved.
+- /0/2 and /2/0: both modifiers can be combined in either order.
+- Existing /3 (all three addresses) and leading // certificate-suppression syntax remain supported.
+- /2 and /3 together are rejected because they select conflicting address modes.
+
+Examples:
+  /7/0
+  /7/2
+  /7/0/2
+  /আবেদন জুন-07/2/0
+
+Validation:
+  node --check V153-Engine/src/react-application.js
+  node --check V153-Engine/src/index.js
+  node V153-Engine/src/react-application-office-modifiers.test.js
+
+Note:
+The React parser source already contains the 'জন্ম + বর্তমান অফিস' office action. This environment did not have the pinned Vite package cached, so its precompiled dist bundle was not rebuilt here. If the UI source is changed later, rebuild on the Bot PC from V153-Engine/react-parser using npm ci and npm run build.

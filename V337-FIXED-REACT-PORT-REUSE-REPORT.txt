@@ -1,0 +1,13 @@
+V337 FIXED REACT PORT REUSE FIX
+
+React Dashboard remains permanently on 127.0.0.1:62529.
+
+Startup behavior:
+- If port 62529 is free, build and start the React server on 62529.
+- If port 62529 is already serving the exact expected API version, reuse it and do not start a duplicate React server.
+- If port 62529 is occupied by another version or an unidentified service, stop safely and report the PID. No process is killed and no alternate port is selected.
+- Other fixed ports (3000, 3001, 8791, 8792) remain fixed and conflicts are reported.
+
+This avoids the duplicate React server case without killing an in-use server or changing its port.
+
+Validation performed: source inspection and static checks of the PowerShell/Batch logic. Windows runtime behavior was not executed in this environment.

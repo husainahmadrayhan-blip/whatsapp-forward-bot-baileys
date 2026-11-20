@@ -1,0 +1,793 @@
+
+> whatsapp-forward-bot@1.0.0 test
+> node test.js && node final_integration_test.js && node message_variants_test.js && node message_classifier_test.js && node pattern_library_test.js && node certificate_match_test.js && node auto_office_routing_test.js && node auto_office_numeric_test.js && node six_digit_code_monitor_test.js && node order_system_test.js && node followup_split_test.js && node variant_1000_test.js && node multi_source_flow_test.js
+
+PASS: application parser
+PASS: Bangla numeric DOB
+PASS: English numeric DOB
+PASS: English month DOB
+PASS: image accepted
+PASS: PDF accepted
+PASS: voice/audio rejected
+PASS: video rejected
+PASS: hard 6-document limit
+
+ALL TESTS PASS
+PASS: direct office selection (6/৬)
+PASS: office document caption format
+PASS: JSON childOrder/nationality/date defaults
+PASS: office image DOB/name matcher
+PASS: order confirmation workflow
+PASS: registration Data workflow
+ALL MERGED INTEGRATION TESTS PASS
+
+==========================================
+🚀 Starting NORMAL WhatsApp Forward Bot
+==========================================
+
+✅ Normal WhatsApp authenticated
+🧪 Transport diagnostics: waiting for READY + WWebJS injection...
+⏳ Waiting for WhatsApp READY event...
+🕐 SIX-DIGIT CODE MONITOR → 01:00 Asia/Dhaka daily report scheduled
+✅ WhatsApp READY event received
+
+==========================================
+🚀 NORMAL WHATSAPP BOT READY (official ready event)
+==========================================
+
+Configured offices:
+• অঞ্চল-০৯ / Zon-09 → +8801904325245
+• অঞ্চল-০৮ / Zon-08 → +8801720543351
+• অঞ্চল-০৭ / Zon-07 / Mymensingh City Zon-02 → +8801989382710
+• অঞ্চল-০৩ / Zon-03 Azimpur → +8801747697869
+• অঞ্চল-০৬ / Zon-06 → +8801319145271
+• উত্তর / Zon-10 → +8801989382710
+
+Waiting for customer work...
+
+⚠️ FORMAT_GROUP_ID not configured
+📚 Office-match database loaded: 10
+📝 message_create → From=8801000000099@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000099@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000099@lid
+Sender: 8801000000099@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+🔎 DOCUMENT APPLICATION LOOKUP → customer=8801000000099@lid active=0 accepted=0 candidates=none
+📥 DOCUMENT HELD BEFORE APPLICATION → 8801000000099@lid:: → 1/6
+📝 message_create → From=8801000000099@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000099@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000099@lid
+Sender: 8801000000099@lid
+Media: false
+Applications: 264052699
+Classifier: application (99%)
+Text: আবেদন নম্বর: 264052699
+নাম: মোঃ প্রি অ্যাপ
+জন্ম তারিখ: 01/01/2000
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 01 → 264052699
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052699
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+🔗 PRE-APPLICATION DOCUMENTS DOB-VERIFIED → 264052699 → 1/6
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264052699 → জমা 01
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 01
+📚 OFFICE MATCH SAVED → 264052699 → 2000-01-01 → 8801000000099@lid
+✅ BOT DOCUMENT LOGGED → 264052699 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052699 → doc=1 → officeSerial=01
+✅ DOCUMENT 1/6 ACCEPTED → 264052699 → OFFICE SERIAL 01
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: false
+Applications: 264177190
+Classifier: application (76%)
+Text: 264177190
+------------------------------------------
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: false
+Applications: -
+Classifier: ordinary_text (4%)
+Text: MST NASIMA
+------------------------------------------
+⏳ APPLICATION ACTIVE → TEXT IGNORED → 264177190
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: false
+Applications: -
+Classifier: ordinary_text (8%)
+Text: zon-03
+------------------------------------------
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 02 → 264177190
+✅ APPLICATION RECEIVED MESSAGE SENT → 264177190
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264177190 → জমা 02
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 02
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+✅ BOT DOCUMENT LOGGED → 264177190 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264177190 → doc=1 → officeSerial=02
+✅ DOCUMENT 1/6 ACCEPTED → 264177190 → OFFICE SERIAL 02
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: false
+Applications: -
+Classifier: ordinary_text (18%)
+Text: 01/01/2000
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+ℹ️ NO DOB-MATCHED HELD DOCUMENTS → 264177190
+✅ APPLICATION DATA COMPLETED FROM FOLLOW-UP TEXT → 264177190
+📝 message_create → From=8801000000011@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000011@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000011@lid
+Sender: 8801000000011@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 02/6 → serial 02
+📚 OFFICE MATCH SAVED → 264177190 → 2000-01-01 → 8801000000011@lid
+✅ BOT DOCUMENT LOGGED → 264177190 → 2/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264177190 → doc=2 → officeSerial=02
+✅ DOCUMENT 2/6 ACCEPTED → 264177190 → OFFICE SERIAL 02
+📝 message_create → From=8801000000077@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000077@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000077@lid
+Sender: 8801000000077@lid
+Media: false
+Applications: 264052700
+Classifier: application (82%)
+Text: আবেদন নম্বর: 264052700
+নাম: অসম্পূর্ণ আবেদন
+------------------------------------------
+📝 message_create → From=8801000000077@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000077@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000077@lid
+Sender: 8801000000077@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+🔎 DOCUMENT APPLICATION LOOKUP → customer=8801000000077@lid active=1 accepted=0 candidates=none
+📥 DOCUMENT HELD BEFORE APPLICATION → 8801000000077@lid:: → 1/6
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: false
+Applications: 264052673
+Classifier: application (99%)
+Text: আবেদন নম্বর: 264052673
+নাম: মোঃ জিহাদ মিয়া
+জন্ম তারিখ: 25/03/2008
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 03 → 264052673
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052673
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264052673 → জমা 03
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 03
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052673 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052673 → doc=1 → officeSerial=03
+✅ DOCUMENT 1/6 ACCEPTED → 264052673 → OFFICE SERIAL 03
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 02/6 → serial 03
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052673 → 2/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052673 → doc=2 → officeSerial=03
+✅ DOCUMENT 2/6 ACCEPTED → 264052673 → OFFICE SERIAL 03
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 03/6 → serial 03
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052673 → 3/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052673 → doc=3 → officeSerial=03
+✅ DOCUMENT 3/6 ACCEPTED → 264052673 → OFFICE SERIAL 03
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 04/6 → serial 03
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052673 → 4/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052673 → doc=4 → officeSerial=03
+✅ DOCUMENT 4/6 ACCEPTED → 264052673 → OFFICE SERIAL 03
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+⏭️ DUPLICATE DOCUMENT CONTENT IGNORED → 264052673
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: false
+Applications: -
+Classifier: ordinary_text (0%)
+Text: বয়স ১৮ বছর
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052673 → 2008-03-25 → 8801000000000@lid
+ℹ️ NO DOB-MATCHED HELD DOCUMENTS → 264052673
+✅ APPLICATION DATA COMPLETED FROM FOLLOW-UP TEXT → 264052673
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: false
+Applications: 264052674
+Classifier: application (99%)
+Text: আবেদন নম্বর: 264052674
+নাম: নতুন আবেদন
+জন্ম তারিখ: 25/03/2008
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 04 → 264052674
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052674
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264052674 → জমা 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=1 → officeSerial=04
+✅ DOCUMENT 1/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 02/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 2/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=2 → officeSerial=04
+✅ DOCUMENT 2/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+↩️ Duplicate incoming message ignored (message) → false_8801000000000@lid_DUP-1
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 03/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 3/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=3 → officeSerial=04
+✅ DOCUMENT 3/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 04/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 4/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=4 → officeSerial=04
+✅ DOCUMENT 4/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 05/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 5/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=5 → officeSerial=04
+✅ DOCUMENT 5/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 06/6 → serial 04
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+✅ BOT DOCUMENT LOGGED → 264052674 → 6/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052674 → doc=6 → officeSerial=04
+✅ DOCUMENT 6/6 ACCEPTED → 264052674 → OFFICE SERIAL 04
+📝 message_create → From=8801000000000@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000000@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000000@lid
+Sender: 8801000000000@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052674 → 2008-03-25 → 8801000000000@lid
+📝 message_create → From=8801000000022@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000022@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000022@lid
+Sender: 8801000000022@lid
+Media: true
+Applications: 264052681, 264052682
+Classifier: document (99%)
+Text: আবেদন নম্বর: 264052681 এবং আবেদন নম্বর: 264052682
+নাম: দুই আবেদন
+জন্ম তারিখ: 01/01/2000
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052681 → 2000-01-01 → 8801000000022@lid
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+📝 message_create → From=8801000000022@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000022@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000022@lid
+Sender: 8801000000022@lid
+Media: true
+Applications: 264052682
+Classifier: document (99%)
+Text: আবেদন নম্বর: 264052682
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 05 → 264052682
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052682
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264052682 → জমা 05
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 05
+📚 OFFICE MATCH SAVED → 264052682 → 2000-01-01 → 8801000000022@lid
+✅ BOT DOCUMENT LOGGED → 264052682 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264052682 → doc=1 → officeSerial=05
+✅ DOCUMENT 1/6 ACCEPTED → 264052682 → OFFICE SERIAL 05
+📝 message_create → From=120363418189243977@g.us FromMe=false
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 120363418189243977@g.us
+Sender: 26114021924982@lid
+Media: false
+Applications: 264199999
+Classifier: application (99%)
+Text: আবেদনপত্র নম্বর : 264199999
+মোঃ টেস্ট রাউটিং
+25/03/2008
+Zon-03
+🎯 EXPLICIT OFFICE OVERRIDE → 120363418189243977@g.us → অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+👥 GROUP DETECTED
+   Group Name: Test Group
+   Group ID: 120363418189243977@g.us
+   Customer/Sender: 26114021924982@lid
+   👉 এই Group ID-টাই AUTO-OFFICE GROUP config-এ ব্যবহার করা যাবে।
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 06 → 264199999
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264199999
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+📝 message_create → From=120363418189243977@g.us FromMe=false
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 120363418189243977@g.us
+Sender: 26114021924982@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+🚀 AUTO-OFFICE FALLBACK → 120363418189243977@g.us → অঞ্চল-০৯ / Zon-09
+------------------------------------------
+👥 GROUP DETECTED
+   Group Name: Test Group
+   Group ID: 120363418189243977@g.us
+   Customer/Sender: 26114021924982@lid
+   👉 এই Group ID-টাই AUTO-OFFICE GROUP config-এ ব্যবহার করা যাবে।
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+✅ Office message sent → 8801747697869
+✅ APPLICATION HEADER SENT TO OFFICE → 264199999 → জমা 06
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+✅ Office message sent → 8801747697869
+✅ Office document sent → 8801747697869 → 01/6 → serial 06
+📚 OFFICE MATCH SAVED → 264199999 → 2008-03-25 → 26114021924982@lid
+✅ BOT DOCUMENT LOGGED → 264199999 → 1/6
+✅ CUSTOMER DOCUMENT UPDATE SENT → 264199999 → doc=1 → officeSerial=06
+✅ DOCUMENT 1/6 ACCEPTED → 264199999 → OFFICE SERIAL 06
+📝 message_create → From=8801000000001@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000001@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000001@lid
+Sender: 8801000000001@lid
+Media: false
+Applications: 264052683
+Classifier: application (99%)
+Text: আবেদন নম্বর: 264052683
+নাম: ফরম্যাট টেকওভার
+জন্ম তারিখ: 02/02/2002
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052683 → 2002-02-02 → 8801000000001@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 07 → 264052683
+📚 OFFICE MATCH SAVED → 264052683 → 2002-02-02 → 8801000000001@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052683
+📚 OFFICE MATCH SAVED → 264052683 → 2002-02-02 → 8801000000001@lid
+📝 message_create → From=8801000000001@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000001@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000001@lid
+Sender: 8801000000001@lid
+Media: false
+Applications: -
+Classifier: format (87%)
+Text: নামঃ এনামুল ইসলাম
+English Name : Anamul Islam
+Date of Birth :10-05-2005
+কত তম সন্তান :3
+পিতার তথ্য
+মোঃ হারুন ভূইয়া
+মাতার তথ্য
+মোসাঃ সেলিনা বেগম
+গ্রাম : মনিপুর
+Postoffice : MONIPUR
+Post code: 3540
+উপজেলাঃ হোমনা
+জেলা: কুমিল্লা
+------------------------------------------
+📄 FORMAT SENT TO OFFICE ONLY → 8801747697869@c.us → জাম-01
+📝 message_create → From=8801000000001@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000001@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000001@lid
+Sender: 8801000000001@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📄 FORMAT DOCUMENT SENT TO OFFICE → জাম-01 → 1/6
+📝 message_create → From=8801000000088@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000088@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000088@lid
+Sender: 8801000000088@lid
+Media: false
+Applications: 264052688
+Classifier: application (99%)
+Text: আবেদন নম্বর: 264052688
+নাম: ব্যর্থ সাবমিশন
+জন্ম তারিখ: 03/03/2003
+অফিস: অঞ্চল-০৩ / Zon-03 Azimpur
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052688 → 2003-03-03 → 8801000000088@lid
+🔢 OFFICE SERIAL RESERVED → অঞ্চল-০৩ / Zon-03 Azimpur → 08 → 264052688
+📚 OFFICE MATCH SAVED → 264052688 → 2003-03-03 → 8801000000088@lid
+✅ APPLICATION RECEIVED MESSAGE SENT → 264052688
+📚 OFFICE MATCH SAVED → 264052688 → 2003-03-03 → 8801000000088@lid
+📝 message_create → From=8801000000088@lid FromMe=false
+⚠️ NOTICE LID CONTACT RESOLVE FAILED → 8801000000088@lid → message.getContact is not a function
+
+------------------------------------------
+📩 NEW MESSAGE
+Source: 8801000000088@lid
+Sender: 8801000000088@lid
+Media: true
+Applications: -
+Classifier: document (99%)
+Text: 
+------------------------------------------
+📚 OFFICE MATCH SAVED → 264052688 → 2003-03-03 → 8801000000088@lid
+📚 OFFICE MATCH SAVED → 264052688 → 2003-03-03 → 8801000000088@lid
+❌ Office send error → 8801747697869: MOCK OFFICE FAILURE
+⛔ DOCUMENT BLOCKED → OFFICE APPLICATION HEADER FAILED → 264052688
+PASS: runtime WA Web LID MessageId normalization
+PASS: Application before Document
+PASS: Document before Application
+PASS: incomplete/unaccepted Application blocks Office document submission
+PASS: 1 document immediate submission
+PASS: 2/3 documents immediate submission
+PASS: same Application keeps same Office Serial
+PASS: new Application creates new session + new Serial
+PASS: age/ordinary text never forwarded to Office
+PASS: Application/DOB text never sent to Office as document
+PASS: multi-Application message accepted without ambiguous document routing
+PASS: explicit Application Number mention routes the document correctly
+PASS: Format priority + Format Group document
+PASS: duplicate document/re-emission protection
+PASS: hard 6-document limit and 7th rejection
+PASS: failed Office submission has no false customer confirmation
+ALL COMPLETE BASE INTEGRATION TESTS PASS
+
+==========================================
+🚀 Starting NORMAL WhatsApp Forward Bot
+==========================================
+
+PASS: 100 Application input variants
+PASS: 100 Format input variants
+ALL 200 VARIANT CASES PASS
+PASS: plain real-history application: number + name + DOB + zone
+PASS: real-history application with label and office
+PASS: application can omit office in configured auto-routing source
+PASS: random 9 digit number alone is not automatically an application
+PASS: real format block is format
+PASS: ordinary age text is not format
+PASS: filename typed as text is not document
+PASS: actual image media is document
+PASS: actual PDF media is document even with application caption
+ALL MESSAGE CLASSIFIER TESTS PASS
+PASS: pattern library loaded (291 application, 182 format examples)
+PASS: history-shaped application classification
+PASS: history-shaped format classification
+PASS: ordinary text does not become format
+PASS: image/PDF are classified as document
+PASS: unsupported media classification
+ALL PATTERN LIBRARY TESTS PASS
+
+==========================================
+🚀 Starting NORMAL WhatsApp Forward Bot
+==========================================
+
+📤 OFFICE CERTIFICATE MATCHED → 264099999 → 8801000000000@lid → ১/২
+📤 OFFICE CERTIFICATE MATCHED → 264099999 → 8801000000000@lid → ২/২
+PASS: PDF text extraction
+PASS: PDF year-month + name matching
+PASS: Image full-DOB + name matching
+PASS: matched certificate sent only as media with completion caption
+PASS: delivery sequence ১/২ then ২/২
+PASS: configured auto-routing sources exist
+PASS: group source routes without asking office
+PASS: personal LID sources are configurable
+PASS: configured auto source uses its fixed default office
+PASS: newly configured groups route automatically without office prompt
+PASS: ordinary source is not auto-routed
+ALL AUTO-OFFICE ROUTING TESTS PASS
+
+==========================================
+🚀 Starting NORMAL WhatsApp Forward Bot
+==========================================
+
+PASS: exact real case 264177190 + MD FOYSAL + 10/05/2008 + 9 → ZON_09
+PASS: Bangla numeric Zone ৯ → ZON_09
+PASS: explicit Zon-03 can be parsed for non-auto source; auto source mapping remains authoritative
+PASS: unrelated source is not auto-routed
+ALL AUTO OFFICE NUMERIC TESTS PASS
+node:assert:95
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+4 !== 3
+
+    at Object.<anonymous> (/mnt/data/finalfix/six_digit_code_monitor_test.js:33:8)
+    at Module._compile (node:internal/modules/cjs/loader:1730:14)
+    at Object..js (node:internal/modules/cjs/loader:1895:10)
+    at Module.load (node:internal/modules/cjs/loader:1465:32)
+    at Function._load (node:internal/modules/cjs/loader:1282:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:235:24)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 4,
+  expected: 3,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0

@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert');
+const engine=fs.readFileSync(__dirname+'/V153-Engine/src/index.js','utf8');
+const admin=fs.readFileSync(__dirname+'/admin_server.js','utf8');
+assert(engine.includes('groupCommandFor(message)'));
+assert(engine.includes("message?.key?.fromMe!==true"));
+assert(engine.includes('if(mediaId&&queue.mediaIds.includes(mediaId))'));
+assert(engine.includes('queue.buffers.length>1'));
+assert(engine.includes('quotedDocumentRaw,jid,false,8000'));
+assert(admin.includes("u.pathname==='/api/group-commands'"));
+assert(admin.includes('saveAutoGroup()'));
+console.log('PASS: owner gate, group mapping, quoted collage intake, duplicate document guard, control center CRUD wiring');

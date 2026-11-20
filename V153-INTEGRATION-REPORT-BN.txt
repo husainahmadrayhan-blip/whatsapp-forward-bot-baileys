@@ -1,0 +1,24 @@
+V153 Engine Integration Report
+
+কি করা হয়েছে:
+1. আপলোড করা index(20261113-112956).js-কে V153-Engine/src/index.js হিসেবে যুক্ত করা হয়েছে।
+2. Root index.js-এর বিদ্যমান require('./V153-Engine/src/index.js') path অপরিবর্তিত রাখা হয়েছে।
+3. Engine-এর সরাসরি প্রয়োজনীয় helper ফাইলগুলো V153-Engine/src/ এ রাখা হয়েছে: react-application.js, dashboard-gateway.js, public-review-tunnel.js, format-gate.js, parent-certificate.js, preview-name-fill.js এবং office JSON ফাইলগুলো।
+4. বিদ্যমান root bdris_master_geo.json-কে react-application-এর প্রত্যাশিত V153-Engine/react-parser/BDRIS_MASTER_GEO.json path-এ কপি করা হয়েছে। মূল geo ফাইল পরিবর্তন করা হয়নি।
+5. বিদ্যমান root launcher, package.json এবং অন্যান্য Bot/Extension ফাইল অক্ষত রাখা হয়েছে।
+
+যাচাই:
+- V153 Engine index.js: node --check PASS
+- react-application.js: node --check PASS
+- public-review-tunnel.js: node --check PASS
+- Runtime WhatsApp/BDRIS live submit test করা হয়নি। Node dependencies ইনস্টল ও বাস্তব WhatsApp session ছাড়া সেটি নিশ্চিত করা সম্ভব নয়।
+
+সীমাবদ্ধতা:
+- আপলোডে BDRIS_COUNTRIES.json পাওয়া যায়নি। Country fallback feature ব্যবহার হলে এই data file প্রয়োজন হবে। এই ফাইলে কোনো country data বানিয়ে যোগ করা হয়নি।
+- এই ZIP-এ dashboard-access-token.local থাকলে সেটি গোপন রাখুন। ZIP অন্য কাউকে/পাবলিকভাবে দেওয়ার আগে token rotate করুন।
+
+পরবর্তী ধাপ:
+1. ZIP extract করে বিদ্যমান Bot folder-এর backup রাখুন।
+2. npm install চালান (যদি dependencies আগে ইনস্টল না থাকে)।
+3. Bot চালিয়ে startup log-এ V153 engine load/attach error আছে কি না দেখুন।
+4. প্রথমে test group-এ /আবেদন flow এবং Parser Run যাচাই করুন। Live submit শুধুমাত্র অনুমোদিত BDRIS session ও OTP দিয়ে পরীক্ষা করুন।

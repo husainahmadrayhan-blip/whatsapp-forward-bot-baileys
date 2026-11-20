@@ -1,0 +1,25 @@
+V154 RECOVERY NOTICE FIX
+========================
+
+যে WhatsApp warning বন্ধ করা হয়েছে:
+"আগের আবেদনটির Browser Page পুনরুদ্ধার করা যায়নি..."
+
+উৎস:
+V153-Engine/src/index.js-এর messages.upsert handler-এ session.state ===
+'playwright-session-lost' হলে প্রতিটি incoming message-এর জন্য warning পাঠানো হচ্ছিল।
+
+এই আপডেটে:
+- ওই automatic WhatsApp warning সম্পূর্ণ বন্ধ করা হয়েছে।
+- হারানো session-এর safety lock বজায় আছে।
+- ওই session-এ incoming message আর OTP/Submit বা অন্য application action চালাবে না।
+- এটি শুধু warning suppression; পুরোনো Browser Page নিজে থেকে ফিরিয়ে আনে না।
+
+গুরুত্বপূর্ণ:
+[V154 SESSION RECOVERY] not recovered ... console diagnostic-টি ইচ্ছাকৃতভাবে রাখা হয়েছে,
+কারণ এটি জানায় যে saved session metadata আছে কিন্তু live BrowserContext/Page নেই।
+Browser Host/Chrome process বন্ধ হয়ে গেলে পুরোনো live DOM page পুনরুদ্ধার করা যায় না।
+BDRIS status যাচাই ছাড়া OTP/Submit বা নতুন application স্বয়ংক্রিয়ভাবে চালু করা হয়নি।
+
+পরীক্ষা:
+- node --check V153-Engine/src/index.js: PASS
+- ZIP integrity: PASS (release packaging step)

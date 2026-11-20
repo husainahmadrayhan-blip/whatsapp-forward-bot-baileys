@@ -1,0 +1,23 @@
+{
+  "name": "bdris-playwright-engine",
+  "version": "1.5.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "check:v154": "node --check src/playwright-browser-manager.js && node --check src/playwright-browser-host.js && node --check src/compat/bdris-content-bridge.js && node --check src/index.js",
+    "test:v154": "npm run check:v154 && node src/session-recovery-regression.test.js && node src/dashboard-logs-regression.test.js",
+    "check:v155": "node --check src/playwright-session-queue.js && node --check src/playwright-worker.js && node --check src/playwright-worker-client.js && node --check src/v153-engine-worker.js && node --check src/v153-engine-client.js && node --check src/playwright-browser-manager.js && node --check src/index.js && node --check src/v155-ipc-client.test.js",
+    "test:v155": "npm run check:v155 && node src/playwright-session-queue.test.js && node src/v155-ipc-client.test.js && node src/v155-architecture-regression.test.js && node src/session-recovery-regression.test.js && node src/dashboard-logs-regression.test.js && node ../v337-installation-test.js && node src/remote-react-api-regression.test.js && node src/manual-react-start-regression.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "dotenv": "^16.4.7",
+    "pino": "^9.6.0",
+    "puppeteer-core": "^24.20.0",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.4",
+    "playwright-core": "^1.56.1"
+  },
+  "description": "V155 isolated V153 control process + adaptive multi-user Playwright worker; one shared V5.6 Baileys socket"
+}

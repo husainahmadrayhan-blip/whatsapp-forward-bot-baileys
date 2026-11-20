@@ -1,0 +1,14 @@
+V337 UPDATE — MULTI-APPLICATION SILENT DOCUMENT HOLD
+
+Change:
+- Removed the customer-facing warning: "একাধিক আবেদন সক্রিয় আছে..." and its request to mention an application number.
+- When several applications are active and media analysis cannot confidently identify the owner, the bot no longer sends a warning/reply.
+- The unassigned document is held silently in the existing pending-media queue for a later eligible matching flow.
+- Existing confident matching remains in place. This patch does not route an ambiguous document directly to an arbitrary application.
+- The existing birth-date checks still apply when a pre-application document is later attached to an application.
+
+Validation:
+- index.js syntax check passed.
+- multi-application-no-warning-test.js passed.
+- ZIP integrity check passed.
+- Live WhatsApp end-to-end testing was not performed.

@@ -1,0 +1,10 @@
+{
+  "name": "bdris-local-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BDRIS local site — server.js backend talks to BDRIS, public/index.html frontend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

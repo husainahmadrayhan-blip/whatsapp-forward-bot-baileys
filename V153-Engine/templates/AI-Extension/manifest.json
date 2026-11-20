@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "BDRIS AutoFill V3.7.96 Display Only Response Fix",
+  "version": "3.7.96",
+  "description": "BDRIS AutoFill - captures only visible BDRIS DOM messages and routes them to the matching application session.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "activeTab",
+    "scripting",
+    "system.display",
+    "identity",
+    "identity.email"
+  ],
+  "host_permissions": [
+    "https://bdris.gov.bd/*",
+    "https://*.bdris.gov.bd/*",
+    "http://127.0.0.1/*",
+    "https://api.udcsheva.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BDRIS AutoFill V3"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://bdris.gov.bd/*",
+        "https://*.bdris.gov.bd/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://bdris.gov.bd/*",
+        "https://*.bdris.gov.bd/*"
+      ],
+      "js": [
+        "display-capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://bdris.gov.bd/*",
+        "https://*.bdris.gov.bd/*"
+      ],
+      "js": [
+        "http-response-bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

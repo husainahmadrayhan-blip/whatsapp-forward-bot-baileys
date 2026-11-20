@@ -1,0 +1,1 @@
+V238: /make CAPTCHA PaddleOCR first; Gemini fallback reads existing Make-Original-Server settings from root make-gemini-settings.json, saved at http://127.0.0.1:3001/make-settings. No separate APPDATA key, no key migration. Key persists in root JSON after restart; retain this file when replacing bot folder. Tesseract not used for CAPTCHA.

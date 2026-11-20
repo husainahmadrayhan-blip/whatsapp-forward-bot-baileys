@@ -1,0 +1,1 @@
+V213: Reaction office forwarding keeps the phone number internally for routing, but omits it from the confirmation and diagnostic log. Office label strips embedded Bangladesh mobile numbers. Existing V212 three-address selection behavior retained.

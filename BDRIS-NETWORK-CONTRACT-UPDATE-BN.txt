@@ -1,0 +1,25 @@
+BDRIS Network Contract Update (13 Nov 2026)
+
+এই আপডেটে ব্যবহারকারীর দেওয়া সফল Chrome Network capture অনুযায়ী Final Submit request header মিলানো হয়েছে।
+
+পরিবর্তন:
+- POST /br/application multipart request-এ browser form-navigation Accept header যোগ করা হয়েছে।
+- Origin এবং Referer নির্দিষ্ট করা হয়েছে।
+- Cache-Control ও Pragma no-cache যোগ করা হয়েছে।
+- 302 redirect follow করার সময় একই submit header বজায় রাখা হয়েছে।
+- X-Requested-With যোগ করা হয়নি, কারণ captured final submit ছিল document navigation, AJAX নয়।
+- OTP verify contract আগে থেকেই captured request-এর মতো ছিল: POST /api/otp/verify?..., empty body, client=bris, X-Requested-With=XMLHttpRequest এবং X-CSRF-TOKEN।
+- UDC OTP send endpoint অপরিবর্তিত।
+- Official success/application number ছাড়া success ধরা হবে না।
+
+পরীক্ষা:
+- node --check bdris-api-client.js: PASS
+- node --check V153-Engine/src/index.js: PASS
+- bdris-submit-wire-contract.test.js: PASS
+- bdris-submit-response-capture.test.js: PASS
+- bdris-api-contract-test.js: PASS
+- API bridge suite: 14/14 PASS
+- UDC OTP contract: 14 assertions PASS
+- sequential-document-flow.test.js: FAIL (আগে থেকেই থাকা assertion বর্তমান দুই-type upload implementation-এর সঙ্গে মেলে না; এই আপডেটে ওই ফাইল পরিবর্তন করা হয়নি)।
+
+গুরুত্বপূর্ণ: এটি Network capture অনুযায়ী request-header alignment। Live BDRIS submission পরীক্ষা করা হয়নি। Final submit payload-এর প্রতিটি field value-এর পূর্ণ capture ছাড়া server-side 302-এর মূল কারণ নিশ্চিত বলা যাবে না।

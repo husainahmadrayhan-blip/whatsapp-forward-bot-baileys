@@ -1,0 +1,25 @@
+V153 POST 302 LOCATION DIAGNOSTICS FIX
+
+এই আপডেটে Final Submit-এর POST 302 response আলাদা করে সংরক্ষণ ও WhatsApp error message-এ দেখানো হয়:
+- POST redirect status
+- sanitized Location header
+- 302 response body snippet (যদি থাকে)
+- redirect response-এর page kind
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+Location যদি '/' বা home route হয় এবং 302 response body-তে BDRIS কোনো validation message না দেয়, তাহলে কোন field ভুল/খালি তা এই response থেকে জানা সম্ভব নয়। এই Fix কোনো field name অনুমান করে না এবং ভুল করে VALIDATION_FAIL বলে না।
+
+HTTP 200 একা success নয়। Official success message বা application number না পাওয়া পর্যন্ত submit confirmed হবে না।
+
+নিরাপত্তা: Cookie, CSRF, OTP, phone, BRN/NID এবং session values log/message-এ প্রকাশ করা হয় না।
+
+Tests executed:
+- node --check bdris-api-client.js
+- v153-final-submit-error-detail-regression.test.js (3 scenarios)
+- bdris-submit-wire-contract.test.js
+- bdris-submit-response-capture.test.js (4 scenarios)
+- bdris-final-binary-retention.test.js
+- bdris-api-contract-test.js
+- bdris-api-bridge-test.js (14/14)
+
+Live BDRIS submission was not tested.

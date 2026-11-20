@@ -1,0 +1,1 @@
+V192: Fix Chromium page.evaluate name cleanup scope in all three Make server entry points. Preserve original cleanup semantics. Add auto verify request start/response/error logs; bound CAPTCHA verify request at 90s. No changes to OCR or address logic. Live BDRIS verification requires user-side test.

@@ -1,0 +1,16 @@
+V155 Dynamic Playwright Capacity + 10-Minute Stalled Application Cleanup
+
+পরিবর্তন:
+- PLAYWRIGHT_MIN_CONCURRENCY / PLAYWRIGHT_MAX_SESSIONS / PLAYWRIGHT_MAX_QUEUE fixed limit বাদ।
+- Concurrent BrowserContext capacity live free RAM, CPU utilization এবং CPU core count থেকে হিসাব হয়।
+- Resource কম থাকলে FIFO waiting queue-তে থাকবে; queue-তে arbitrary fixed max নেই।
+- Completed/cancelled/failed application নিজের BrowserContext ও queue slot release করে।
+- Running application-এ ১০ মিনিট কোনো progress event/state transition না এলে সেটিকে stalled ধরে BrowserContext বন্ধ করে slot release এবং BDRIS_STAGE_ERROR audit event পাঠানো হয়।
+
+পরীক্ষা:
+- node V153-Engine/src/playwright-session-queue.test.js
+- node V153-Engine/src/v155-architecture-regression.test.js
+- node V153-Engine/src/session-recovery-regression.test.js
+- npm run test:v155 (root)
+
+Resource capacity একটি heuristic; বাস্তব concurrent সংখ্যা PC, per-page RAM, Windows overhead, network এবং BDRIS response-এর ওপর নির্ভর করবে। Live Windows/BDRIS run এই পরিবেশে করা হয়নি।

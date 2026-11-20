@@ -1,0 +1,12 @@
+'use strict';
+const assert = require('assert');
+const sharedA = require('./bdris-orchestrator-instance');
+const sharedB = require('./bdris-orchestrator-instance');
+assert.strictEqual(sharedA, sharedB, 'all V153 modules must use the same process-wide orchestrator');
+const entrySource = require('fs').readFileSync(require('path').join(__dirname, 'bdris-bot-entry.js'), 'utf8');
+const engineSource = require('fs').readFileSync(require('path').join(__dirname, 'V153-Engine/src/index.js'), 'utf8');
+assert.match(entrySource, /require\('\.\/bdris-orchestrator-instance'\)/);
+assert.match(engineSource, /require\('\.\.\/\.\.\/bdris-orchestrator-instance'\)/);
+assert.doesNotMatch(entrySource, /new BdrisOrchestrator\s*\(/);
+assert.doesNotMatch(engineSource, /new BdrisOrchestrator\s*\(/);
+console.log('PASS: WhatsApp Engine and Bot API bridge share one process-wide orchestrator');

@@ -1,0 +1,12 @@
+V337 React Office Address Fields Update
+
+Office creation form now includes:
+- District and Upazila dropdowns from the existing Geo API.
+- Union dropdown filtered by selected Upazila.
+- Ward dropdown filtered by selected Union.
+- Bangla/English Post Office fields.
+- Bangla/English Village fields.
+
+Post office and village are editable text fields because the current Geo tree API exposes district/upazila/union/ward hierarchy, not authoritative post-office/village lists. Existing React-parsed values are prefilled and saved unchanged unless edited. Existing office routing, office rename, and office storage APIs are retained.
+
+Build: not run in this environment because npm dependencies were unavailable; npm ci timed out. Run the existing launcher to rebuild React with Vite on the target Windows PC.

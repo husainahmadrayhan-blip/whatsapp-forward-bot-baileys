@@ -1,0 +1,26 @@
+GEMINI PROMPT DISPATCH / TIMEOUT FIX
+
+Base: v333-entry-test-ALL-CHAT-UPDATES-FIXED-FORMAT-RULES-RESTORED.zip
+
+Findings:
+- The Gemini prompt is built in V153-Engine/react-parser/gemini_bridge.py by payload(raw).
+- It includes the full extraction instructions plus the original WhatsApp format.
+- The request is serialized and sent to Google's generateContent endpoint by urllib.
+
+Bug fixed:
+- ai_provider_gateway.js previously gave the Bot->Parser request only 90 seconds for Gemini.
+- gemini_bridge.py allows the upstream Gemini HTTP request to run for 120 seconds.
+- The Bot could abort the local Parser request before Gemini finished. The Python request could then continue in the background, while the Bot marked Gemini as failed and started provider fallback.
+- Gemini's Bot->Parser timeout is now 150 seconds. Other providers' timeout settings are unchanged.
+- Added PROMPT_READY diagnostics with rawChars, promptChars, requestBytes and model. No personal text or API key is logged.
+
+Unchanged:
+- Gemini extraction instructions and field schema.
+- Source validation and no-invention rules.
+- Provider order, cooldowns, local rules, WhatsApp flow, Chrome tabs, workers and CPU/RAM settings.
+
+Checks:
+- Node syntax: PASS
+- Gemini timeout/prompt regression test: PASS
+- Python py_compile: PASS
+- Live Google Gemini API / WhatsApp test: NOT performed.

@@ -1,0 +1,17 @@
+const fs=require('fs'); const path=require('path');
+const assert=require('assert');
+const ps=require('./persistent_store');
+const admin=require('./admin_store');
+assert(fs.existsSync(ps.DATA_DIR));
+const db=admin.ensure();
+db.customerDirectory ||= [];
+db.pendingFormats ||= [];
+const marker='__V8_TEST__';
+db.customerDirectory.push({key:marker,identityType:'PERSONAL',id:marker,phone:'8801000000000',zone:'ZON_09'});
+admin.save(db);
+const db2=admin.load();
+assert(db2.customerDirectory.some(x=>x.key===marker));
+const runtime=require('./runtime_config');
+const r=runtime.load(); r.__v8_test_marker=true; runtime.save(r); assert(runtime.load().__v8_test_marker===true); delete r.__v8_test_marker; runtime.save(r);
+console.log('WEB CONTROL V8 PERSISTENCE TEST: PASS');
+console.log('Persistent data directory:',ps.DATA_DIR);

@@ -1,0 +1,1 @@
+Office delayed 1-day fix: Pending Office Image/PDF files are retained for 7 days and automatically retried every 60 seconds. Each retry re-runs OCR on the saved media, reloads persistent application records, and matches by normalized DOB. Initial OCR errors are persisted instead of losing the file. Existing 1/6 and single Notice Poll flow preserved.

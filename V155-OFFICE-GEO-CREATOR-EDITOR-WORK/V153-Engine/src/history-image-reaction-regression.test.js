@@ -1,0 +1,10 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const transport = fs.readFileSync(path.join(__dirname, '..', '..', 'baileys_transport.js'), 'utf8');
+const engine = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8');
+if (!transport.includes("this._messageHandler(msg, 'history-image')")) throw new Error('History image forwarding missing');
+if (!transport.includes('BAILEYS HISTORY IMAGE CANDIDATES')) throw new Error('History image diagnostic missing');
+if (!engine.includes('imageBelongsToActiveCommand(message,session)')) throw new Error('Active-command image timestamp gate missing');
+if (!engine.includes('officeFormatDocumentReactionMap.set(documentMessageId')) throw new Error('Image message ID registration missing');
+console.log('PASS: history image event is forwarded and registered against active V153 session');

@@ -1,0 +1,11 @@
+const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
+const {SixDigitCodeMonitor}=require('./six_digit_code_monitor');
+const db=path.join(os.tmpdir(),'sixdigit_test_'+Date.now()+'.json');
+const config={SIX_DIGIT_CODE_MONITOR_ENABLED:true,SIX_DIGIT_CODE_MONITOR_IDS:['8801331167629@c.us','15990649786380@lid','247184477950079@lid','265545630904405@lid'],SIX_DIGIT_CODE_REPORT_RECIPIENTS:['8801331167629@c.us'],SIX_DIGIT_CODE_DB_FILE:db};
+const sent=[]; const client={sendMessage:async(to,text)=>sent.push({to,text})};
+const m=new SixDigitCodeMonitor(config,client);
+assert.deepStrictEqual(m.recordMessage({from:'265545630904405@lid',fromMe:false,body:'045798'}),['045798']);
+assert.deepStrictEqual(m.recordMessage({from:'265545630904405@lid',fromMe:false,body:'045798'}),['045798']);
+assert.deepStrictEqual(m.recordMessage({from:'999999999999999@lid',fromMe:false,body:'123456'}),[]);
+const d=new Date(); const day=d.toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'}); const r=m.reportForDay(day); assert.strictEqual(r.count,1); assert.deepStrictEqual(r.codes,['045798']);
+(async()=>{await m.sendDailyReport(day); assert.strictEqual(sent.length,1); assert(sent[0].text.includes('045798')); console.log('PASS monitor whitelist + unique + report recipient'); if(fs.existsSync(db))fs.unlinkSync(db);})().catch(e=>{console.error(e);process.exit(1)});

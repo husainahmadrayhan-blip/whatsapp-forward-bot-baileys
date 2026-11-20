@@ -1,0 +1,15 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { resolveDocumentTypeId, resolveUploadFieldName, birthYearFrom } = require('./bdris-document-mapping');
+assert.equal(birthYearFrom('05/03/2004'), 2004);
+assert.equal(birthYearFrom('02-12-2015'), 2015);
+assert.equal(resolveDocumentTypeId(1, '05/03/2004'), '41');
+assert.equal(resolveDocumentTypeId(2, '05/03/2004'), '40');
+assert.equal(resolveDocumentTypeId(1, '02/12/2015'), '31');
+assert.equal(resolveDocumentTypeId(2, '02/12/2015'), '30');
+assert.equal(resolveDocumentTypeId(1, '02/12/2015', ['31']), '31');
+assert.equal(resolveDocumentTypeId(2, '02/12/2015', ['30']), '30');
+assert.throws(() => resolveDocumentTypeId(1, ''), /birth year/);
+assert.throws(() => resolveDocumentTypeId(1, '02/12/2015', ['31','21']), /ambiguous/);
+assert.equal(resolveUploadFieldName(), 'files');
+console.log('PASS: 10 document mapping assertions');

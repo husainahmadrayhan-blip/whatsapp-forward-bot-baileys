@@ -1,0 +1,38 @@
+BDRIS V337 + V153 - Consolidated update log
+Build date: 2026-10-16
+
+SOURCE BASE
+- Based on BDRIS-V337-V153-GEO-WARD-API-TRACKING-UPDATED.zip, which already included the earlier V337/V153 OTP, address, Geo ward, parser API preview and daily API usage work.
+
+CHANGES VERIFIED IN THIS BUILD
+1. V153 double-slash command metadata:
+   - /আবেদন জুন-09 -> suppressCertificate=false
+   - //আবেদন জুন-09 -> suppressCertificate=true
+   - numeric and named office shortcuts preserve the // prefix.
+2. Certificate/testimonial generation skip:
+   - For sessions started using //, generation of the auto testimonial/vaccine-card document is skipped.
+   - Existing supplied document is reused for both upload slots to keep the existing two-document upload workflow moving.
+   - Runtime logs include [V153 COMMAND] and [V153 CERTIFICATE].
+3. DOB/ID Mapping control page added to the V153 Extension bridge:
+   - URL: http://127.0.0.1:8788/application-mappings (uses configured HOST/PORT shown at startup)
+   - JSON endpoint: /api/application-mappings
+   - Displays available stored session/application ID, BRN/ID, DOB, customer WhatsApp ID, and state; refreshes periodically.
+4. Existing ward fallback logic retained:
+   - After the BDRIS ward select options load, when a literal Ward/ওয়ার্ড option matching the JSON number is not present, it can choose a loaded locality-named option such as “তৈলটুপি-১ (1)” without matching the JSON ward name.
+5. Existing React parser API diagnostics retained:
+   - /api/ai-usage tracks daily requests/success/failure and recent input preview; API key is not shown.
+   - React UI shows the daily provider request summary and latest input preview.
+6. Existing compact /Make output and earlier OTP/submit/address updates from the base ZIP are retained.
+
+CHECKS RUN
+- node --check V153-Engine/src/index.js: PASS
+- node --check V153-Engine/src/react-application.js: PASS
+- parseCommand smoke test for single-slash and double-slash commands: PASS
+- ZIP integrity check: PASS
+
+NOT CLAIMED AS LIVE-VERIFIED
+- No live BDRIS session or WhatsApp delivery test was run in this environment.
+- Foreign-country fuzzy-match suggestion + WhatsApp reaction selection has not been end-to-end implemented/verified in this build.
+- DOB/ID panel can only show records currently held in the V153 applicationSessions store; it does not merge the separate root V337 office-match JSON database.
+- Address parser/Gemini API matching is instrumented with previews and usage counts, but no live API key call was made here.
+- “//” skips generated certificate creation; the existing two-document upload path reuses the submitted primary image for the second slot. Confirm that this is acceptable for the specific BDRIS workflow before production use.

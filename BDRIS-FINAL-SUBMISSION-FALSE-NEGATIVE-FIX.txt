@@ -1,0 +1,17 @@
+BDRIS FINAL SUBMISSION FALSE-NEGATIVE FIX
+
+Issue:
+The BDRIS server can accept the final submission and navigate/reload the application tab. During that navigation the content-script message channel may temporarily disappear. The extension previously swallowed those transport errors and only trusted READ_SUBMIT_RESULT status from the old content-script instance. It then reported "BDRIS থেকে Submit-এর নিশ্চিত রেসপন্স পাওয়া যায়নি" even when the result page had loaded.
+
+Changes:
+- Extended final-result polling from 45 to 60 seconds.
+- Captures the original application URL before clicking Submit.
+- When content-script messaging fails during navigation, checks the actual BDRIS tab and reads its loaded DOM using the extension's existing scripting permission.
+- Detects application/tracking number labels, explicit Bangla/English success text, and a changed BDRIS result/receipt URL+title.
+- Does not click Submit again during recovery.
+- Continues to propagate explicit OTP, duplicate, and validation failures.
+
+Validation:
+- Node syntax check for AI-Extension/background.js passed.
+- ZIP integrity checked after packaging.
+- Live BDRIS submission was not available in this environment; verify with one controlled test application before production use.

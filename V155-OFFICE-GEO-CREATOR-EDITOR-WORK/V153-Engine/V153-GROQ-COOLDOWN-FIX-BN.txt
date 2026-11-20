@@ -1,0 +1,31 @@
+V153 Groq Model + JSON Settings Fix (Windows)
+
+Configured Groq chat-model allowlist:
+- openai/gpt-oss-20b
+- openai/gpt-oss-120b
+- qwen/qwen3.8-27b
+
+Generation request settings:
+- temperature = 0
+- reasoning_effort = "low"
+- response_format = {"type": "json_object"}
+- Prompt ends with: Return ONLY valid JSON. No explanation, no markdown.
+
+Behavior:
+- Unknown models and allam-2-7b are not attempted.
+- A 403 model permission error skips only that model and tries the next allowlisted model.
+- Invalid JSON response skips/cools down that model and tries the next one.
+- 429/5xx/timeout use bounded per-model cooldown and fallback.
+- Minimum 2-second gap between outgoing Groq completion requests in one server process.
+
+Important:
+- reasoning_effort="low" is documented by Groq for GPT-OSS 20B, GPT-OSS 120B and Qwen 3.8 27B.
+- JSON Object Mode requests valid JSON syntax; the application still validates its required fields/source schema.
+- A 2-second gap is pacing, not a guarantee against 429 rate limits. Respect Retry-After and do not repeatedly click Run.
+- Actual model access depends on the Groq project/account. This package was tested with mocked responses, not with your private API key.
+
+Windows:
+1. Back up the current project.
+2. Extract this ZIP over a copy of the project, preserving folder structure.
+3. Restart the React Parser/Python server process.
+4. Wait for any existing cooldown to expire, then run one test.

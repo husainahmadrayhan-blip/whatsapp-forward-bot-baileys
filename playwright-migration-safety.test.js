@@ -1,0 +1,13 @@
+ 'use strict';
+const assert=require('assert');
+const fs=require('fs');
+const manager=fs.readFileSync(require.resolve('./playwright-session-manager'),'utf8');
+const server=fs.readFileSync(require.resolve('./playwright-server'),'utf8');
+const content=fs.readFileSync(require.resolve('./playwright/content.js'),'utf8');
+assert.match(server,/app\.get\('\/'/,'Playwright root route must exist');
+assert.match(server,/\/sessions\/:id\/events/,'session events route must exist');
+assert.match(manager,/BDRIS_DOCUMENT_READY/,'document-ready event must be handled');
+assert.match(manager,/setInputFiles/,'upload must use Playwright file input');
+assert.doesNotMatch(content,/19875919471036920|MST NIPA AKTER/,'must not contain hard-coded applicant identity');
+assert.match(content,/birthPlaceLocationId|birthPlace/,'birthplace flow remains present');
+console.log('Playwright migration safety checks passed');

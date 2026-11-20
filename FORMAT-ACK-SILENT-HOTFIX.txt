@@ -1,0 +1,9 @@
+V337 / V153 FORMAT ACK SILENT HOTFIX
+
+- Removed the customer-facing message: "ফরম্যাট জমা হয়েছে জাম-xx ✅ / ডকুমেন্টস দেওয়ার সময় ৩ মিনিট। সর্বোচ্চ ৬টি।"
+- Removed the shorter group format acknowledgement too.
+- Format forwarding to the configured office remains unchanged.
+- The 3-minute document intake session and its existing document processing remain unchanged.
+- This change only suppresses the customer reply; it does not disable the document intake window.
+
+Validation: Node syntax check and ZIP integrity check.

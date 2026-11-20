@@ -1,0 +1,22 @@
+V155 /2 Birthplace Address Flow Fix
+
+সমস্যা:
+/2 mode-এ birthplace office ঠিক থাকলেও BDRIS content bridge স্থায়ী ঠিকানার JSON আবার বর্তমান ঠিকানায় ব্যবহার করছিল এবং copyPermAddrToPrsntAddr checkbox সবসময় checked করছিল। ফলে permanent ও present আলাদা হলেও BDRIS একই ঠিকানা কপি করত।
+
+সংশোধন:
+1. /2 mode-এ birthPlace = selected office-এর address থাকবে।
+2. presentAddress = selected office-এর presentAddress (না থাকলে office address fallback) থেকে পূরণ হবে।
+3. permanentAddress = reviewed/verified JSON-এর permanentAddress থেকে আলাদাভাবে পূরণ হবে।
+4. স্থায়ী ও বর্তমান ঠিকানা একই হলে তবেই copy checkbox checked হবে।
+5. দুই ঠিকানা আলাদা হলে cascade শুরু হওয়ার আগেই checkbox unchecked করা হবে; presentAddress নিজস্ব JSON object দিয়ে fill হবে এবং final location ID যাচাই হবে।
+6. একই ঠিকানা হলে BDRIS native copy path চালু থাকবে এবং copied location ID যাচাই হবে।
+
+পরীক্ষা:
+- node --check src/compat/bdris-content-bridge.js
+- node src/office-2-address-separation-regression.test.js
+- node src/react-application-office-modifiers.test.js
+- node src/session-recovery-regression.test.js
+- node src/dashboard-logs-regression.test.js
+
+সীমাবদ্ধতা:
+BDRIS live website-এ real application submit করে পরীক্ষা করা হয়নি। ZIP-এ source code ও regression checks রয়েছে; এটি live BDRIS end-to-end validation-এর দাবি করে না।

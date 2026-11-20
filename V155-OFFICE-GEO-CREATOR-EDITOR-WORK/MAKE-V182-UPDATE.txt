@@ -1,0 +1,8 @@
+V182 /make additive update
+- Old BRN+DOB text flow preserved.
+- /make now accepts BRC image: local OCR first, Gemini 3.5 Flash-Lite only if BRN/DOB missing.
+- Normal /make attempts OCR arithmetic CAPTCHA and auto-submits; manual CAPTCHA remains fallback.
+- Address prompt accepts old BN+EN two-line input OR full registration format.
+- Full format address extraction uses Gemini; if two distinct address pairs are found, bot asks 1/2 before PDF.
+- Gemini key persists in make-gemini-settings.json.
+- Port 3001 Make Original server exposes http://127.0.0.1:3001/make-settings for Save/Test.

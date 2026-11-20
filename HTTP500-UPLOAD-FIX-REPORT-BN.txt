@@ -1,0 +1,22 @@
+BDRIS Document Upload HTTP 500 Fix
+=================================
+
+সমস্যা:
+আগের API Upload Request-এ multipart Content-Type থাকলেও Extension-এর same-origin AJAX upload request-এর মতো X-CSRF-TOKEN, X-Requested-With, Accept এবং Origin headers পাঠানো হচ্ছিল না। BDRIS-এর Upload Controller/Security layer-এর সঙ্গে এই পার্থক্য 500 response-এর একটি সম্ভাব্য কারণ।
+
+পরিবর্তন:
+1. POST /admin/doc/upload-এ X-CSRF-TOKEN header যোগ করা হয়েছে (session-এর fresh CSRF থেকে)।
+2. X-Requested-With: XMLHttpRequest যোগ করা হয়েছে।
+3. Accept: application/json, text/javascript, */*; q=0.01 যোগ করা হয়েছে।
+4. Origin header যোগ করা হয়েছে।
+5. Multipart field `files` এবং attachmentType field name BDRIS Controller অনুযায়ী সংশোধন করা হয়েছে।
+6. HTTP error এলে sanitized response diagnostic-সহ error দেখাবে; Cookie, CSRF, OTP বা দীর্ঘ numeric identifier প্রকাশ করবে না।
+
+পরীক্ষা:
+- node --check bdris-api-client.js: PASS
+- node --check V153-Engine/src/index.js: PASS
+- bdris-api-bridge-test.js: 13/13 PASS
+- Upload mock test-এ multipart bytes, attachmentType, X-CSRF-TOKEN, X-Requested-With ও Origin header যাচাই হয়েছে।
+
+গুরুত্বপূর্ণ:
+এগুলো Local Mock Test। এই পরিবর্তনের পরেও Live BDRIS-এ Upload সফল হয়েছে বলে দাবি করা হচ্ছে না। যদি HTTP 500 থাকে, নতুন ZIP-এর Error message-এ server-এর sanitized diagnostic দেখা যাবে। সেটি ছাড়া BDRIS-এর internal 500 cause নিশ্চিত করা যাবে না।

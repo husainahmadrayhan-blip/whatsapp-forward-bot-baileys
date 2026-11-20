@@ -1,0 +1,36 @@
+V153 BDRIS RESPONSE DIAGNOSTIC FIX
+=================================
+
+কী পরিবর্তন হয়েছে
+-----------------
+1. Final submit-এর প্রতিটি response/redirect hop থেকে status, safe Location,
+   content-type, request id, page title, page kind এবং sanitized visible text রাখা হয়।
+2. Login/session, CSRF/security, OTP, duplicate, attachment, form validation,
+   server error এবং unknown response আলাদা errorCode-এ শ্রেণিবদ্ধ হয়।
+3. HTML-এর alert/error/invalid-feedback/danger/warning block থেকে সম্ভাব্য
+   error message আলাদাভাবে সংগ্রহ করা হয়।
+4. POST 302 + final 200-কে success ধরা হয় না। Official confirmation/application
+   number ছাড়া submit unconfirmed/rejected-ই থাকে।
+5. /bot/api/submit-এর failure response-এ sanitized diagnostics ফেরত যায়।
+   /bot/api/progress-এর application entry-তেও submitDiagnostics থাকে।
+6. Cookie, CSRF, OTP, session token, phone এবং লম্বা পরিচয় নম্বর redact করা হয়।
+
+যেখানে দেখবেন
+--------------
+POST /bot/api/submit response:
+  { ok:false, code, error, diagnostics }
+
+GET /bot/api/progress:
+  applications[].submitDiagnostics.redirectChain[]
+  applications[].submitDiagnostics.errorCode
+  applications[].submitDiagnostics.detectedError
+  applications[].submitDiagnostics.redirectChain[].visibleText
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+- এই পরিবর্তন response diagnosis দৃশ্যমান করে; BDRIS-এর অজানা server-side
+  validation rule নিজে থেকে অনুমান করে না।
+- Live BDRIS-এ বাস্তব আবেদন submit করে পরীক্ষা করা হয়নি।
+- যদি response-এ কোনো ব্যাখ্যামূলক error না থাকে, errorCode UNKNOWN_ERROR থাকবে
+  এবং sanitized response snippet/visibleText পাওয়া যাবে।
+- HTTP 200 একা কখনো success নয়।

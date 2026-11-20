@@ -1,0 +1,30 @@
+V153 Extension Upload Logic Review + API Session Fix
+
+Extension source reviewed:
+- background.js (V3.7.99): before document upload, activate the exact application tab, verify the BDRIS document page, save the original Chrome window geometry, set the window to a narrow 500-700px layout, then restore the original geometry after the second document is confirmed.
+- content.js (V3.7.99): injects the selected file into BDRIS native input using File + DataTransfer, waits for the file object to stabilize, selects the document type from the options belonging to that file (first/second document mapping), waits for the selected type to stabilize, waits for the BDRIS plugin binding, then clicks the BDRIS Start Upload button.
+- It verifies upload completion by checking that a new committed attachment row exists and that no upload/progress/type controls remain. It does not treat a click or HTTP 200 alone as success.
+- The second document creates/uses its own upload row. After both are confirmed, the Extension restores the window and proceeds to Preview/OTP.
+
+Why the API-only submit was failing:
+- The Extension submits from the same live BDRIS browser page and cookie session by clicking BDRIS' own Submit button.
+- The API-only client has its own cookie jar, so it must verify that its own application session remains authenticated and refresh the current CSRF token before final submit. A browser window resize itself does not authenticate an independent HTTP session.
+
+Changes in this ZIP:
+1. Before final submit, GET /br/application through the same per-application cookie jar.
+2. Detect a real login/auth redirect or login page before sending the final POST; do not classify an ordinary page as login only because the shared navigation contains the word “লগইন”.
+3. Extract the current CSRF token from the active application page and use it in the multipart submit body.
+4. Send the captured browser form-navigation headers (Accept, Origin, Referer, Cache-Control, Pragma); do not add X-Requested-With to the final form-navigation POST.
+5. Keep redirect diagnostics and official success gating. A 302->200 is not success unless the official response confirms it.
+6. Keep API-only architecture; no Puppeteer, Playwright, or Extension fallback added.
+
+Tests:
+- bdris-submit-response-capture.test.js: PASS (5 scenarios)
+- bdris-api-bridge-test.js: PASS (14/14)
+- bdris-api-contract-test.js: PASS
+- bdris-document-mapping-test.js: PASS (10 assertions)
+- bdris-separate-otp-mobile-test.js: PASS
+- v153-api-only-integration-test.js: PASS
+- udc-otp-client.test.js: PASS (14 assertions)
+
+Live BDRIS submission was not performed. If the API session check now reports SESSION_EXPIRED, that confirms the independent API session is not authenticated and the next fix must reproduce the missing authorized session bootstrap, not bypass the login check.

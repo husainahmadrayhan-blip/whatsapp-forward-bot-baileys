@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert/strict');const {createTracker,INTERVAL,DESTINATION}=require('./pending_format_reminders');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'v339-pending-'));let clock=100000;
+const file=path.join(dir,'pending.json'),log={log(){},warn(){}};let tracker=createTracker({file,now:()=>clock,log});let sent=[];const online={send:async(to,text)=>sent.push({to,text})};
+(async()=>{try{
+ const one={nameBn:'পরীক্ষা এক',nameEn:'TEST ONE',birthDate:'01/01/2000'},two={nameBn:'পরীক্ষা দুই',nameEn:'TEST TWO',birthDate:'02/01/2000'};
+ const id=tracker.track({owner:'self@lid',person:one});const other=tracker.track({owner:'customer@lid',person:two});assert(id&&other);assert.equal(tracker.track({owner:'self@lid',person:one}),id);
+ assert.equal(tracker.track({owner:'self@lid',person:{birthDate:'01/01/2000'}}),null);
+ clock+=INTERVAL-1;await tracker.tick(online);assert.equal(sent.length,0);
+ clock++;await tracker.tick(online);assert.equal(sent.length,2);assert.equal(sent[0].to,DESTINATION);assert.equal(sent[0].text,'পরীক্ষা এক\nTEST ONE');assert.equal(sent[1].text,'পরীক্ষা দুই\nTEST TWO');
+ await tracker.tick(online);assert.equal(sent.length,2);assert.equal(tracker.complete({id,applicationNumber:''}),false);
+ assert(tracker.complete({id,applicationNumber:'265123456'}));
+ tracker=createTracker({file,now:()=>clock,log});clock+=INTERVAL;await tracker.tick({...online,isConnected:()=>false});assert.equal(sent.length,2);
+ await tracker.tick(online);assert.equal(sent.length,3);assert.equal(sent[2].text,'পরীক্ষা দুই\nTEST TWO');
+ assert(tracker.complete({owner:'customer@lid',person:two,applicationNumber:'265123457'}));clock+=INTERVAL;await tracker.tick(online);assert.equal(sent.length,3);
+ const id3=tracker.track({owner:'group@g.us',person:{...one,nameEn:'NEW'}});clock+=INTERVAL;await tracker.tick({send:async()=>{throw Error('offline')}});assert.equal(sent.length,3);await tracker.tick(online);assert.equal(sent.length,4);
+ // Concurrent scheduler ticks must not duplicate sends.
+ clock+=INTERVAL;let release;const running=tracker.tick({send:()=>new Promise(resolve=>{release=resolve;})});await tracker.tick(online);assert.equal(sent.length,4);release();await running;
+ assert(tracker.complete({id:id3,applicationNumber:'265123458'}));clock+=INTERVAL;await tracker.tick(online);assert.equal(sent.length,4);
+ const s=fs.readFileSync('V153-Engine/src/index.js','utf8');
+ const vm=require('vm'),crypto=require('crypto');let replies=[];
+ const e={require:id=>id==='../../pending_format_reminders'?tracker:require(id),crypto,console:log,Date,module:{exports:{}},sessions:new Map(),persistState(){},send:async(jid,text)=>replies.push(text)};vm.createContext(e);
+ vm.runInContext(s.slice(s.indexOf('function completeFormatReminder('),s.indexOf('let officeMatchRegistrar = null;')),e);
+ e.module.exports.setFormatMatchRegistrar(()=>({recordType:'skipped-self'}));
+ const own={raw:'new own format',data:{person:{...one,nameEn:'OWN NEW'}}};assert(await e.persistParsedFormatMapping('bot-own@lid',own));assert(own.pendingFormatReminderId);assert.equal(replies.length,0);
+ assert(e.completeFormatReminder('bot-own@lid',own,'265123459'));clock+=INTERVAL;await tracker.tick(online);assert.equal(sent.length,4);
+ const count=JSON.parse(fs.readFileSync(file)).rows.length;
+ await e.persistParsedFormatMapping('old@lid',{raw:'old',data:{person:{...one,nameEn:'OLD RECOVERY'}}},false);assert.equal(JSON.parse(fs.readFileSync(file)).rows.length,count);
+assert.equal((s.match(/completeFormatReminder\(jid,otpSession,result.applicationNumber\)/g)||[]).length,2);assert(s.includes('persistParsedFormatMapping(jid,session,false)'));
+ console.log('PASS: new own/customer/group formats, one-hour repeats, names-only separate messages, restart, offline/failure retry, completion stop, dedup and concurrency; both submission paths wired');
+}finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

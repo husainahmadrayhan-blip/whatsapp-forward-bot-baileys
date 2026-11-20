@@ -1,0 +1,1330 @@
+{
+  "days": {
+    "2026-10-16": {
+      "gemini": {
+        "requests": 7,
+        "success": 5,
+        "failed": 2
+      },
+      "groq": {
+        "requests": 13,
+        "success": 13,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 4,
+        "success": 1,
+        "failed": 3
+      },
+      "mistral": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "sambanova": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "freellmapi": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "rules": {
+        "requests": 4,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-17": {
+      "gemini": {
+        "requests": 179,
+        "success": 168,
+        "failed": 11
+      },
+      "groq": {
+        "requests": 50,
+        "success": 48,
+        "failed": 2
+      },
+      "openrouter": {
+        "requests": 34,
+        "success": 26,
+        "failed": 8
+      },
+      "mistral": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "sambanova": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "freellmapi": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "rules": {
+        "requests": 42,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-18": {
+      "gemini": {
+        "requests": 203,
+        "success": 195,
+        "failed": 8
+      },
+      "groq": {
+        "requests": 29,
+        "success": 27,
+        "failed": 2
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-19": {
+      "gemini": {
+        "requests": 71,
+        "success": 69,
+        "failed": 2
+      },
+      "groq": {
+        "requests": 4,
+        "success": 4,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-24": {
+      "openrouter": {
+        "requests": 2,
+        "success": 2,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 2,
+        "success": 2,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      }
+    },
+    "2026-10-25": {
+      "gemini": {
+        "requests": 276,
+        "success": 260,
+        "failed": 16
+      },
+      "groq": {
+        "requests": 76,
+        "success": 70,
+        "failed": 6
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 1,
+        "failed": 2
+      },
+      "mistral": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "sambanova": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "freellmapi": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-26": {
+      "gemini": {
+        "requests": 205,
+        "success": 153,
+        "failed": 52
+      },
+      "groq": {
+        "requests": 52,
+        "success": 49,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 3,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "sambanova": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "freellmapi": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "rules": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-27": {
+      "gemini": {
+        "requests": 179,
+        "success": 165,
+        "failed": 14
+      },
+      "groq": {
+        "requests": 14,
+        "success": 13,
+        "failed": 1
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      }
+    },
+    "2026-10-28": {
+      "gemini": {
+        "requests": 207,
+        "success": 174,
+        "failed": 33
+      },
+      "groq": {
+        "requests": 33,
+        "success": 30,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 2,
+        "failed": 1
+      },
+      "mistral": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "sambanova": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "freellmapi": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "rules": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-29": {
+      "gemini": {
+        "requests": 180,
+        "success": 152,
+        "failed": 28
+      },
+      "groq": {
+        "requests": 28,
+        "success": 28,
+        "failed": 0
+      }
+    },
+    "2026-10-30": {
+      "gemini": {
+        "requests": 149,
+        "success": 128,
+        "failed": 21
+      },
+      "groq": {
+        "requests": 21,
+        "success": 20,
+        "failed": 1
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      }
+    },
+    "2026-10-31": {
+      "gemini": {
+        "requests": 145,
+        "success": 133,
+        "failed": 12
+      },
+      "groq": {
+        "requests": 12,
+        "success": 9,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 1,
+        "failed": 2
+      },
+      "mistral": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "sambanova": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "freellmapi": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-01": {
+      "gemini": {
+        "requests": 159,
+        "success": 145,
+        "failed": 13
+      },
+      "groq": {
+        "requests": 84,
+        "success": 70,
+        "failed": 14
+      },
+      "rules": {
+        "requests": 55,
+        "success": 0,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 26,
+        "success": 23,
+        "failed": 3
+      },
+      "mistral": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "cloudflare": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "freellmapi": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      }
+    },
+    "2026-11-02": {
+      "gemini": {
+        "requests": 183,
+        "success": 173,
+        "failed": 20
+      },
+      "groq": {
+        "requests": 89,
+        "success": 84,
+        "failed": 9
+      },
+      "openrouter": {
+        "requests": 37,
+        "success": 31,
+        "failed": 10
+      },
+      "mistral": {
+        "requests": 26,
+        "success": 0,
+        "failed": 26
+      },
+      "sambanova": {
+        "requests": 28,
+        "success": 0,
+        "failed": 27
+      },
+      "freellmapi": {
+        "requests": 25,
+        "success": 0,
+        "failed": 25
+      },
+      "rules": {
+        "requests": 54,
+        "success": 0,
+        "failed": 0
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-03": {
+      "gemini": {
+        "requests": 97,
+        "success": 76,
+        "failed": 75
+      },
+      "groq": {
+        "requests": 116,
+        "success": 107,
+        "failed": 44
+      },
+      "openrouter": {
+        "requests": 54,
+        "success": 48,
+        "failed": 47
+      },
+      "mistral": {
+        "requests": 35,
+        "success": 0,
+        "failed": 35
+      },
+      "sambanova": {
+        "requests": 34,
+        "success": 0,
+        "failed": 34
+      },
+      "freellmapi": {
+        "requests": 34,
+        "success": 0,
+        "failed": 34
+      },
+      "rules": {
+        "requests": 108,
+        "success": 0,
+        "failed": 0
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-04": {
+      "rules": {
+        "requests": 146,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 209,
+        "success": 126,
+        "failed": 117
+      },
+      "groq": {
+        "requests": 227,
+        "success": 82,
+        "failed": 166
+      },
+      "openrouter": {
+        "requests": 24,
+        "success": 16,
+        "failed": 19
+      },
+      "mistral": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "cloudflare": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "freellmapi": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      }
+    },
+    "2026-11-05": {
+      "groq": {
+        "requests": 187,
+        "success": 63,
+        "failed": 124
+      },
+      "gemini": {
+        "requests": 124,
+        "success": 7,
+        "failed": 117
+      },
+      "rules": {
+        "requests": 120,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-06": {
+      "groq": {
+        "requests": 131,
+        "success": 56,
+        "failed": 75
+      },
+      "gemini": {
+        "requests": 80,
+        "success": 61,
+        "failed": 19
+      },
+      "rules": {
+        "requests": 37,
+        "success": 0,
+        "failed": 0
+      },
+      "ollama": {
+        "requests": 12,
+        "success": 0,
+        "failed": 12
+      }
+    },
+    "2026-11-07": {
+      "groq": {
+        "requests": 182,
+        "success": 0,
+        "failed": 182
+      },
+      "gemini": {
+        "requests": 182,
+        "success": 168,
+        "failed": 14
+      },
+      "rules": {
+        "requests": 15,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-08": {
+      "groq": {
+        "requests": 256,
+        "success": 0,
+        "failed": 256
+      },
+      "gemini": {
+        "requests": 256,
+        "success": 208,
+        "failed": 48
+      },
+      "rules": {
+        "requests": 48,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-09": {
+      "groq": {
+        "requests": 316,
+        "success": 14,
+        "failed": 302
+      },
+      "gemini": {
+        "requests": 271,
+        "success": 217,
+        "failed": 54
+      },
+      "rules": {
+        "requests": 90,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-10": {
+      "groq": {
+        "requests": 234,
+        "success": 234,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 250,
+        "success": 128,
+        "failed": 122
+      }
+    },
+    "2026-11-11": {
+      "groq": {
+        "requests": 214,
+        "success": 214,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 205,
+        "success": 76,
+        "failed": 129
+      },
+      "rules": {
+        "requests": 81,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-12": {
+      "gemini": {
+        "requests": 69,
+        "success": 43,
+        "failed": 26
+      },
+      "rules": {
+        "requests": 33,
+        "success": 0,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 236,
+        "success": 233,
+        "failed": 1
+      }
+    },
+    "2026-11-13": {
+      "gemini": {
+        "requests": 3,
+        "success": 3,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 31,
+        "success": 31,
+        "failed": 0
+      }
+    },
+    "2026-11-14": {
+      "groq": {
+        "requests": 90,
+        "success": 90,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 116,
+        "success": 78,
+        "failed": 38
+      },
+      "rules": {
+        "requests": 68,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-15": {
+      "groq": {
+        "requests": 83,
+        "success": 83,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 59,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 111,
+        "success": 93,
+        "failed": 18
+      }
+    },
+    "2026-11-16": {
+      "gemini": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 346,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-17": {
+      "rules": {
+        "requests": 441,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 36,
+        "success": 8,
+        "failed": 28
+      },
+      "groq": {
+        "requests": 21,
+        "success": 21,
+        "failed": 0
+      }
+    },
+    "2026-11-18": {
+      "gemini": {
+        "requests": 7,
+        "success": 4,
+        "failed": 1
+      },
+      "rules": {
+        "requests": 295,
+        "success": 0,
+        "failed": 0
+      },
+      "gliner": {
+        "requests": 7,
+        "success": 7,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "groq": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      }
+    },
+    "2026-11-19": {
+      "rules": {
+        "requests": 135,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 178,
+        "success": 146,
+        "failed": 32
+      },
+      "groq": {
+        "requests": 32,
+        "success": 32,
+        "failed": 0
+      }
+    },
+    "2026-11-20": {
+      "rules": {
+        "requests": 19,
+        "success": 0,
+        "failed": 0
+      }
+    }
+  },
+  "recent": [
+    {
+      "time": "2026-11-20T09:25:41+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 30,
+      "preview": "আছে 15-09-2025 হবে 15-09-2026",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T09:24:36+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 30,
+      "preview": "আছে 15-09-2025 হবে 15-09-2026",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T08:57:42+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 582,
+      "preview": "নামঃ মুহাম্মদ ইফতেখার উদ্দীন Name: MUHAMMAD IFTEKHAR UDDIN জন্ম তারিখঃ ১৫/০৩/১৯৮০ সন্তান নংঃ ৯ম লিঙ্গঃ পুরুষ জন্মস্থানঃ দোহাজারী, চট্টগ্রাম। * সংক্ষিপ্ত ঠিকানা সম্পুর্ন এক লাইনে লিখে দেন* ______________ ঠিকানা বাংলা:৪২/বি, সালেক রোড, জিগাতলা, হাজারীবাগ, ঢাকা। ঠিকানা English: 42/B, Salekh Road, Zigatola, Hazaribagh, Dhaka ______________ পিতার নামঃ মোহাম্মদ খুল্ল্যা মিয়া Fathers name: MOHAMMAD KHULLAYA MEAH আইডিঃ 1511847464274 জন্মনিবন্ধনঃ জন্ম তারিখঃ05/08/1942 মাতার নামঃ সখিনা খাতুন Mother name: Sakhina Khatun আইডিঃ 1511847464273 জন্মনিবন্ধনঃ জন্ম তারিখঃ:10/10/1962",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T07:11:32+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 697,
+      "preview": "পসিবল ডুপ্লিকেট ডট ছাড়া করবেন ভাই, ঢাকা সিটি থেকে দিবেন ভাই , নতুন নিবন্ধনের তথ্য♦️ ★নাম: বিবি ফাতেমা ★ইংরেজী: Bibi Fatema ★জন্ম তারিখ: 01/01/2023 ★কত তম সন্তান: 2য় তম ★লিঙ্গঃ FEMALE ♦️পিতার তথ্য♦️ ★নাম বাংলায়ঃ হুমায়ুন কবির ★নাম ইংরেজিতেঃ Humaun Kabir ★আইডি নাম্বারঃ ★*জন্ম নিবন্ধন নম্বরঃ 19792617215127020 ★*জন্ম নিবন্ধন তারিখঃ 12/04/1979 ★জাতীয়তাঃ BANGLADESHI ♦️মাতার তথ্য♦️ ★নাম বাংলায়ঃ আয়েশা খাতুন ★নাম ইংরেজিতেঃ Aysha Khatun ★আইডি নাম্বারঃ ★*জন্ম নিবন্ধন নম্বরঃ 19952617215127021 ★*জন্ম নিবন্ধন তারিখঃ 13/01/1995 ★জাতীয়তাঃ Bangladeshi ♦️♦️♦️ঠিকানা:♦️♦️♦️ মামদি মৃধার টেক, আমিন বাজার-1348, সাভার, ঢাকা Mamody Medhar Tek, Amin Bazar-1348, Savar, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T07:11:29+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 697,
+      "preview": "পসিবল ডুপ্লিকেট ডট ছাড়া করবেন ভাই, ঢাকা সিটি থেকে দিবেন ভাই , নতুন নিবন্ধনের তথ্য♦️ ★নাম: বিবি ফাতেমা ★ইংরেজী: Bibi Fatema ★জন্ম তারিখ: 01/01/2023 ★কত তম সন্তান: 2য় তম ★লিঙ্গঃ FEMALE ♦️পিতার তথ্য♦️ ★নাম বাংলায়ঃ হুমায়ুন কবির ★নাম ইংরেজিতেঃ Humaun Kabir ★আইডি নাম্বারঃ ★*জন্ম নিবন্ধন নম্বরঃ 19792617215127020 ★*জন্ম নিবন্ধন তারিখঃ 12/04/1979 ★জাতীয়তাঃ BANGLADESHI ♦️মাতার তথ্য♦️ ★নাম বাংলায়ঃ আয়েশা খাতুন ★নাম ইংরেজিতেঃ Aysha Khatun ★আইডি নাম্বারঃ ★*জন্ম নিবন্ধন নম্বরঃ 19952617215127021 ★*জন্ম নিবন্ধন তারিখঃ 13/01/1995 ★জাতীয়তাঃ Bangladeshi ♦️♦️♦️ঠিকানা:♦️♦️♦️ মামদি মৃধার টেক, আমিন বাজার-1348, সাভার, ঢাকা Mamody Medhar Tek, Amin Bazar-1348, Savar, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T01:45:58+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 38,
+      "preview": "BRN: 20022692073107098 DOB: 30/06/2002",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:38:12+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 457,
+      "preview": "নাম বাংলায়: মোঃ নিরব হাসান নাম ইংরেজি : Md. Nirop Hassan জন্মতারিখ: ০৫ সেপ্টেম্বর ২০০৭ লিঙ্গ : পুরুষ পিতার নাম বাংলায়: মোঃ রমজান আলী পিতার নাম ইংরেজি : Md. Ramzan Ali মাতার নাম বাংলায়: মোছাঃ মুছলিমা খাতুন মাতার নাম ইংরেজি : Mst. Muslima Khatun ঠিকানা : দিগারকান্দা গ্রাম : মাঝিয়ালী পশ্চিম ওয়ার্ড: ৩ ইউনিয়ন : ২ নং বানিয়ালা ইউনিয়ন পোস্ট অফিস : মাঝিয়ালী থানা: তারাকান্দা উপজেলা: তারাকান্দা জেলা: ময়মনসিংহ বিভাগ : ময়মনসিংহ জন্মস্থান: ময়মনসিংহ",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:38:07+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 457,
+      "preview": "নাম বাংলায়: মোঃ নিরব হাসান নাম ইংরেজি : Md. Nirop Hassan জন্মতারিখ: ০৫ সেপ্টেম্বর ২০০৭ লিঙ্গ : পুরুষ পিতার নাম বাংলায়: মোঃ রমজান আলী পিতার নাম ইংরেজি : Md. Ramzan Ali মাতার নাম বাংলায়: মোছাঃ মুছলিমা খাতুন মাতার নাম ইংরেজি : Mst. Muslima Khatun ঠিকানা : দিগারকান্দা গ্রাম : মাঝিয়ালী পশ্চিম ওয়ার্ড: ৩ ইউনিয়ন : ২ নং বানিয়ালা ইউনিয়ন পোস্ট অফিস : মাঝিয়ালী থানা: তারাকান্দা উপজেলা: তারাকান্দা জেলা: ময়মনসিংহ বিভাগ : ময়মনসিংহ জন্মস্থান: ময়মনসিংহ",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:27:34+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 288,
+      "preview": "মোঃ আজিম উদ্দিন Md Azim Uddin 01/01/1976 পিতা: মোঃ আব্দুর রহমান Father: Md Abdur Rahman মাতা: মোছাঃ আজিরন বেগম Mother: Mst Aziron Begum ঠিকানা: গ্রামঃ বিশ্বনাথ, ডাকঘরঃ ভায়ারহাট, উপজেলাঃ কাউনিয়া, জেলাঃ রংপুর। Address : Vill: Bishwanath, Post: Vayarhat, Up: Kauniya, Dist: Rangpur.",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:27:14+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 288,
+      "preview": "মোঃ আজিম উদ্দিন Md Azim Uddin 01\\01\\1976 পিতা: মোঃ আব্দুর রহমান Father: Md Abdur Rahman মাতা: মোছাঃ আজিরন বেগম Mother: Mst Aziron Begum ঠিকানা: গ্রামঃ বিশ্বনাথ, ডাকঘরঃ ভায়ারহাট, উপজেলাঃ কাউনিয়া, জেলাঃ রংপুর। Address : Vill: Bishwanath, Post: Vayarhat, Up: Kauniya, Dist: Rangpur.",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:20:47+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 660,
+      "preview": "নতুন নিবন্ধনের তথ্য নাম: বাংলায়ঃ মোছাঃ মোমেনা খাতুন ইংরেজী: MST. MOMENA KHATUN জন্ম তারিখ: 15 DEC 1982 কত তম সন্তান: 03 লিঙ্গঃ নারী পিতার তথ্য নাম বাংলায়ঃ ফজর সরদার নাম ইংরেজিতেঃ Fojor Sordar আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI মাতার তথ্য নাম বাংলায়ঃ সখিনা খাতুন নাম ইংরেজিতেঃ Sokhina Khatun আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI ঠিকানা গ্রামঃ বালিথা এল্লারচর Village: Balitha Ellarchor ডাকঘর : এল্লারচর ইউনিয়নঃ ফিংড়ী Postoffice : Ellarchor Post code: 9400 উপজেলাঃ সাতক্ষীরা সদর Upzala: Satkhira Sadar জেলা: সাতক্ষীরা Districts: Satkhira বিভাগঃ খুলনা Divition: Khulna ওয়ার্ডঃ 02 Holding Number: 198",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:20:42+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 660,
+      "preview": "নতুন নিবন্ধনের তথ্য নাম: বাংলায়ঃ মোছাঃ মোমেনা খাতুন ইংরেজী: MST. MOMENA KHATUN জন্ম তারিখ: 15 DEC 1982 কত তম সন্তান: 03 লিঙ্গঃ নারী পিতার তথ্য নাম বাংলায়ঃ ফজর সরদার নাম ইংরেজিতেঃ Fojor Sordar আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI মাতার তথ্য নাম বাংলায়ঃ সখিনা খাতুন নাম ইংরেজিতেঃ Sokhina Khatun আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI ঠিকানা গ্রামঃ বালিথা এল্লারচর Village: Balitha Ellarchor ডাকঘর : এল্লারচর ইউনিয়নঃ ফিংড়ী Postoffice : Ellarchor Post code: 9400 উপজেলাঃ সাতক্ষীরা সদর Upzala: Satkhira Sadar জেলা: সাতক্ষীরা Districts: Satkhira বিভাগঃ খুলনা Divition: Khulna ওয়ার্ডঃ 02 Holding Number: 198",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:16:40+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 660,
+      "preview": "নতুন নিবন্ধনের তথ্য নাম: বাংলায়ঃ মোছাঃ মোমেনা খাতুন ইংরেজী: MST. MOMENA KHATUN জন্ম তারিখ: 15 DEC 1982 কত তম সন্তান: 03 লিঙ্গঃ নারী পিতার তথ্য নাম বাংলায়ঃ ফজর সরদার নাম ইংরেজিতেঃ Fojor Sordar আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI মাতার তথ্য নাম বাংলায়ঃ সখিনা খাতুন নাম ইংরেজিতেঃ Sokhina Khatun আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI ঠিকানা গ্রামঃ বালিথা এল্লারচর Village: Balitha Ellarchor ডাকঘর : এল্লারচর ইউনিয়নঃ ফিংড়ী Postoffice : Ellarchor Post code: 9400 উপজেলাঃ সাতক্ষীরা সদর Upzala: Satkhira Sadar জেলা: সাতক্ষীরা Districts: Satkhira বিভাগঃ খুলনা Divition: Khulna ওয়ার্ডঃ 02 Holding Number: 198",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:16:35+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 660,
+      "preview": "নতুন নিবন্ধনের তথ্য নাম: বাংলায়ঃ মোছাঃ মোমেনা খাতুন ইংরেজী: MST. MOMENA KHATUN জন্ম তারিখ: 15 DEC 1982 কত তম সন্তান: 03 লিঙ্গঃ নারী পিতার তথ্য নাম বাংলায়ঃ ফজর সরদার নাম ইংরেজিতেঃ Fojor Sordar আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI মাতার তথ্য নাম বাংলায়ঃ সখিনা খাতুন নাম ইংরেজিতেঃ Sokhina Khatun আইডি নাম্বারঃ N/A জন্ম নিবন্ধন নম্বরঃ N/A জাতীয়তাঃ BANGLADESHI ঠিকানা গ্রামঃ বালিথা এল্লারচর Village: Balitha Ellarchor ডাকঘর : এল্লারচর ইউনিয়নঃ ফিংড়ী Postoffice : Ellarchor Post code: 9400 উপজেলাঃ সাতক্ষীরা সদর Upzala: Satkhira Sadar জেলা: সাতক্ষীরা Districts: Satkhira বিভাগঃ খুলনা Divition: Khulna ওয়ার্ডঃ 02 Holding Number: 198",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:13:17+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 395,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ 19881218572010483 30/06/1988 মোঃ জাহিদুল আমীন ভূইঁয়া Md Jahidul Amin Bhuiya মাতার নামঃ 19941210454126860 07/11/1994 খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:13:13+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 395,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ 19881218572010483 30/06/1988 মোঃ জাহিদুল আমীন ভূইঁয়া Md Jahidul Amin Bhuiya মাতার নামঃ 19941210454126860 07/11/1994 খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:09:15+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 396,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ 19881218572010483 30/06/1988 মোঃ জাহিদুল আমীন ভূইঁয়া Md. Jahidul Amin Bhuiay মাতার নামঃ 19941210454126860 07/11/1994 খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:09:11+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 396,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ 19881218572010483 30/06/1988 মোঃ জাহিদুল আমীন ভূইঁয়া Md. Jahidul Amin Bhuiay মাতার নামঃ 19941210454126860 07/11/1994 খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-20T00:07:54+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 396,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ 19881218572010483 30/06/1988 মোঃ জাহিদুল আমীন ভূইঁয়া Md. Jahidul Amin Bhuiay মাতার নামঃ 19941210454126860 07/11/1994 খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:57:35+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 631,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 1999-12-30 মাতা: সোনিয়া বেগম Mother: SONIYA BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:57:30+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 631,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 1999-12-30 মাতা: সোনিয়া বেগম Mother: SONIYA BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:57:22+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 155,
+      "preview": "[১৯/১১ ১০:২১ PM] অবুঝ মন: 1 1304109630 [১৯/১১ ১০:২১ PM] অবুঝ মন: 2 1304099578 [১৯/১১ ১০:২১ PM] অবুঝ মন: 3 1304110294 [১৯/১১ ১০:২১ PM] অবুঝ মন: 4 1304112807",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:53:13+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:53:09+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:49:34+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 631,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 1999-12-30 মাতা: সোনিয়া বেগম Mother: SONIYA BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:49:30+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 631,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 1999-12-30 মাতা: সোনিয়া বেগম Mother: SONIYA BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:47:18+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:47:14+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:44:48+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 631,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 1999-12-30 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:43:09+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:43:05+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 248,
+      "preview": "নামঃ হাফিজুর রহমান রবিন Hafizur Rahman Robin জন্ম তারিখঃ 19-10-2004 লিঙ্গঃ পুরুষ পিতার নামঃ শুক্কুর আলী Sukkur Ali মাতার নামঃ আছমা' Asma' ঠিকানাঃ ৫১৪ শিমরাইলকান্দি,ওয়ার্ড নং : ১১, ব্রাহ্মণবাড়িয়া - ৩৪০০, ব্রাহ্মণবাড়িয়া পৌরসভা, ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:37:12+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 572,
+      "preview": "নামঃ তন্নিমা আক্তার স্বর্না NAME: TONNIMA AKTER SHORNA সন্তানের ক্রমঃ 2 লিঙ্গঃ মেয়ে জন্ম তারিখঃ 14/02/2008 পিতার নামঃ মোঃ সাইফুল ইসলাম Father Name : MD SAIFUL ISLAM পিতার জন্ম নিবন্ধন নাম্বার: এন আইডি নাম্বার: 19711596540000002 জন্ম তারিখঃ 25-06-1971 মাতার নামঃ মোছাঃ চম্পা আক্তার Mother Name: MST CHAMPA AKTER মাতার জন্ম নিবন্ধন নাম্বার: এন আইডি নাম্বারঃ 6424884507 জন্ম তারিখঃ 15-01-1980 ঠিকানা: স্থায়ী ঠিকানা: গ্রাম:বলাই শিমুল ডাকঘর : আশুজিয়া ২৪০০, উপজেলা : কেন্দুয়া , জেলা : নেত্রকোনা C/O: Vill: Bolaishimul, P.O: Ashujia 2400, Upazila: Kendua, Dis: Netrokona",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:37:07+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 572,
+      "preview": "নামঃ তন্নিমা আক্তার স্বর্না NAME: TONNIMA AKTER SHORNA সন্তানের ক্রমঃ 2 লিঙ্গঃ মেয়ে জন্ম তারিখঃ 14/02/2008 পিতার নামঃ মোঃ সাইফুল ইসলাম Father Name : MD SAIFUL ISLAM পিতার জন্ম নিবন্ধন নাম্বার: এন আইডি নাম্বার: 19711596540000002 জন্ম তারিখঃ 25-06-1971 মাতার নামঃ মোছাঃ চম্পা আক্তার Mother Name: MST CHAMPA AKTER মাতার জন্ম নিবন্ধন নাম্বার: এন আইডি নাম্বারঃ 6424884507 জন্ম তারিখঃ 15-01-1980 ঠিকানা: স্থায়ী ঠিকানা: গ্রাম:বলাই শিমুল ডাকঘর : আশুজিয়া ২৪০০, উপজেলা : কেন্দুয়া , জেলা : নেত্রকোনা C/O: Vill: Bolaishimul, P.O: Ashujia 2400, Upazila: Kendua, Dis: Netrokona",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:35:51+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:35:47+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:34:56+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 967,
+      "preview": "নতুন জন্ম নিবন্ধন অর্ডার Type: 💥 পসিবল 💥 Data: 📝 *ব্যক্তিগত তথ্য ফরম* ━━━━━━━━━━ এই আইডিতে, আপনার এনআইডি ডকুমেন্টস গুলো সাবমিট করবেন ✅ ━━━━━━━━━━ 📝 *ব্যক্তিগত তথ্য ফরম* *🔹 নাম (বাংলা): সহিদুল ইসলাম *🔹 Name (English): SOHIDUL ISLAM *🔹 পিতার নাম (বাংলা): মোহাম্মদ মুছা মিয়া *🔹 Father's Name: MUHAMMED MUSA MIAH *🔹 মাতার নাম (বাংলা): তাহেরের নেছা *🔹 Mother's Name: TAHARAR NASA *🔹 জন্মতারিখ: ১৮/০৮/১৯৯৬ (১৮ আগস্ট, ১৯৯৬) *🔹 Date of Birth:18/08/1996 (18 AUG, 1996) *🔹 লিঙ্গ: MALE *🔹 সন্তানক্রমে: ১ম *🔹 মোবাইল নম্বর: *🔹 ঠিকানা (বাংলা): গ্রাম- রাজনগর, ওয়ার্ড- ০৯ , ডাকঘর- ফাজিলপুর, ইউনিয়ন- ফাজিলপুর, উপজেলা- ফেনী সদর, জেলা- ফেনী *🔹 ঠিকানা (English): VILL- RAJNAGAR, WARD- 09, P/O- FAZILPUR, UNION- FAZILPUR, SUB-DIST- FENI SADAR, DIST- FENI *🔹 পিতার জন্মনিবন্ধন নম্বর: *🔹 পিতার NID: 6413550275 *🔹 পিতার জন্",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:34:51+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 967,
+      "preview": "নতুন জন্ম নিবন্ধন অর্ডার Type: 💥 পসিবল 💥 Data: 📝 *ব্যক্তিগত তথ্য ফরম* ━━━━━━━━━━ এই আইডিতে, আপনার এনআইডি ডকুমেন্টস গুলো সাবমিট করবেন ✅ ━━━━━━━━━━ 📝 *ব্যক্তিগত তথ্য ফরম* *🔹 নাম (বাংলা): সহিদুল ইসলাম *🔹 Name (English): SOHIDUL ISLAM *🔹 পিতার নাম (বাংলা): মোহাম্মদ মুছা মিয়া *🔹 Father's Name: MUHAMMED MUSA MIAH *🔹 মাতার নাম (বাংলা): তাহেরের নেছা *🔹 Mother's Name: TAHARAR NASA *🔹 জন্মতারিখ: ১৮/০৮/১৯৯৬ (১৮ আগস্ট, ১৯৯৬) *🔹 Date of Birth:18/08/1996 (18 AUG, 1996) *🔹 লিঙ্গ: MALE *🔹 সন্তানক্রমে: ১ম *🔹 মোবাইল নম্বর: *🔹 ঠিকানা (বাংলা): গ্রাম- রাজনগর, ওয়ার্ড- ০৯ , ডাকঘর- ফাজিলপুর, ইউনিয়ন- ফাজিলপুর, উপজেলা- ফেনী সদর, জেলা- ফেনী *🔹 ঠিকানা (English): VILL- RAJNAGAR, WARD- 09, P/O- FAZILPUR, UNION- FAZILPUR, SUB-DIST- FENI SADAR, DIST- FENI *🔹 পিতার জন্মনিবন্ধন নম্বর: *🔹 পিতার NID: 6413550275 *🔹 পিতার জন্",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:31:33+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:31:29+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:30:49+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 967,
+      "preview": "নতুন জন্ম নিবন্ধন অর্ডার Type: 💥 পসিবল 💥 Data: 📝 *ব্যক্তিগত তথ্য ফরম* ━━━━━━━━━━ এই আইডিতে, আপনার এনআইডি ডকুমেন্টস গুলো সাবমিট করবেন ✅ ━━━━━━━━━━ 📝 *ব্যক্তিগত তথ্য ফরম* *🔹 নাম (বাংলা): সহিদুল ইসলাম *🔹 Name (English): SOHIDUL ISLAM *🔹 পিতার নাম (বাংলা): মোহাম্মদ মুছা মিয়া *🔹 Father's Name: MUHAMMED MUSA MIAH *🔹 মাতার নাম (বাংলা): তাহেরের নেছা *🔹 Mother's Name: TAHARAR NASA *🔹 জন্মতারিখ: ১৮/০৮/১৯৯৬ (১৮ আগস্ট, ১৯৯৬) *🔹 Date of Birth:18/08/1996 (18 AUG, 1996) *🔹 লিঙ্গ: MALE *🔹 সন্তানক্রমে: ১ম *🔹 মোবাইল নম্বর: *🔹 ঠিকানা (বাংলা): গ্রাম- রাজনগর, ওয়ার্ড- ০৯ , ডাকঘর- ফাজিলপুর, ইউনিয়ন- ফাজিলপুর, উপজেলা- ফেনী সদর, জেলা- ফেনী *🔹 ঠিকানা (English): VILL- RAJNAGAR, WARD- 09, P/O- FAZILPUR, UNION- FAZILPUR, SUB-DIST- FENI SADAR, DIST- FENI *🔹 পিতার জন্মনিবন্ধন নম্বর: *🔹 পিতার NID: 6413550275 *🔹 পিতার জন্",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:30:45+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 967,
+      "preview": "নতুন জন্ম নিবন্ধন অর্ডার Type: 💥 পসিবল 💥 Data: 📝 *ব্যক্তিগত তথ্য ফরম* ━━━━━━━━━━ এই আইডিতে, আপনার এনআইডি ডকুমেন্টস গুলো সাবমিট করবেন ✅ ━━━━━━━━━━ 📝 *ব্যক্তিগত তথ্য ফরম* *🔹 নাম (বাংলা): সহিদুল ইসলাম *🔹 Name (English): SOHIDUL ISLAM *🔹 পিতার নাম (বাংলা): মোহাম্মদ মুছা মিয়া *🔹 Father's Name: MUHAMMED MUSA MIAH *🔹 মাতার নাম (বাংলা): তাহেরের নেছা *🔹 Mother's Name: TAHARAR NASA *🔹 জন্মতারিখ: ১৮/০৮/১৯৯৬ (১৮ আগস্ট, ১৯৯৬) *🔹 Date of Birth:18/08/1996 (18 AUG, 1996) *🔹 লিঙ্গ: MALE *🔹 সন্তানক্রমে: ১ম *🔹 মোবাইল নম্বর: *🔹 ঠিকানা (বাংলা): গ্রাম- রাজনগর, ওয়ার্ড- ০৯ , ডাকঘর- ফাজিলপুর, ইউনিয়ন- ফাজিলপুর, উপজেলা- ফেনী সদর, জেলা- ফেনী *🔹 ঠিকানা (English): VILL- RAJNAGAR, WARD- 09, P/O- FAZILPUR, UNION- FAZILPUR, SUB-DIST- FENI SADAR, DIST- FENI *🔹 পিতার জন্মনিবন্ধন নম্বর: *🔹 পিতার NID: 6413550275 *🔹 পিতার জন্",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:30:37+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 967,
+      "preview": "নতুন জন্ম নিবন্ধন অর্ডার Type: 💥 পসিবল 💥 Data: 📝 *ব্যক্তিগত তথ্য ফরম* ━━━━━━━━━━ এই আইডিতে, আপনার এনআইডি ডকুমেন্টস গুলো সাবমিট করবেন ✅ ━━━━━━━━━━ 📝 *ব্যক্তিগত তথ্য ফরম* *🔹 নাম (বাংলা): সহিদুল ইসলাম *🔹 Name (English): SOHIDUL ISLAM *🔹 পিতার নাম (বাংলা): মোহাম্মদ মুছা মিয়া *🔹 Father's Name: MUHAMMED MUSA MIAH *🔹 মাতার নাম (বাংলা): তাহেরের নেছা *🔹 Mother's Name: TAHARAR NASA *🔹 জন্মতারিখ: ১৮/০৮/১৯৯৬ (১৮ আগস্ট, ১৯৯৬) *🔹 Date of Birth:18/08/1996 (18 AUG, 1996) *🔹 লিঙ্গ: MALE *🔹 সন্তানক্রমে: ১ম *🔹 মোবাইল নম্বর: *🔹 ঠিকানা (বাংলা): গ্রাম- রাজনগর, ওয়ার্ড- ০৯ , ডাকঘর- ফাজিলপুর, ইউনিয়ন- ফাজিলপুর, উপজেলা- ফেনী সদর, জেলা- ফেনী *🔹 ঠিকানা (English): VILL- RAJNAGAR, WARD- 09, P/O- FAZILPUR, UNION- FAZILPUR, SUB-DIST- FENI SADAR, DIST- FENI *🔹 পিতার জন্মনিবন্ধন নম্বর: *🔹 পিতার NID: 6413550275 *🔹 পিতার জন্",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:28:32+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 334,
+      "preview": "নামঃ জারিন তাসনিম ফাইজা' Jarin tasnim Faiza' জন্ম তারিখঃ 18/04/2020 লিঙ্গঃ মহিলা পিতার নামঃ মোঃ জাহিদুল আমীন ভূইঁয়া Md. Jahidul Amin Bhuiay মাতার নামঃ খাদিজাতুল পুস্প Khadizatul Puspo ঠিকানাঃ ওয়ার্ড - ০৮,গুলপুকুরিয়া, শাহপুর,রতনপুর, নবীনগর, ব্রাহ্মণবাড়িয়া Ward No : 08, Gulpokoria, Shahpur, Ratanpur, Nabinagar, Brahmanbaria",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:27:55+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 421,
+      "preview": "জন্মনিবন্ধন তথ্য ফর্ম আইজাক নিউটন নাম বাংলাঃ তারানা শামিম Name English : TARANA SHAMIM লিঙ্গঃ মহিলা Date of Birth : 16-AUGUST-1971 জন্মস্থানঃ খুলনা Place of Birth : KHULNA পিতার নামঃ শামিম খান Father's Name :SHAMIM KHAN মাতার নামঃ খাইরুন নাহার Mother's Name : KHAIRUN NAHAR স্থায়ী ঠিকানা : ৮১, সেন্ট্রাল রোড, নিউ মার্কেট, ঢাকা-১২০৫,ঢাকা Permanent Address: 81, Central Road, New Market, Dhaka-1205, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:27:11+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 421,
+      "preview": "জন্মনিবন্ধন তথ্য ফর্ম আইজাক নিউটন নাম বাংলাঃ তারানা শামিম Name English : TARANA SHAMIM লিঙ্গঃ মহিলা Date of Birth : 16-AUGUST-1971 জন্মস্থানঃ খুলনা Place of Birth : KHULNA পিতার নামঃ শামিম খান Father's Name :SHAMIM KHAN মাতার নামঃ খাইরুন নাহার Mother's Name : KHAIRUN NAHAR স্থায়ী ঠিকানা : ৮১, সেন্ট্রাল রোড, নিউ মার্কেট, ঢাকা-১২০৫,ঢাকা Permanent Address: 81, Central Road, New Market, Dhaka-1205, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:27:07+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 421,
+      "preview": "জন্মনিবন্ধন তথ্য ফর্ম আইজাক নিউটন নাম বাংলাঃ তারানা শামিম Name English : TARANA SHAMIM লিঙ্গঃ মহিলা Date of Birth : 16-AUGUST-1971 জন্মস্থানঃ খুলনা Place of Birth : KHULNA পিতার নামঃ শামিম খান Father's Name :SHAMIM KHAN মাতার নামঃ খাইরুন নাহার Mother's Name : KHAIRUN NAHAR স্থায়ী ঠিকানা : ৮১, সেন্ট্রাল রোড, নিউ মার্কেট, ঢাকা-১২০৫,ঢাকা Permanent Address: 81, Central Road, New Market, Dhaka-1205, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:17:25+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 59,
+      "preview": "ভাই অর্জিনাল সার্টিফিকেট আছে মেয়ে কাজ ২০০৭ কাজ হবে কি আজকে?",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:16:28+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 542,
+      "preview": "যারা জন্ম নিবন্ধন জমা দিবে নিচের এটা পূরণ করে ইনবক্সে জমা দিন ডট হবে জন্মস্থান: ব্রাহ্মণবাড়িয়া নাম (বাংলা): রামীম আহমেদ Name (English): RAMIM AHMED জন্ম তারিখ: 10-09-2007 কত তম সন্তান: ১ম লিঙ্গ: পুরুষ পিতার নাম (বাংলা): মোঃ হান্নান মিয়া Father's Name (Eng): MD HANNAN MIA মাতার নাম (বাংলা): রাশেদা আক্তার Mother's Name (Eng): RASHEDA AKTER ঠিকানা: গ্রামঃ শাহপুর, ডাকঘরঃ মীর শাহপুর, ওয়ার্ড নং: 2, উপজেলাঃ কসবা, জেলাঃ ব্রাহ্মণবাড়িয়া। Address: Vill: SHAHPUR, POST OFFICE: MIR SHAHPUR-3460, WARD NO: 2, UPAZILA: KASBA, DIST: BRAHMANBARIA",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:16:24+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 542,
+      "preview": "যারা জন্ম নিবন্ধন জমা দিবে নিচের এটা পূরণ করে ইনবক্সে জমা দিন ডট হবে জন্মস্থান: ব্রাহ্মণবাড়িয়া নাম (বাংলা): রামীম আহমেদ Name (English): RAMIM AHMED জন্ম তারিখ: 10-09-2007 কত তম সন্তান: ১ম লিঙ্গ: পুরুষ পিতার নাম (বাংলা): মোঃ হান্নান মিয়া Father's Name (Eng): MD HANNAN MIA মাতার নাম (বাংলা): রাশেদা আক্তার Mother's Name (Eng): RASHEDA AKTER ঠিকানা: গ্রামঃ শাহপুর, ডাকঘরঃ মীর শাহপুর, ওয়ার্ড নং: 2, উপজেলাঃ কসবা, জেলাঃ ব্রাহ্মণবাড়িয়া। Address: Vill: SHAHPUR, POST OFFICE: MIR SHAHPUR-3460, WARD NO: 2, UPAZILA: KASBA, DIST: BRAHMANBARIA",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:14:54+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:14:49+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 245,
+      "preview": "মোঃ রনি মিয়া MD. Roni mia জন্ম তারিখঃ 15-11-2004 লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ জাকির হোসেন Md. jakir Hossain মাতার নামঃ সাবিনা বেগম' Sabina Begum' ঠিকানাঃ ভাদুঘর উওর পাড়া নাছিরপুর ১১ নং ওয়ার্ড ব্রাহ্মণবাড়িয়া পৌরসভা ব্রাহ্মণবাড়িয়া সদর",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:14:37+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 542,
+      "preview": "যারা জন্ম নিবন্ধন জমা দিবে নিচের এটা পূরণ করে ইনবক্সে জমা দিন ডট হবে জন্মস্থান: ব্রাহ্মণবাড়িয়া নাম (বাংলা): রামীম আহমেদ Name (English): RAMIM AHMED জন্ম তারিখ: 10-09-2007 কত তম সন্তান: ১ম লিঙ্গ: পুরুষ পিতার নাম (বাংলা): মোঃ হান্নান মিয়া Father's Name (Eng): MD HANNAN MIA মাতার নাম (বাংলা): রাশেদা আক্তার Mother's Name (Eng): RASHEDA AKTER ঠিকানা: গ্রামঃ শাহপুর, ডাকঘরঃ মীর শাহপুর, ওয়ার্ড নং: 2, উপজেলাঃ কসবা, জেলাঃ ব্রাহ্মণবাড়িয়া। Address: Vill: SHAHPUR, POST OFFICE: MIR SHAHPUR-3460, WARD NO: 2, UPAZILA: KASBA, DIST: BRAHMANBARIA",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:14:33+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 542,
+      "preview": "যারা জন্ম নিবন্ধন জমা দিবে নিচের এটা পূরণ করে ইনবক্সে জমা দিন ডট হবে জন্মস্থান: ব্রাহ্মণবাড়িয়া নাম (বাংলা): রামীম আহমেদ Name (English): RAMIM AHMED জন্ম তারিখ: 10-09-2007 কত তম সন্তান: ১ম লিঙ্গ: পুরুষ পিতার নাম (বাংলা): মোঃ হান্নান মিয়া Father's Name (Eng): MD HANNAN MIA মাতার নাম (বাংলা): রাশেদা আক্তার Mother's Name (Eng): RASHEDA AKTER ঠিকানা: গ্রামঃ শাহপুর, ডাকঘরঃ মীর শাহপুর, ওয়ার্ড নং: 2, উপজেলাঃ কসবা, জেলাঃ ব্রাহ্মণবাড়িয়া। Address: Vill: SHAHPUR, POST OFFICE: MIR SHAHPUR-3460, WARD NO: 2, UPAZILA: KASBA, DIST: BRAHMANBARIA",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:07:53+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 637,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 30 DECEMBER 1999 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:07:48+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 637,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ মাতাঃ 19990915419111647 30 DECEMBER 1999 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:07:18+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 630,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ 19990915419111647 30 DECEMBER 1999 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:07:13+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 630,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ 19990915419111647 30 DECEMBER 1999 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:06:55+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 630,
+      "preview": "নাম,মোঃ ইমাম হোসেন Name:Md lmam Hossain জন্ম তারিখ:11/1 /2020 জন্মস্থান: BHOLA লিঙ্গ:পুরুষ 19990915419111647 30 DECEMBER 1999 মাতা: সোনিয়া বেগম Mother: SONIYI BEGUM মাতার জাতীয়তা:বাংলাদেশী Nnationality:Bangladeshi পিতাঃ 19847511047103332 01 MARCH 1984 পিতা:মানিক Father: MANIK পিতার জাতীয়তা:বাংলাদেশী Nationality:Bangladeshi Place of Birth: Bangladesh Lalmohan স্থায়ী ঠিকানা: স্থায়ী ঠিকানাঃ বাসা,হোল্ডিং রতন মাজি বাড়ি, গ্রাম,রাস্তা,চর লেংগুটিয়া ডাকঘর সাজির হাট,৮৩৩০, লালমোহন,ভোলা, permanent address:Permanent Address: Ratan Maji Bari (House/Holding), Char Lengutia, Sajir Hat Post Office, Lalmohan, Bhola – 8330",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T23:06:47+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 421,
+      "preview": "জন্মনিবন্ধন তথ্য ফর্ম আইজাক নিউটন নাম বাংলাঃ তারানা শামিম Name English : TARANA SHAMIM লিঙ্গঃ মহিলা Date of Birth : 16-AUGUST-1971 জন্মস্থানঃ খুলনা Place of Birth : KHULNA পিতার নামঃ শামিম খান Father's Name :SHAMIM KHAN মাতার নামঃ খাইরুন নাহার Mother's Name : KHAIRUN NAHAR স্থায়ী ঠিকানা : ৮১, সেন্ট্রাল রোড, নিউ মার্কেট, ঢাকা-১২০৫,ঢাকা Permanent Address: 81, Central Road, New Market, Dhaka-1205, Dhaka",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-19T22:59:38+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 457,
+      "preview": "নাম বাংলায়: মোঃ নিরব হাসান নাম ইংরেজি : Md. Nirop Hassan জন্মতারিখ: ০৫ সেপ্টেম্বর ২০০৭ লিঙ্গ : পুরুষ পিতার নাম বাংলায়: মোঃ রমজান আলী পিতার নাম ইংরেজি : Md. Ramzan Ali মাতার নাম বাংলায়: মোছাঃ মুছলিমা খাতুন মাতার নাম ইংরেজি : Mst. Muslima Khatun ঠিকানা : দিগারকান্দা গ্রাম : মাঝিয়ালী পশ্চিম ওয়ার্ড: ৩ ইউনিয়ন : ২ নং বানিয়ালা ইউনিয়ন পোস্ট অফিস : মাঝিয়ালী থানা: তারাকান্দা উপজেলা: তারাকান্দা জেলা: ময়মনসিংহ বিভাগ : ময়মনসিংহ জন্মস্থান: ময়মনসিংহ",
+      "detail": ""
+    }
+  ]
+}

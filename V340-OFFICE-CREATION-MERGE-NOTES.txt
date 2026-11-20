@@ -1,0 +1,25 @@
+V340 OFFICE CREATION MERGE
+
+Base: V339-GEO-FALLBACK-DISABLED-ONLINE-LOCATION-ONLY
+Feature source: V337-OFFICE-ADDRESS-FIELDS-CODE-ONLY
+
+Merged into V339:
+- New office form with district/upazila/union/ward Geo dropdowns.
+- Bangla/English post-office and village fields.
+- Prefill from parsed Birth Place address.
+- Custom office storage sync through the existing /api/offices/custom endpoint.
+- Office rename support, including preset-office name overrides while preserving preset IDs and address data.
+- Existing three-address and permanent+present office assignment actions retained.
+- Office JSON is generated from the form data and parsed/validated before save. Advanced JSON can still be supplied manually; invalid JSON is rejected.
+- Requires district, upazila, union and ward before saving a new office.
+
+Preserved from V339:
+- V339 React parser and API/provider UI.
+- V339 server.py, Geo API, address_geo.py, office-logic.js, office presets and other files.
+- Existing review/approval and Bot routing code.
+
+Validation:
+- JSX transpile/parser diagnostics: 0.
+- Python server.py compile: passed.
+- Full Vite production build: not run here because npm dependency installation timed out. Run the existing Windows React build launcher before starting the Bot.
+- Live Bot routing was not tested in this environment.

@@ -1,0 +1,20 @@
+V153.3 BOT CONTROL DATABASE UI UPDATE
+=====================================
+
+Changes:
+1. Kept the existing DOB Matching Database as its own section.
+2. Added a separate "Successful Submit -> Office Return Mapping" section directly below it.
+3. The new section reads successful mappings from the existing persisted officeMatchApplications Map.
+4. Office Return Sent is verified by correlating the saved mapping's Application Number + Customer JID
+   with actual delivered events in office-delivery-accounting.json.
+5. Added a read-only delivery-accounting list accessor. No existing records are cleared or rewritten.
+
+Validation:
+- node --check admin_server.js: PASS
+- node --check index.js: PASS
+- node --check delivery_accounting.js: PASS
+
+Note:
+- The successful mapping panel only shows records registered through the existing successful-submit
+  handoff. It does not treat application intake as successful.
+- Full WhatsApp live delivery testing and full React production build were not performed here.

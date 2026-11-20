@@ -1,0 +1,13 @@
+V154 STARTUP REPAIR
+
+Fixed in this package:
+1. Removed UTF-8 BOM from all BAT files so cmd.exe reads the first @echo off command correctly.
+2. Changed the V153-Engine dependency installation from npm ci to npm install --no-audit --no-fund.
+   The V154 Playwright dependency had been added to package.json without a matching package-lock entry;
+   npm ci correctly refused that mismatch. npm install resolves dependencies and synchronizes package-lock.
+3. Fixed ports remain unchanged: React 62529, Make 3000, Original Make 3001, Bridge 8791, Dashboard 8792.
+
+Run RUN-ALL-WINDOWS.bat from the extracted project folder. An internet connection is required for first-time npm dependency installation and Playwright Chromium installation.
+
+Validation performed in the build environment: BAT BOM scan, ZIP integrity, JavaScript syntax checks.
+Windows cmd.exe execution and live BDRIS end-to-end submission were not available here.

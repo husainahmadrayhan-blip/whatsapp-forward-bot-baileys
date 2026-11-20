@@ -1,0 +1,17 @@
+GAZNAPUR REGISTERED-OFFICE IMAGE LOOKUP FIX
+
+Expected behavior
+- The WhatsApp bot takes the verified Registered Office value.
+- It asks the Make Server matcher to select the image from the saved image library.
+- If an older server does not have /api/bot/pdf-image-match, the bot falls back to /api/pdf-images and uses an unambiguous exact/whole-token-prefix match.
+- The bot checks that the same server can serve the image binary before reporting a match.
+- Office labels such as "Registered Office:" and "Location Of the Registered Office:" are stripped before matching.
+- Make Server restores missing bundled seed-image files before lookup, without overwriting a valid uploaded image.
+
+Verification
+After restarting/redeploying, check the WhatsApp bot log for:
+[MAKE PDF IMAGE] lookup registered office=... server=...
+[MAKE PDF IMAGE] matched by server matcher: ...
+OR [MAKE PDF IMAGE] matched from image library: ...
+
+If it still reports no match, check the subsequent log: it prints the available library names and whether the image file exists. Make sure BDRIS_AUTOFILL_URL points to the same Make Server that serves the PDF page and /api/pdf-images. On Render, the image library and image files must be deployed/available on that service; mount a Persistent Disk at /var/data and set PDF_IMAGE_STORAGE_DIR=/var/data/pdf-images if persistent storage is required. If the WhatsApp bot is hosted separately, set MAKE_SERVER_URL to the public URL of this same Make Server (the one serving both /index.html?bot=make and /api/pdf-images). This setting is also used during PDF generation so image lookup and rendering always hit the same server.

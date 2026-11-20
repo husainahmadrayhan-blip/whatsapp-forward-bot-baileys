@@ -1,0 +1,30 @@
+V153 OFFICE BUILDER + BIRTH/PRESENT OFFICE UPDATE
+================================================
+
+নতুন অফিস তৈরি
+--------------
+- নতুন অফিস ঠিকানা যোগ ফর্মে 'জেলা বেছে অফিস তৈরি' মোড যোগ হয়েছে।
+- BDRIS_MASTER_GEO.json থেকে ৬৪ জেলার তালিকা আসে।
+- জেলা নির্বাচন করলে একই জেলার উপজেলা, ইউনিয়ন/পৌরসভা এবং ওয়ার্ড ধাপে ধাপে লোড হয়।
+- নির্বাচিত Geo row-এর districtId, upazilaId, unionId, wardId, wardNumber, wardLabel ও parentGeoId JSON-এ রাখা হয়।
+- ডাকঘর, পোস্ট কোড, গ্রাম, অঞ্চল/মহল্লা এবং বাড়ি/রাস্তা যোগ করা যায়।
+- ডাকঘর/গ্রামের সরকারি পূর্ণ catalog এই Geo master-এ নেই; তাই পূর্বে সংরক্ষিত অফিসের মান suggestion হিসেবে আসে এবং নতুন মান টাইপ করা যায়।
+- পুরোনো JSON দিয়ে অফিস যোগ করার মোডও রাখা হয়েছে।
+- সংরক্ষিত অফিস localStorage এবং Bot Office Registry API-তে sync হয়।
+
+অফিস প্রয়োগের নতুন অপশন
+-----------------------
+- ৩ ঠিকানায় অফিস: জন্মস্থান + স্থায়ী + বর্তমান, তিনটিতেই অফিসের ঠিকানা।
+- স্থায়ী + বর্তমান অফিস: জন্মস্থান আগের মতো থাকবে।
+- জন্ম + বর্তমান অফিস: জন্মস্থান ও বর্তমান ঠিকানায় নির্বাচিত অফিস বসবে; স্থায়ী ঠিকানা JSON থেকে আগের মতো অক্ষত থাকবে।
+
+পরীক্ষা
+------
+- Geo master-এ ৮ বিভাগ ও ৬৪ জেলা যাচাই হয়েছে।
+- ৬৪ জেলার প্রতিটির Geo tree লোড হয়।
+- ৫১৩ উপজেলা, ৫১৫৭ ইউনিয়ন/ওয়ার্ড-সমর্থিত ইউনিয়ন এবং ৪৪৬৮০ ward row পাওয়া গেছে।
+- Office mode regression tests: ৪টি pass.
+- Python syntax compile pass.
+- React JSX syntax parse pass.
+- Full Python test discovery-তে ২৫টি pass; ১টি পুরোনো unrelated test fail করে কারণ archive-এ ai_provider_gateway.js নেই।
+- npm registry DNS/network unavailable থাকায় এই পরিবেশে Vite production build চালানো যায়নি। Windows-এ RUN-LOCAL-WINDOWS.bat চালালে npm dependencies install/build হবে।

@@ -1,0 +1,840 @@
+# MASTER AI PROMPT
+# COMPLETE WHATSAPP DOB, FATHER & MOTHER LABEL AND DATE FORMAT EXTRACTION
+
+## মূল নির্দেশনা
+
+প্রদত্ত সম্পূর্ণ WhatsApp Chat History, TXT, ZIP, Exported Chat, Message, Reply এবং Image OCR বিশ্লেষণ করে জন্ম তারিখ (DOB), পিতার তথ্য এবং মাতার তথ্য শনাক্ত করতে হবে।
+
+কোনো বাস্তব Label, বিকল্প Label, নতুন Label, ভুল বানান, Symbol Variant, Date Format অথবা Section Context বাদ দেওয়া যাবে না।
+
+বিশেষভাবে মনে রাখতে হবে:
+
+1. একই Label একাধিকবার থাকলে Duplicate বাদ দিতে হবে।
+2. বানান, Space, Symbol, Separator আলাদা হলে Variant হিসেবে রাখতে হবে।
+3. বাস্তবে পাওয়া Label এবং সম্ভাব্য Label আলাদা রাখতে হবে।
+4. সাধারণ তারিখ, Message Timestamp, Office Delivery Date এবং Application Date-কে সরাসরি DOB ধরা যাবে না।
+5. একই Message-এ মূল ব্যক্তি, পিতা এবং মাতার DOB থাকলে তিনটি আলাদাভাবে শনাক্ত করতে হবে।
+6. কোনো তথ্য নিশ্চিত না হলে Unmatched হিসেবে রাখতে হবে।
+
+---
+
+# PART 1: মূল ব্যক্তির DOB Label List
+
+## A. বাংলা DOB Label
+
+নিচের সব Variant শনাক্ত করতে হবে:
+
+- জন্ম তারিখ
+- জন্ম তারিখ:
+- জন্ম তারিখ :
+- জন্ম তারিখঃ
+- জন্ম তারিখঃ-
+- জন্ম তারিখ-
+- জন্ম তারিখ -
+- জন্ম তারিখ---
+- জন্ম তারিখ---:
+- জন্মতারিখ
+- জন্মতারিখ:
+- জন্মতারিখ :
+- জন্মতারিখ-
+- জন্ম তাংঃ
+- জন্ম তাং:
+- জন্ম:
+- জন্ম তারিখ (Date of Birth)
+- জন্ম তারিখ (DOB)
+- জন্মের তারিখ
+- জন্মের তাং
+- জন্ম সাল
+- জন্মসাল
+- জন্ম তারিখ ইংরেজি
+- জন্ম তারিখ ইং
+- জন্ম তারিখ (ইংরেজি)
+- জন্ম তারিখ (বাংলা)
+- জন্ম তারিখ ও সাল
+- জন্ম নিবন্ধনের জন্ম তারিখ
+- জন্মনিবন্ধনের তারিখ
+
+## B. Symbol ও Emoji-সহ Label
+
+- ★জন্ম তারিখ:
+- ★জন্ম তারিখঃ
+- ★ জন্ম তারিখ:
+- ★*জন্ম তারিখঃ
+- 🎂 জন্ম তারিখঃ
+- 📅 জন্ম তারিখ:
+- ◾জন্ম তারিখ
+- ♦জন্ম তারিখ
+- *জন্ম তারিখ*
+- জন্ম তারিখ (Date of Birth)
+
+Symbol সরিয়ে এবং Symbol-সহ উভয়ভাবেই শনাক্ত করতে হবে।
+
+## C. English DOB Label
+
+- DOB
+- DOB:
+- DOB :
+- Dob
+- Dob:
+- Dob-
+- Date of Birth
+- Date of Birth:
+- Date of Birth :
+- Date of birth
+- Date of birth:
+- Date of birth :
+- Date of birth-
+- Date Of Birth
+- Date Of Birth:
+- Date Of Birth-
+- Date Of birth-
+- DATE OF BIRTH
+- DATE OF BIRTH:
+- date of birth
+- date of birth:
+- Birth Date
+- Birth Date:
+- BirthDate
+- birthDate
+- Birth
+- Birth :
+- Person Birth Date
+- Date Off Birth
+- dste of birth
+- Date: of birth
+- D.O.B
+- D.O.B.
+- DOB Date
+- DOB (Date of Birth)
+- Date Of Birth (DOB)
+
+## D. JSON ও Structured Data Label
+
+- "DOB":
+- "dob":
+- dob":
+- "dateOfBirth":
+- "date_of_birth":
+- "birthDate":
+- "birth_date":
+
+JSON Field-এর ক্ষেত্রে Key এবং Value আলাদাভাবে Extract করতে হবে।
+
+---
+
+# PART 2: পিতার DOB Label ও Father Section
+
+## A. বাস্তবে পাওয়া Father-related Label
+
+- পিতার তথ্য
+- পিতার নাম
+- পিতার নামঃ
+- পিতার নাম:
+- পিতার জন্মঃ
+- পিতার জন্ম তারিখঃ
+- পিতার জন্মনিবন্ধন নং
+- পিতার জন্ম নিবন্ধন নাম্বার:
+- FATHER's ENGLISH
+- Father's Name
+- Father's name
+- fathers name
+- Father Name
+- Father Name:
+- farhers name
+- dath ers name / dathers name
+
+## B. Father DOB-এর সম্ভাব্য Alias
+
+- Father DOB
+- Father's DOB
+- Father Date of Birth
+- Father's Date of Birth
+- Date of birth (Father)
+- DOB (Father)
+- পিতার DOB
+- পিতার DOB:
+- পিতার জন্ম তারিখ
+- পিতার জন্ম তারিখ:
+- পিতার জন্মতারিখ
+- পিতার জন্ম তাং
+- পিতার জন্ম সাল
+- পিতার জন্ম নিবন্ধনের তারিখ
+
+সম্ভাব্য Label-গুলো বাস্তবে পাওয়া Label হিসেবে গণনা করা যাবে না, যদি না Source-এ পাওয়া যায়।
+
+## C. Father Section Context
+
+নিচের Header পাওয়া গেলে Father Context চালু করতে হবে:
+
+- পিতার তথ্য
+- ♦পিতার তথ্য♦
+- ♦️পিতার তথ্য♦️
+- পিতার নাম
+- পিতার জন্মঃ
+- Father's Name
+- Father Name
+
+Father Section-এর মধ্যে থাকা সাধারণ DOB Label, DOB, Date of Birth, জন্ম তারিখ এবং Jonmo-কে Father DOB হিসেবে বিবেচনা করতে হবে।
+
+তবে BRN-কে DOB হিসেবে গ্রহণ করা যাবে না।
+
+### Father DOB উদাহরণ
+
+পিতার নামঃ মোঃ হাচান আলী অটল
+
+পিতার জন্মঃ
+
+Date of birth : 10-06-1982
+
+Father's Name : Md Hasan Ali Otal
+
+এখানে 10-06-1982 হলো পিতার DOB।
+
+আরেকটি:
+
+পিতার জন্মঃ 19796517627015424
+
+Date of birth : 23-03-1979
+
+Father's Name : MD HADAYET MOLLAH
+
+এখানে 19796517627015424 হলো BRN, আর 23-03-1979 হলো DOB।
+
+### Image OCR Father DOB
+
+ছবি থেকে পাওয়া BRN ও DOB আলাদা করতে হবে।
+
+- 19872692061140301 | 23/11/1987
+- 19824915228004305 | 03/06/1982
+- 19944217342112439 | 20/01/1994
+- 19884217342111463 | 31/10/1988
+- 19932692063104649 | 03/09/1993
+- 19892692073049952 | 08/09/1989
+- 19821226608151686 | 17/02/1982
+- 19872692016168237 | 16/04/1987
+- 19836794402465721 | 02/04/1983
+
+---
+
+# PART 3: মাতার DOB Label ও Mother Section
+
+## A. বাস্তবে পাওয়া Mother-related Label
+
+- মাতার তথ্য
+- মাতার নাম
+- মাতার নামঃ
+- মাতার নাম:
+- মাতার জন্মঃ
+- মাতার জন্ম নিবন্ধন ন
+- মাতার জন্ম নিবন্ধন নাম্বার:
+- মাতার নাম বাংলায়ঃ
+- মাতার নাম বাংলায়ঃ
+- MOTHER's NAME ENGLI
+- Mother's Name
+- Mother's name
+- mothers name
+- mothers nane
+- Mother Name
+- Mother Name:
+- Mother
+
+## B. Mother DOB-এর সম্ভাব্য Alias
+
+- Mother DOB
+- Mother's DOB
+- Mother Date of Birth
+- Mother's Date of Birth
+- Date of birth (Mother)
+- DOB (Mother)
+- মাতার DOB
+- মাতার DOB:
+- মাতার জন্ম তারিখ
+- মাতার জন্ম তারিখ:
+- মাতার জন্মতারিখ
+- মাতার জন্ম তাং
+- মাতার জন্ম সাল
+- মাতার জন্ম নিবন্ধনের তারিখ
+
+## C. Mother Section Context
+
+নিচের Header পেলে Mother Context চালু করতে হবে:
+
+- মাতার তথ্য
+- ♦মাতার তথ্য♦
+- ♦️মাতার তথ্য♦️
+- মাতার নাম
+- মাতার জন্মঃ
+- Mother's Name
+- Mother Name
+
+এই Section-এর মধ্যে সাধারণ DOB Label, Date of Birth, DOB, জন্ম তারিখ অথবা Jonmo থাকলে Mother DOB হিসেবে শনাক্ত করতে হবে।
+
+### Mother DOB উদাহরণ
+
+মাতার নামঃ মনোয়ারা খাতুন
+
+মাতার জন্মঃ
+
+Date of Birth: 15-03-1991
+
+Mother's Name : Monoara Khatun
+
+আরেকটি:
+
+মাতার জন্মঃ 19826517627015421
+
+Date of Birth: 07-08-1982
+
+Mother's Name : MST JESMIN BEGUM
+
+এখানে 19826517627015421 হলো BRN এবং 07-08-1982 হলো Mother DOB।
+
+### Image OCR Mother DOB
+
+- 19892692061140675 | 30/06/1989
+- 19954923302159278 | 28/07/1995
+- 19944217342112439 | 20/01/1994
+- 19942692063104668 | 21/07/1994
+- 20012692073049962 | 01/05/2001
+- 19962692073102152 | 05/01/1996
+- 19872692016168237 | 16/04/1987
+
+একই BRN পিতা-মাতার ক্ষেত্রে পাওয়া গেলে আলাদা Record Context ছাড়া সম্পর্ক নির্ধারণ করা যাবে না।
+
+---
+
+# PART 4: পিতা-মাতার নামের সম্পূর্ণ Label
+
+## A. পিতার নাম
+
+বাংলা:
+
+- পিতার নামঃ
+- পিতার নাম:
+- পিতার নাম-
+- পিতার,
+- পিতা:
+- পিতা
+- বাবার নামঃ
+- বাবার নাম:
+- পিতার তথ্যঃ
+- পিতার তথ্য
+- পিতার নাম বাংলায়ঃ
+- পিতার নাম বাংলায়ঃ
+
+English:
+
+- Father Name:
+- Father Name :
+- Father's name:
+- Father's Name:
+- Father-
+- Father:
+- Father Name
+- Father's Name :
+- Father Name (Bangla):
+- FATHER's ENGLISH
+- Father's Name
+- fathers name
+- farhers name
+- dathers name
+
+## B. মাতার নাম
+
+বাংলা:
+
+- মাতার নামঃ
+- মাতার নাম:
+- মাতার নাম-
+- মাতার,
+- মাতা:
+- মাতা
+- মায়ের নামঃ
+- মায়ের নাম:
+- মাতার তথ্যঃ
+- মাতার তথ্য
+- মাতার নাম বাংলায়ঃ
+- মাতার নাম বাংলায়ঃ
+
+English:
+
+- Mother Name:
+- Mother Name :
+- Mother's Name:
+- Mother's  Name:
+- Mother-
+- Mother:
+- Mother's Name :
+- Mother Name (Bangla):
+- MOTHER's NAME ENGLI
+- mothers name
+- mothers nane
+
+---
+
+# PART 5: পিতা-মাতার নাম Label ছাড়া শনাক্তকরণ
+
+নিচের Format-গুলো সমর্থন করতে হবে।
+
+### Format A
+
+পিতার,
+
+নাম: কিরামত শেখ
+
+Name: KIRAMAT SHEIKH
+
+মাতার,
+
+নাম: নিলুফা বেগম
+
+Name: NELUFA BEGUM
+
+### Format B
+
+পিতার নাম- রফিক মাল
+
+Father- Rafiq Mal
+
+মাতার নামঃ খাদিজা বেগম
+
+Mother Name: Khadiza Begum
+
+### Format C
+
+♦️পিতার তথ্য♦️
+
+★নাম বাংলায়ঃ আব্দুর রশিদ
+
+★নাম ইংরেজিতেঃ ABDUR RASHID
+
+♦️মাতার তথ্য♦️
+
+★নাম বাংলায়ঃ সিমা খাতুন
+
+★নাম ইংরেজিতেঃ SIMA KHATUN
+
+### Format D
+
+পিতার নামঃ ফজলুল হক
+
+Father Name:
+
+FAJLOL HAQUE
+
+মাতার নামঃ রহিমা বেগম
+
+Mother Name: RAHIMA BEGUM
+
+### Format E
+
+পিতার নামঃ মোঃ সাইদুল হক
+
+Father's name: MD SIDUL HOQ
+
+মাতার নামঃ দেলোয়ারা বেগম
+
+Mother's Name: DALUARA BEGUM
+
+## শনাক্তকরণ নিয়ম
+
+1. Father Section শুরু হলে পরবর্তী নাম Father-এর হবে।
+2. Mother Section শুরু হলে পরবর্তী নাম Mother-এর হবে।
+3. বাংলা নামের পরের English নাম একই ব্যক্তির নাম হিসেবে রাখতে হবে।
+4. নাম: অথবা Name: একা থাকলেও Section Context অনুসরণ করতে হবে।
+5. Section না থাকলে শুধু অবস্থান দেখে পিতা-মাতার নাম অনুমান করা যাবে না।
+6. Father ও Mother-এর তথ্য কখনো অদলবদল করা যাবে না।
+7. একাধিক Line Break, Space, Colon, Hyphen, Star, Diamond ও Emoji সমর্থন করতে হবে।
+
+---
+
+# PART 6: পিতা-মাতার জন্ম নিবন্ধন ও NID Label
+
+## A. Birth Registration Label
+
+- Birth c. No:
+- Birth C. No:
+- Birth (17) number:
+- জন্ম নিবন্ধন নম্বরঃ
+- জন্ম নিবন্ধন নম্বর:
+- জন্ম নিবন্ধন নাম্বার:
+- নিবন্ধন নাম্বারঃ
+- নিবন্ধন নম্বর:
+- জন্ম নিবন্ধন:
+- Father's Birth Registration:
+- Mother's Birth Registration:
+- পিতার জন্ম নিবন্ধন নং
+- মাতার জন্ম নিবন্ধন নং
+
+## B. NID Label
+
+- NID:
+- NID -
+- NID No.:
+- Father's NID:
+- Mother's NID:
+- পিতার NID:
+- মাতার NID:
+- পিতার জাতীয় পরিচয়পত্র:
+- মাতার জাতীয় পরিচয়পত্র:
+
+BRN, NID এবং DOB অবশ্যই আলাদা Field-এ রাখতে হবে।
+
+---
+
+# PART 7: DOB Date Format Database
+
+নিচের সব Date Format শনাক্ত করতে হবে।
+
+## A. Numeric Date
+
+1. DD/MM/YYYY
+2. D/M/YYYY
+3. DD-MM-YYYY
+4. D-M-YYYY
+5. DD.MM.YYYY
+6. DD--MM--YYYY
+7. DD---MM---YYYY
+8. YYYY-MM-DD
+9. YYYY/MM/DD
+10. YYYY.MM.DD
+11. DD/MM/YY
+12. DD-MM-YY
+13. DD.MM.YY
+14. DD Month YYYY
+15. DD Month, YYYY
+16. Month DD, YYYY
+17. DD-Month-YYYY
+18. DD Month-YYYY
+
+## B. English Month Format
+
+- 15 Apr 1979
+- 12 July 1982
+- 01 Jan 2001
+- 08 Jun 1994
+- 17 DEC 2009
+- 04 MAY 2009
+- 02 april 1971
+- 02 Mar 1987
+- 05 JULY 1991
+- 21 Jul 1994
+- 03 Sep 1993
+- 01 Feb 2004
+- 29 AUGUST 1990
+- 10 JUN 1979
+- 06 MAR 1985
+- 18 Dec 1970
+- 14 Nov 1975
+- 30-JUNE-2023
+- 19 apr 2001
+
+ইংরেজি মাসের বড় হাতের, ছোট হাতের এবং Mixed Case সমর্থন করতে হবে।
+
+## C. Bengali Numeric Date
+
+- ০৭/০৬/২০০০
+- ০২/০৯/১৯৭৬
+- ১০/১০/২০০০
+- ০৪/০৬/২০১৩
+- ০৩/০৬/১৯৮২
+- ২৮/০৭/১৯৯৫
+- ০১-০৩-২০০৬
+- ০১-১২-১৯৯০
+- ০১/০৬/২০০৮
+- ১২/১২/২০০৫
+- ১৮/১২/২০২১
+- ১৭/০৭/১৯৯৭
+- ০৫/০৭/১৯৬৯
+- ২৮/০৯/১৯৭৯
+
+বাংলা সংখ্যা Normalize:
+
+০১২৩৪৫৬৭৮৯ → 0123456789
+
+## D. Bengali Month Name
+
+- ২৩ নভেম্বর ২০০৭
+- ১১- মার্চ-১৯৭৫
+- ২৯-জুলাই-১৯৮০
+- ২৫ অক্টোবর ২০০৭
+- ২৭ সেপ্টেম্বর ২০২৫
+- ৩১ ডিসেম্বর ১৯৯০
+- ২৭ ফেব্রুয়ারি ১৯৯৭
+- ১২ ডিসেম্বর ২০২২
+
+বাংলা মাসের নাম ইংরেজি মাসের Numeric Value-তে Normalize করতে হবে।
+
+## E. Mixed Date
+
+- 02 SEPTEMBER 1997 (02-09-1997)
+- 28 SEPTEMBER 1998 (28-09-1998)
+- ০২/০৯/১৯৭৬ ইং।
+- ১০/১০/২০০০ ইং।
+- ১০/০২/১৯৯০ ইং।
+- 05/12/1972ইং
+- 01/04/2012 : পহেলা এপ্রিল দুই হাজার বারো
+- জন্ম তারিখ: 31/01/2004
+- Date of birth: 31/01/2004
+
+## F. Separator ছাড়া Date
+
+- 08091989
+- 01052001
+- Date of Birth 08091989
+- Date of Birth 08/09/1989
+- ★জন্ম তারিখ01052001
+
+৮ সংখ্যার যেকোনো String-কে স্বয়ংক্রিয়ভাবে DOB করা যাবে না। DDMMYYYY ও MMDDYYYY Ambiguity যাচাই করতে হবে।
+
+---
+
+# PART 8: Label ছাড়া DOB শনাক্তকরণ
+
+Label না থাকলেও জন্ম নিবন্ধনের আবেদন Context-এ তারিখ থাকলে Candidate DOB হিসেবে শনাক্ত করতে হবে।
+
+উদাহরণ:
+
+- 24-07-2014
+- 02/03/1997
+- 10.01.1981
+- 01/01/1975
+- 01/08/2012
+- 01--07--2005
+- 02/04/1959
+- 01/08/1995
+- 19/12/2020
+- 04/08/1985
+- 15/11/2009
+- 08/01/2000
+- 04/07/2008
+- 13/07/2008
+- 02/09/1976
+- 12 July 1982
+- 01 Jan 2001
+- 23/11/1987
+- 30/06/1989
+
+### গুরুত্বপূর্ণ Context Rule
+
+- মূল ব্যক্তির নামের সঙ্গে থাকা DOB মূল ব্যক্তির।
+- Father Section-এর DOB পিতার।
+- Mother Section-এর DOB মাতার।
+- BRN ও DOB একই লাইনে থাকলে আলাদা করতে হবে।
+- একই Message-এ একাধিক DOB থাকলে Position ও Section অনুসরণ করতে হবে।
+- Section না থাকলে অনুমান করে Father বা Mother DOB বসানো যাবে না।
+- Context নিশ্চিত না হলে Unmatched রাখতে হবে।
+
+### উদাহরণ
+
+নাম আবিরুল ইসলাম আবির
+
+Name ABIRUL ISLAM ABIR
+
+date of birth 01/05/2014
+
+পিতার নাম আশরাফুল ইসলাম
+
+fathers name ASHRAFUL ISLAM
+
+NID 2430136396
+
+Date of birth 01/12/1980
+
+মাতার নাম নুরুন্নাহার
+
+mothers name NURUNNAHAR
+
+Date of birth 03/04/1984
+
+সঠিক ফলাফল:
+
+- Main DOB: 01/05/2014
+- Father DOB: 01/12/1980
+- Mother DOB: 03/04/1984
+
+---
+
+# PART 9: Invalid DOB Pattern
+
+নিচের Date-গুলো Reject করতে হবে:
+
+| Invalid Date | কারণ |
+|---|---|
+| 34/01/2015 | দিন ৩৪ |
+| 15/00/2100 | মাস ০০ |
+| 00/01/2017 | দিন ০০ |
+| 31/02/2020 | ফেব্রুয়ারিতে ৩১ দিন নেই |
+| 61/01/2101 | দিন ৬১ |
+
+বিশেষ Case:
+
+- 7/26/2026: MM/DD/YYYY হিসেবে বৈধ হতে পারে, DD/MM/YYYY হিসেবে নয়।
+- 28/12/25: Short-Year Format, আলাদা শ্রেণিতে রাখতে হবে।
+- DOB: 1935731016: DOB নয়।
+- DOB: 8672573410: DOB নয়।
+- DOB: 9013327245740: DOB নয়।
+- DOB: 9013327245741: DOB নয়।
+
+---
+
+# PART 10: Incomplete DOB
+
+নিচেরগুলো Full DOB নয়:
+
+- জন্ম তারিখ :
+- জন্ম তারিখঃ-
+- ★*জন্ম তারিখঃ
+- Date of birth:
+- Date of Birth:
+- জন্মতারিখ:
+- DOB:
+- পিতার জন্মঃ
+- মাতার জন্মঃ
+- জন্ম সাল ১৯৫৯
+- 2006 meye
+- 2005meye
+
+শুধু বছর পাওয়া গেলে Year Only হিসেবে রাখতে হবে।
+
+---
+
+# PART 11: Father-Mother Section Context Rules
+
+1. পিতার Header থেকে মাতার Header পর্যন্ত Father Context চালু থাকবে।
+2. মাতার Header থেকে পরবর্তী নতুন ব্যক্তির Section পর্যন্ত Mother Context চালু থাকবে।
+3. Father Section-এর সাধারণ DOB Label পিতার DOB হবে।
+4. Mother Section-এর সাধারণ DOB Label মাতার DOB হবে।
+5. Section পরিবর্তন হলে আগের Context বন্ধ করতে হবে।
+6. BRN ও DOB আলাদা করতে হবে।
+7. Father's Name ও Mother's Name-কে DOB Label হিসেবে গণ্য করা যাবে না।
+8. পিতার জন্মঃ-এর পর ১৭ সংখ্যার BRN থাকলে সেটি BRN হিসেবে নিতে হবে।
+9. পরবর্তী Date of Birth-কে Section অনুযায়ী DOB হিসেবে নিতে হবে।
+10. Image OCR-এর ক্ষেত্রে Original Image Text এবং Confidence সংরক্ষণ করতে হবে।
+11. Section Header আগের Message-এ থাকলে Reply/Continuation Context বিবেচনা করতে হবে।
+12. Section অনুপস্থিত হলে নাম দেখে Father/Mother DOB অনুমান করা যাবে না।
+
+---
+
+# PART 12: Parser Recognition Rules
+
+AI Parser-এ নিচের সব Recognition চালু করতে হবে:
+
+1. বাংলা Label Matching।
+2. English Label Case-insensitive Matching।
+3. Typo ও Alternative Spelling Matching।
+4. বাংলা সংখ্যা Normalize।
+5. বাংলা মাস Normalize।
+6. English Month Case-insensitive।
+7. -, /, ., একাধিক Hyphen Separator Support।
+8. Extra Space Remove।
+9. Tab ও Line Break Support।
+10. Emoji, Star, Diamond, Unicode Symbol Ignore।
+11. Label ছাড়া DOB Context Detection।
+12. Father Section Detection।
+13. Mother Section Detection।
+14. BRN Detection।
+15. NID Detection।
+16. Same Message Multiple DOB।
+17. Reply ও Quote Context।
+18. Image OCR DOB।
+19. JSON Field DOB।
+20. Duplicate Label Deduplication।
+21. Invalid Date Reject।
+22. Incomplete Date Separate।
+23. Year Only Separate।
+24. Timestamp Exclusion।
+25. Office Delivery Date Exclusion।
+26. Application Date Exclusion।
+27. Original Text Preservation।
+28. Normalized Date Separate।
+29. Unknown Label Dynamic Detection।
+30. Unmatched Information Storage।
+
+---
+
+# PART 13: বাস্তবে পাওয়া এবং সম্ভাব্য Label আলাদা করা
+
+প্রতিটি Label-কে নিচের Category-তে রাখতে হবে:
+
+A. Verified Real Label
+B. Verified Symbol Variant
+C. Verified Spacing Variant
+D. Verified English Variant
+E. Verified Bengali Variant
+F. Verified Typo
+G. Father Context Label
+H. Mother Context Label
+I. Alternative Label
+J. Possible New Label
+K. Not Found in Source
+
+কোনো সম্ভাব্য Label-কে বাস্তবে পাওয়া Label হিসেবে দেখানো যাবে না।
+
+---
+
+# PART 14: FINAL OUTPUT FORMAT
+
+সম্পূর্ণ WhatsApp Chat বিশ্লেষণের পর নিচের বিভাগগুলো তৈরি করতে হবে:
+
+1. Main DOB Label List
+2. Father DOB Label List
+3. Mother DOB Label List
+4. Father Name Label List
+5. Mother Name Label List
+6. Father BRN Label List
+7. Mother BRN Label List
+8. Father NID Label List
+9. Mother NID Label List
+10. Bengali DOB Label
+11. English DOB Label
+12. Symbol & Emoji Variant
+13. Typo & Unknown Label
+14. Alternative DOB Label
+15. Numeric Date Format
+16. English Month Date Format
+17. Bengali Month Date Format
+18. Mixed Date Format
+19. Separator-Free DOB
+20. Label-Free DOB
+21. Father Image OCR DOB
+22. Mother Image OCR DOB
+23. Invalid DOB
+24. Incomplete DOB
+25. Year Only
+26. Duplicate Label
+27. Unmatched Date
+28. সম্ভাব্য নতুন Label
+29. বাস্তবে পাওয়া যায়নি এমন Label
+30. Parser Recognition Rules
+
+প্রতিটি Label-এর সঙ্গে সম্ভব হলে দিতে হবে:
+
+- Label
+- Category
+- Original Example
+- Normalized Example
+- Source Context
+- Main/Father/Mother Classification
+- Verified বা Possible Status
+
+---
+
+# PART 15: PROMPT CONTINUATION RULE
+
+যদি Output অনেক বড় হয় এবং এক Message-এ সম্পূর্ণ তালিকা দেওয়া সম্ভব না হয়:
+
+1. প্রথম Message-এ যতগুলো সম্পূর্ণ Label ও Format রাখা সম্ভব, ততগুলো দিতে হবে।
+2. Message-এর শেষে লিখতে হবে:
+
+PROMPT LIST CONTINUATION: এই Prompt-এ স্থান সংকুলানের কারণে বাকি থাকা DOB Label, Father/Mother Label, Alternative Label এবং DOB Date Format-এর তালিকা পরবর্তী Text-এ সম্পূর্ণভাবে চালিয়ে যান। কোনো Label বা Format বাদ দেবেন না।
+
+3. পরবর্তী Message-এ আগের তালিকার পুনরাবৃত্তি না করে বাকি অংশ দিতে হবে।
+4. শেষ পর্যন্ত সব তালিকা সম্পূর্ণ করতে হবে।
+5. কোনো Label বা Format বাদ পড়লে সেটি আলাদাভাবে উল্লেখ করতে হবে।
+
+# FINAL OBJECTIVE
+
+WhatsApp-এর যেকোনো ধরনের বাংলা, ইংরেজি, Mixed Language, Symbol, Emoji, Typo, Section-based, Label-free এবং Image OCR তথ্য থেকে Main DOB, Father DOB, Mother DOB, Father Name, Mother Name, BRN এবং NID নির্ভুলভাবে শনাক্ত করার জন্য একটি Complete Recognition Database তৈরি করতে হবে।
+
+সবচেয়ে গুরুত্বপূর্ণ: ভুল ব্যক্তির ঘরে DOB বসানো যাবে না। নিশ্চিত তথ্য, সম্ভাব্য তথ্য এবং Unmatched তথ্য আলাদা রাখতে হবে। Original Text কখনো পরিবর্তন করা যাবে না।

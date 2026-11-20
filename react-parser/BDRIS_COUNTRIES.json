@@ -1,0 +1,892 @@
+[
+  {
+    "id": "1",
+    "nameBn": "বাংলাদেশ",
+    "nameEn": "BANGLADESH"
+  },
+  {
+    "id": "7430",
+    "nameBn": "এঙ্গোলা",
+    "nameEn": "ANGOLA"
+  },
+  {
+    "id": "9080",
+    "nameBn": "নাইজার",
+    "nameEn": "NIGER"
+  },
+  {
+    "id": "7032",
+    "nameBn": "আফগানিস্তান",
+    "nameEn": "AFGHANISTAN"
+  },
+  {
+    "id": "7033",
+    "nameBn": "আলবেনিয়া",
+    "nameEn": "ALBANIA"
+  },
+  {
+    "id": "7380",
+    "nameBn": "আলজেরিয়া",
+    "nameEn": "ALGERIA"
+  },
+  {
+    "id": "7035",
+    "nameBn": "আমেরিকান সামোয়া",
+    "nameEn": "AMERICAN SAMOA"
+  },
+  {
+    "id": "8331",
+    "nameBn": "এন্ডোরা",
+    "nameEn": "ANDORRA"
+  },
+  {
+    "id": "7036",
+    "nameBn": "আর্জেন্টিনা",
+    "nameEn": "ARGENTINA"
+  },
+  {
+    "id": "7037",
+    "nameBn": "আর্মেনিয়া",
+    "nameEn": "ARMENIA"
+  },
+  {
+    "id": "5726",
+    "nameBn": "অস্ট্রেলিয়া",
+    "nameEn": "AUSTRALIA"
+  },
+  {
+    "id": "5928",
+    "nameBn": "অস্ট্রিয়া",
+    "nameEn": "AUSTRIA"
+  },
+  {
+    "id": "7038",
+    "nameBn": "আজারবাইজান",
+    "nameEn": "AZERBAIJAN"
+  },
+  {
+    "id": "7039",
+    "nameBn": "বাহামাস",
+    "nameEn": "BAHAMAS"
+  },
+  {
+    "id": "5708",
+    "nameBn": "বাহরাইন",
+    "nameEn": "BAHRAIN"
+  },
+  {
+    "id": "9880",
+    "nameBn": "বার্বাডোজ",
+    "nameEn": "BARBADOS"
+  },
+  {
+    "id": "9182",
+    "nameBn": "বেলারুশ",
+    "nameEn": "BELARUS"
+  },
+  {
+    "id": "5789",
+    "nameBn": "বেলজিয়াম",
+    "nameEn": "BELGIUM"
+  },
+  {
+    "id": "8985",
+    "nameBn": "বেলিজ",
+    "nameEn": "BELIZE"
+  },
+  {
+    "id": "9132",
+    "nameBn": "বেনিন",
+    "nameEn": "BENIN"
+  },
+  {
+    "id": "13779",
+    "nameBn": "বারমুডা",
+    "nameEn": "BERMUDA"
+  },
+  {
+    "id": "7042",
+    "nameBn": "ভুটান",
+    "nameEn": "BHUTAN"
+  },
+  {
+    "id": "8933",
+    "nameBn": "বলিভিয়া",
+    "nameEn": "BOLIVIA"
+  },
+  {
+    "id": "8886",
+    "nameBn": "বসনিয়া ও হার্জেগোভিনা",
+    "nameEn": "BOSNIA AND HERZEGOVINA"
+  },
+  {
+    "id": "7044",
+    "nameBn": "বতসোয়ানা",
+    "nameEn": "BOTSWANA"
+  },
+  {
+    "id": "7045",
+    "nameBn": "ব্রাজিল",
+    "nameEn": "BRAZIL"
+  },
+  {
+    "id": "5784",
+    "nameBn": "ব্রুনাই",
+    "nameEn": "BRUNEI"
+  },
+  {
+    "id": "7046",
+    "nameBn": "বুলগেরিয়া",
+    "nameEn": "BULGARIA"
+  },
+  {
+    "id": "9081",
+    "nameBn": "বুর্কিনা ফাসো",
+    "nameEn": "BURKINA FASO"
+  },
+  {
+    "id": "8881",
+    "nameBn": "বুরুন্ডি",
+    "nameEn": "BURUNDI"
+  },
+  {
+    "id": "8835",
+    "nameBn": "কেপ ভার্দে",
+    "nameEn": "CABO VERDE"
+  },
+  {
+    "id": "7047",
+    "nameBn": "কম্বোডিয়া",
+    "nameEn": "CAMBODIA"
+  },
+  {
+    "id": "8480",
+    "nameBn": "ক্যামেরুন",
+    "nameEn": "CAMEROON"
+  },
+  {
+    "id": "5643",
+    "nameBn": "কানাডা",
+    "nameEn": "CANADA"
+  },
+  {
+    "id": "8932",
+    "nameBn": "চিলি",
+    "nameEn": "CHILE"
+  },
+  {
+    "id": "5659",
+    "nameBn": "চীন",
+    "nameEn": "CHINA"
+  },
+  {
+    "id": "7050",
+    "nameBn": "কলোম্বিয়া",
+    "nameEn": "COLOMBIA"
+  },
+  {
+    "id": "8882",
+    "nameBn": "কমোরস",
+    "nameEn": "COMOROS"
+  },
+  {
+    "id": "9931",
+    "nameBn": "কঙ্গো",
+    "nameEn": "CONGO"
+  },
+  {
+    "id": "7052",
+    "nameBn": "কোস্টারিকা",
+    "nameEn": "COSTA RICA"
+  },
+  {
+    "id": "7053",
+    "nameBn": "ক্রোয়েশিয়া",
+    "nameEn": "CROATIA"
+  },
+  {
+    "id": "8181",
+    "nameBn": "কিউবা",
+    "nameEn": "CUBA"
+  },
+  {
+    "id": "7055",
+    "nameBn": "সাইপ্রাস",
+    "nameEn": "CYPRUS"
+  },
+  {
+    "id": "8887",
+    "nameBn": "চেক প্রজাতন্ত্র",
+    "nameEn": "CZECHIA"
+  },
+  {
+    "id": "5936",
+    "nameBn": "ডেনমার্ক",
+    "nameEn": "DENMARK"
+  },
+  {
+    "id": "8883",
+    "nameBn": "জিবুতি",
+    "nameEn": "DJIBOUTI"
+  },
+  {
+    "id": "8934",
+    "nameBn": "ডোমিনিকান রিপাবলিক",
+    "nameEn": "DOMINICAN REPUBLIC"
+  },
+  {
+    "id": "8787",
+    "nameBn": "ইকুয়েডর",
+    "nameEn": "ECUADOR"
+  },
+  {
+    "id": "5787",
+    "nameBn": "মিশর",
+    "nameEn": "EGYPT"
+  },
+  {
+    "id": "9083",
+    "nameBn": "এল সালভাদর",
+    "nameEn": "EL SALVADOR"
+  },
+  {
+    "id": "8280",
+    "nameBn": "ইকুয়েটোরিয়াল গিনি",
+    "nameEn": "EQUATORIAL GUINEA"
+  },
+  {
+    "id": "8830",
+    "nameBn": "ইরিত্রিয়া",
+    "nameEn": "ERITREA"
+  },
+  {
+    "id": "7030",
+    "nameBn": "এস্তোনিয়া",
+    "nameEn": "ESTONIA"
+  },
+  {
+    "id": "7058",
+    "nameBn": "ইথিওপিয়া",
+    "nameEn": "ETHIOPIA"
+  },
+  {
+    "id": "7080",
+    "nameBn": "ফিজি",
+    "nameEn": "FIJI"
+  },
+  {
+    "id": "6780",
+    "nameBn": "ফিনল্যান্ড",
+    "nameEn": "FINLAND"
+  },
+  {
+    "id": "5739",
+    "nameBn": "ফ্রান্স",
+    "nameEn": "FRANCE"
+  },
+  {
+    "id": "8530",
+    "nameBn": "গ্যাবন",
+    "nameEn": "GABON"
+  },
+  {
+    "id": "13079",
+    "nameBn": "গাম্বিয়া",
+    "nameEn": "GAMBIA"
+  },
+  {
+    "id": "7081",
+    "nameBn": "জর্জিয়া",
+    "nameEn": "GEORGIA"
+  },
+  {
+    "id": "5916",
+    "nameBn": "জার্মানী",
+    "nameEn": "GERMANY"
+  },
+  {
+    "id": "7082",
+    "nameBn": "ঘানা",
+    "nameEn": "GHANA"
+  },
+  {
+    "id": "5684",
+    "nameBn": "গ্রীস",
+    "nameEn": "GREECE"
+  },
+  {
+    "id": "8939",
+    "nameBn": "গুয়াতেমালা",
+    "nameEn": "GUATEMALA"
+  },
+  {
+    "id": "8831",
+    "nameBn": "গিনি",
+    "nameEn": "GUINEA"
+  },
+  {
+    "id": "9137",
+    "nameBn": "গিনি বিসাউ",
+    "nameEn": "GUINEA-BISSAU"
+  },
+  {
+    "id": "9082",
+    "nameBn": "গায়ানা",
+    "nameEn": "GUYANA"
+  },
+  {
+    "id": "7131",
+    "nameBn": "হাইতি",
+    "nameEn": "HAITI"
+  },
+  {
+    "id": "8889",
+    "nameBn": "হন্ডুরাস",
+    "nameEn": "HONDURAS"
+  },
+  {
+    "id": "13629",
+    "nameBn": "হংকং",
+    "nameEn": "HONG KONG"
+  },
+  {
+    "id": "9136",
+    "nameBn": "হাঙ্গেরি",
+    "nameEn": "HUNGARY"
+  },
+  {
+    "id": "7031",
+    "nameBn": "আইসল্যান্ড",
+    "nameEn": "ICELAND"
+  },
+  {
+    "id": "5662",
+    "nameBn": "ভারত",
+    "nameEn": "INDIA"
+  },
+  {
+    "id": "5911",
+    "nameBn": "ইন্দোনেশিয়া",
+    "nameEn": "INDONESIA"
+  },
+  {
+    "id": "6730",
+    "nameBn": "ইরান",
+    "nameEn": "IRAN"
+  },
+  {
+    "id": "6782",
+    "nameBn": "ইরাক",
+    "nameEn": "IRAQ"
+  },
+  {
+    "id": "8680",
+    "nameBn": "আয়ারল্যান্ড",
+    "nameEn": "IRELAND"
+  },
+  {
+    "id": "5876",
+    "nameBn": "ইটালি",
+    "nameEn": "ITALY"
+  },
+  {
+    "id": "12979",
+    "nameBn": "আইভরি কোস্ট",
+    "nameEn": "IVORY COAST"
+  },
+  {
+    "id": "8783",
+    "nameBn": "জামাইকা",
+    "nameEn": "JAMAICA"
+  },
+  {
+    "id": "5881",
+    "nameBn": "জাপান",
+    "nameEn": "JAPAN"
+  },
+  {
+    "id": "5676",
+    "nameBn": "জর্ডান",
+    "nameEn": "JORDAN"
+  },
+  {
+    "id": "8080",
+    "nameBn": "কাজাখস্তান",
+    "nameEn": "KAZAKHSTAN"
+  },
+  {
+    "id": "5733",
+    "nameBn": "কেনিয়া",
+    "nameEn": "KENYA"
+  },
+  {
+    "id": "8832",
+    "nameBn": "কিরিবাতি",
+    "nameEn": "KIRIBATI"
+  },
+  {
+    "id": "5634",
+    "nameBn": "কুয়েত",
+    "nameEn": "KUWAIT"
+  },
+  {
+    "id": "8931",
+    "nameBn": "কিরঘিজস্তান",
+    "nameEn": "KYRGYZSTAN"
+  },
+  {
+    "id": "9033",
+    "nameBn": "লাওস",
+    "nameEn": "LAOS"
+  },
+  {
+    "id": "8988",
+    "nameBn": "লাটাভিয়া",
+    "nameEn": "LATVIA"
+  },
+  {
+    "id": "5906",
+    "nameBn": "লেবানন",
+    "nameEn": "LEBANON"
+  },
+  {
+    "id": "13929",
+    "nameBn": "লেসেথো",
+    "nameEn": "LESOTHO"
+  },
+  {
+    "id": "6781",
+    "nameBn": "লাইবেরিয়া",
+    "nameEn": "LIBERIA"
+  },
+  {
+    "id": "5920",
+    "nameBn": "লিবিয়া",
+    "nameEn": "LIBIYA"
+  },
+  {
+    "id": "8834",
+    "nameBn": "লিথুয়ানিয়া",
+    "nameEn": "LITHUANIA"
+  },
+  {
+    "id": "7137",
+    "nameBn": "লুক্সেমবার্গ",
+    "nameEn": "LUXEMBOURG"
+  },
+  {
+    "id": "11330",
+    "nameBn": "ম্যাসেডোনিয়া",
+    "nameEn": "MACEDONIA"
+  },
+  {
+    "id": "12879",
+    "nameBn": "মাদাগাস্কার",
+    "nameEn": "MADAGASCAR"
+  },
+  {
+    "id": "9130",
+    "nameBn": "মাদাগাস্কার",
+    "nameEn": "MADAGASCAR"
+  },
+  {
+    "id": "5632",
+    "nameBn": "মালয়েশিয়া",
+    "nameEn": "MALAYSIA"
+  },
+  {
+    "id": "7138",
+    "nameBn": "মালদ্বীপ",
+    "nameEn": "MALDIVES"
+  },
+  {
+    "id": "7431",
+    "nameBn": "মালি",
+    "nameEn": "MALI"
+  },
+  {
+    "id": "7381",
+    "nameBn": "মাল্টা",
+    "nameEn": "MALTA"
+  },
+  {
+    "id": "8885",
+    "nameBn": "মার্শাল আইল্যান্ডস",
+    "nameEn": "MARSHALL ISLANDS"
+  },
+  {
+    "id": "8780",
+    "nameBn": "মৌরিতানিয়া",
+    "nameEn": "MAURITANIA"
+  },
+  {
+    "id": "5890",
+    "nameBn": "মরিশাস",
+    "nameEn": "MAURITIUS"
+  },
+  {
+    "id": "7180",
+    "nameBn": "মেক্সিকো",
+    "nameEn": "MEXICO"
+  },
+  {
+    "id": "8784",
+    "nameBn": "মাইক্রোনেশিয়া",
+    "nameEn": "MICRONESIA"
+  },
+  {
+    "id": "9135",
+    "nameBn": "মলদোভা",
+    "nameEn": "MOLDOVA"
+  },
+  {
+    "id": "8888",
+    "nameBn": "মোনাকো",
+    "nameEn": "MONACO"
+  },
+  {
+    "id": "8987",
+    "nameBn": "মঙ্গোলিয়া",
+    "nameEn": "MONGOLIA"
+  },
+  {
+    "id": "9086",
+    "nameBn": "মন্টেনিগ্রো",
+    "nameEn": "MONTENEGRO"
+  },
+  {
+    "id": "5868",
+    "nameBn": "মরক্কো",
+    "nameEn": "MOROCCO"
+  },
+  {
+    "id": "8938",
+    "nameBn": "মোজাম্বিক",
+    "nameEn": "MOZAMBIQUE"
+  },
+  {
+    "id": "5730",
+    "nameBn": "মায়ানমার",
+    "nameEn": "MYANMAR"
+  },
+  {
+    "id": "7181",
+    "nameBn": "নামিবিয়া",
+    "nameEn": "NAMIBIA"
+  },
+  {
+    "id": "8833",
+    "nameBn": "নাউরু",
+    "nameEn": "NAURU"
+  },
+  {
+    "id": "7182",
+    "nameBn": "নেপাল",
+    "nameEn": "NEPAL"
+  },
+  {
+    "id": "5728",
+    "nameBn": "নেদারল্যান্ডস",
+    "nameEn": "NETHERLANDS"
+  },
+  {
+    "id": "7280",
+    "nameBn": "নিউজিল্যান্ড",
+    "nameEn": "NEW ZEALAND"
+  },
+  {
+    "id": "8180",
+    "nameBn": "নিকারাগুয়া",
+    "nameEn": "NICARAGUA"
+  },
+  {
+    "id": "7184",
+    "nameBn": "নাইজেরিয়া",
+    "nameEn": "NIGERIA"
+  },
+  {
+    "id": "7432",
+    "nameBn": "নরওয়ে",
+    "nameEn": "NORWAY"
+  },
+  {
+    "id": "5636",
+    "nameBn": "ওমান",
+    "nameEn": "OMAN"
+  },
+  {
+    "id": "5923",
+    "nameBn": "পাকিস্তান",
+    "nameEn": "PAKISTAN"
+  },
+  {
+    "id": "8936",
+    "nameBn": "পালাউ",
+    "nameEn": "PALAU"
+  },
+  {
+    "id": "9031",
+    "nameBn": "প্যালেস্টাইন",
+    "nameEn": "PALESTINE STATE"
+  },
+  {
+    "id": "9133",
+    "nameBn": "পানামা",
+    "nameEn": "PANAMA"
+  },
+  {
+    "id": "7980",
+    "nameBn": "পাপুয়া নিউগিনি",
+    "nameEn": "PAPUA NEW GUINEA"
+  },
+  {
+    "id": "8481",
+    "nameBn": "প্যারাগুয়ে",
+    "nameEn": "PARAGUAY"
+  },
+  {
+    "id": "8935",
+    "nameBn": "পেরু",
+    "nameEn": "PERU"
+  },
+  {
+    "id": "5919",
+    "nameBn": "ফিলিপাইন",
+    "nameEn": "PHILIPPINES"
+  },
+  {
+    "id": "5737",
+    "nameBn": "পোল্যান্ড",
+    "nameEn": "POLAND"
+  },
+  {
+    "id": "5853",
+    "nameBn": "পর্তুগাল",
+    "nameEn": "PORTUGAL"
+  },
+  {
+    "id": "5686",
+    "nameBn": "কাতার",
+    "nameEn": "QATAR"
+  },
+  {
+    "id": "7830",
+    "nameBn": "রোমানিয়া",
+    "nameEn": "ROMANIA"
+  },
+  {
+    "id": "6477",
+    "nameBn": "রাশিয়ান ফেডারেশন",
+    "nameEn": "RUSSIAN FEDERATION"
+  },
+  {
+    "id": "8982",
+    "nameBn": "রুয়াণ্ডা",
+    "nameEn": "RWANDA"
+  },
+  {
+    "id": "5651",
+    "nameBn": "সৌদি আরব",
+    "nameEn": "SAUDI ARABIA"
+  },
+  {
+    "id": "8130",
+    "nameBn": "সেনেগাল",
+    "nameEn": "SENEGAL"
+  },
+  {
+    "id": "8786",
+    "nameBn": "সার্বিয়া",
+    "nameEn": "SERBIA"
+  },
+  {
+    "id": "8781",
+    "nameBn": "সিশেলস",
+    "nameEn": "SEYCHELLES"
+  },
+  {
+    "id": "5657",
+    "nameBn": "সিঙ্গাপুর",
+    "nameEn": "SINGAPORE"
+  },
+  {
+    "id": "8937",
+    "nameBn": "স্লোভাকিয়া",
+    "nameEn": "SLOVAKIA"
+  },
+  {
+    "id": "9087",
+    "nameBn": "স্লোভেনিয়া",
+    "nameEn": "SLOVENIA"
+  },
+  {
+    "id": "8986",
+    "nameBn": "সলোমন আইল্যান্ড",
+    "nameEn": "SOLOMON ISLANDS"
+  },
+  {
+    "id": "8981",
+    "nameBn": "সোমালিয়া",
+    "nameEn": "SOMALIA"
+  },
+  {
+    "id": "5645",
+    "nameBn": "দক্ষিণ আফ্রিকা",
+    "nameEn": "SOUTH AFRICA"
+  },
+  {
+    "id": "5865",
+    "nameBn": "দক্ষিণ কোরিয়া",
+    "nameEn": "SOUTH KOREA"
+  },
+  {
+    "id": "8880",
+    "nameBn": "দক্ষিণ সুদান",
+    "nameEn": "SOUTH SUDAN"
+  },
+  {
+    "id": "5903",
+    "nameBn": "স্পেন",
+    "nameEn": "SPAIN"
+  },
+  {
+    "id": "5870",
+    "nameBn": "শ্রীলঙ্কা",
+    "nameEn": "SRI LANKA"
+  },
+  {
+    "id": "10480",
+    "nameBn": "সুদান",
+    "nameEn": "SUDAN"
+  },
+  {
+    "id": "5678",
+    "nameBn": "সুইডেন",
+    "nameEn": "SWEDEN"
+  },
+  {
+    "id": "5926",
+    "nameBn": "সুইজারল্যান্ড",
+    "nameEn": "SWITZERLAND"
+  },
+  {
+    "id": "8983",
+    "nameBn": "সিরিয়া",
+    "nameEn": "SYRIA"
+  },
+  {
+    "id": "8380",
+    "nameBn": "তাজিকিস্তান",
+    "nameEn": "TAJIKISTAN"
+  },
+  {
+    "id": "8930",
+    "nameBn": "তাঞ্জানিয়া",
+    "nameEn": "TANZANIA"
+  },
+  {
+    "id": "5735",
+    "nameBn": "থাইল্যান্ড",
+    "nameEn": "THAILAND"
+  },
+  {
+    "id": "9181",
+    "nameBn": "পূর্ব তিমুর",
+    "nameEn": "TIMOR-LESTE"
+  },
+  {
+    "id": "9131",
+    "nameBn": "টোগো",
+    "nameEn": "TOGO"
+  },
+  {
+    "id": "8230",
+    "nameBn": "ত্রিনিদাদ ও টোবাগো",
+    "nameEn": "TRINIDAD AND TOBAGO"
+  },
+  {
+    "id": "9030",
+    "nameBn": "তিউনিসিয়া",
+    "nameEn": "TUNISIA"
+  },
+  {
+    "id": "5682",
+    "nameBn": "তুরস্ক",
+    "nameEn": "TURKEY"
+  },
+  {
+    "id": "8782",
+    "nameBn": "তুর্কমেনিস্তান",
+    "nameEn": "TURKMENISTAN"
+  },
+  {
+    "id": "9084",
+    "nameBn": "টুভালু",
+    "nameEn": "TUVALU"
+  },
+  {
+    "id": "8980",
+    "nameBn": "উগান্ডা",
+    "nameEn": "UGANDA"
+  },
+  {
+    "id": "8785",
+    "nameBn": "ইউক্রেন",
+    "nameEn": "UKRAINE"
+  },
+  {
+    "id": "5654",
+    "nameBn": "সংযুক্ত আরব আমিরাত",
+    "nameEn": "UNITED ARAB EMIRATES"
+  },
+  {
+    "id": "5647",
+    "nameBn": "যুক্তরাজ্য",
+    "nameEn": "UNITED KINGDOM"
+  },
+  {
+    "id": "5638",
+    "nameBn": "যুক্তরাষ্ট্র",
+    "nameEn": "UNITED STATES"
+  },
+  {
+    "id": "8984",
+    "nameBn": "উরুগুয়ে",
+    "nameEn": "URUGUAY"
+  },
+  {
+    "id": "7836",
+    "nameBn": "উজবেকিস্তান",
+    "nameEn": "UZBEKISTAN"
+  },
+  {
+    "id": "8884",
+    "nameBn": "ভানুয়াতু",
+    "nameEn": "VANUATU"
+  },
+  {
+    "id": "8430",
+    "nameBn": "ভেনিজুয়ালা",
+    "nameEn": "VENEZUELA"
+  },
+  {
+    "id": "13179",
+    "nameBn": "ভিয়েতনাম",
+    "nameEn": "VIET NAM"
+  },
+  {
+    "id": "9032",
+    "nameBn": "ইয়েমেন",
+    "nameEn": "YEMEN"
+  },
+  {
+    "id": "8031",
+    "nameBn": "জাম্বিয়া",
+    "nameEn": "ZAMBIA"
+  },
+  {
+    "id": "8580",
+    "nameBn": "জিম্বাবুয়ে",
+    "nameEn": "ZIMBABWE"
+  }
+]

@@ -1,0 +1,22 @@
+V153 BDRIS FINAL SUBMIT BINARY DOCUMENT FIX
+
+লগে শনাক্ত সমস্যা:
+- Stage D-তে attachment type 41 এবং 40 upload সফল দেখাচ্ছিল।
+- Stage E-তে fields ও 2 attachment ID থাকলেও binaryFiles=0 ছিল।
+- Chrome network capture অনুযায়ী final multipart request-এ attachment IDs-এর পাশাপাশি file parts-ও পাঠানো হয়।
+
+পরিবর্তন:
+1. প্রতিটি application session-এর document upload-এর সময় original Buffer, filename, content type ও field name session-isolated record-এ রাখা হয়।
+2. Final submit-এ caller file না দিলে ওই application-এর নিজের দুইটি uploaded document buffer দিয়ে দুইটি `files` multipart part তৈরি হয়।
+3. Legacy caller যদি একটি prepared file দেয়, V153-এর existing same-prepared-document-for-both-attachment-types rule অনুযায়ী সেটি দুইটি `files` part হিসেবে পাঠানো হয়।
+4. Official submit success নিশ্চিত হলে document bytes memory থেকে clear হয়। Session expire হলেও bytes clear হয়।
+5. Final submit-এর আগে দুইটি binary part না পাওয়া গেলে silent empty submit না করে actionable error দেখায়।
+
+গুরুত্বপূর্ণ:
+- এটি log-এ পাওয়া binaryFiles=0 সমস্যার code-level fix।
+- Live BDRIS-এ submit success এখনও পরীক্ষা করা হয়নি।
+- 302/200 একা success নয়; official success/application number gate অক্ষত আছে।
+
+Test:
+- bdris-final-binary-retention.test.js PASS
+- bdris-api-bridge-test.js PASS (14/14)

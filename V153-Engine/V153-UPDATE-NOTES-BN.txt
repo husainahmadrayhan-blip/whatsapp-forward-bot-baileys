@@ -1,0 +1,18 @@
+V153 Engine update notes
+
+Implemented in source:
+- Public Review uses a token-scoped provider list endpoint. Only configured provider names are returned; API keys remain in the Bot PC server.
+- Public Review Format -> Parse uses the local parser endpoint internally with useLocalSavedKey=true. The browser never receives an API key.
+- Re-parse keeps the existing office-selected address mappings, while updating parsed personal data and the pending review draft.
+- Approval sends the edited Format with the reviewed JSON and validates the submitted Format before approval.
+- Added persistent office display-name overrides shared by React and the Bot. Renaming changes only the display name, not address data.
+- Added a shortcut to prefill the new-office form from the parsed birthplace address.
+
+Important build step:
+The React source was updated, but the precompiled react-parser/dist bundle could not be rebuilt in this environment because npm registry dependencies were unavailable. On the Bot PC, run:
+  cd react-parser
+  npm ci
+  npm run build
+Then restart the V153 Bot/React Parser. The existing dist bundle must be regenerated for the UI changes to appear.
+
+The Python source passes py_compile. Existing unit tests: 12 passed; one pre-existing test_v337_key_sync.py cannot run from this archive because it expects ai_provider_gateway.js at the archive parent path, which is not included in this ZIP.

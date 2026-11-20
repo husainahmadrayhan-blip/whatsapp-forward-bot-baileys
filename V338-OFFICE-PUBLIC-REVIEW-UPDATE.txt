@@ -1,0 +1,22 @@
+V338 OFFICE + PUBLIC REACTION REVIEW UPDATE
+=============================================
+
+Office workflow
+- New office form now uses Geo-backed District, Upazila, Union and Ward dropdowns.
+- When opened after React Parse, the new-office form is prefilled from the parsed birthPlace address.
+- Post office, post code, village and house/road fields remain editable text inputs in Bangla and English.
+- Office names can be renamed from the office cards, including preset offices. The office ID and original address are preserved.
+- Renamed office records are saved to the Bot PC custom-office store. Bot office lookup overlays saved records by stable office ID, so routing uses the new display name without changing the address.
+- Existing 3-address and permanent+present address actions remain unchanged.
+
+Public Reaction Review
+- Preserves the existing React Parser UI and review route.
+- Existing review flow supports editing Format, selecting only locally saved API providers, generating JSON, editing JSON and explicit approval.
+- Provider keys remain on the Bot PC and are not sent to the public browser.
+- Public review proxy continues to allow only the review routes and required static/Geo endpoints.
+
+Compatibility / validation
+- Parser version: v338-office-review-20261102.
+- Python server syntax, Node server syntax, public review API selection test, V337 installation guard test and JSX syntax transpilation passed in the build workspace.
+- npm ci could not complete in this workspace, so Vite production dist was not regenerated here. RUN-ALL-WINDOWS.bat rebuilds the React UI on the Bot PC before startup; allow it to finish before opening the public review link.
+- Live WhatsApp, local Windows API keys, and public tunnel approval were not tested in this environment.

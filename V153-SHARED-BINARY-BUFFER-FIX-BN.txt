@@ -1,0 +1,22 @@
+V153 FIX REPORT (13 Nov 2026)
+============================
+
+সমস্যা:
+Stage D-তে attachment type 41 ও 40 upload হয়ে attachment ID পাওয়া গেলেও Stage E-তে binaryFiles=0 দেখা যাচ্ছিল। কোডে WhatsApp Engine এবং Bot API bridge আলাদা BdrisOrchestrator instance তৈরি করছিল। ফলে per-application document Buffer cache এক instance-এ থাকলে অন্য instance সেটি দেখতে পেত না।
+
+পরিবর্তন:
+1. bdris-orchestrator-instance.js যোগ করা হয়েছে। এটি process-wide singleton orchestrator দেয়।
+2. V153-Engine/src/index.js এখন singleton ব্যবহার করে।
+3. bdris-bot-entry.js একই singleton ব্যবহার করে।
+4. আগের per-application document Buffer retention এবং Stage E-তে দুইটি binary part তৈরির নিয়ম রাখা হয়েছে।
+5. Application/Profile/Session isolation অপরিবর্তিত রাখা হয়েছে; Buffer কেবল নিজ application record-এ থাকে।
+
+যাচাই:
+- node --check: পরিবর্তিত JS ফাইলগুলো PASS
+- bdris-shared-orchestrator.test.js: PASS
+- bdris-final-binary-retention.test.js: PASS
+- bdris-submit-wire-contract.test.js: PASS
+- bdris-submit-response-capture.test.js: PASS
+
+গুরুত্বপূর্ণ:
+এই ZIP-এর automated tests পাস করেছে। Live BDRIS server-এ বাস্তব আবেদন submit করে পরীক্ষা করা হয়নি। সফলতা কেবল BDRIS-এর অফিসিয়াল success response/application number দিয়ে নিশ্চিত করতে হবে।

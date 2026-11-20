@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=__dirname;
+const bot=fs.readFileSync(path.join(root,'V153-Engine/src/react-application.js'),'utf8');
+const ui=fs.readFileSync(path.join(root,'V153-Engine/react-parser/main.jsx'),'utf8');
+const server=fs.readFileSync(path.join(root,'V153-Engine/react-parser/server.py'),'utf8');
+assert(bot.includes("runTask({task:'format'"),'Bot must use AI gateway for format');
+assert(bot.includes('Rules fallback is disabled'),'Bot must stop instead of Local Rules fallback');
+assert(!bot.includes("parseRequest('','',120000)"),'Bot must not call Rules after AI failure');
+assert(ui.includes('AI Provider ব্যর্থ')===false,'React UI must not silently fall back to Rules');
+assert(ui.includes('নির্ভরযোগ্য Output পাওয়া যায়নি'),'React UI must show AI failure');
+assert(ui.includes('AI-এর সরাসরি Output'),'React UI must show direct AI output panel');
+assert(server.includes("result['aiOutput']={k:v for k,v in accepted.items()}"),'Server must return raw AI field/value JSON');
+console.log('AI-first React flow regression checks passed');

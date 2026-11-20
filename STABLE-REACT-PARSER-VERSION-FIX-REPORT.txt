@@ -1,0 +1,31 @@
+STABLE REACT PARSER VERSION / REUSE FIX
+
+Base ZIP:
+v333-entry-test-ALL-CHAT-UPDATES-FIXED-GEMINI-PROMPT-TIMEOUT-FIX.zip
+
+User requirement:
+- Keep the Bot/React UI version label stable (v337).
+- Do not fail merely because an already-running compatible local parser reports v340.
+- Reuse the running parser instead of starting another Python server.
+
+Changes:
+1. Kept EMBEDDED_PARSER_VERSION='v337-ai-usage-geo-ward-20261016' unchanged.
+2. Kept Python server VERSION='v337-ai-usage-geo-ward-20261016' unchanged.
+3. Health probe no longer requires exact version-string equality.
+4. It still requires /api/health ok=true, a non-empty version, and exact installationId match.
+5. Before spawning a new embedded Python server, Bot scans listening local ports and reuses a compatible parser.
+6. Logs the detected server version while retaining the Bot version label.
+7. Added stable-parser-version-regression-test.js.
+
+Safety:
+- A parser from a different project installation is rejected by installationId.
+- Public Review Tunnel remains rejected as a private parser API.
+- No CPU/RAM, worker, tab, provider, prompt, or JSON extraction settings changed.
+- No version constant was bumped.
+
+Validation:
+- Node syntax: PASS
+- Stable version/reuse regression test: PASS
+- Python server and Gemini bridge syntax: PASS
+- ZIP integrity: pending final packaging check
+- Live WhatsApp end-to-end test: not performed.

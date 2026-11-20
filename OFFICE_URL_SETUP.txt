@@ -1,0 +1,32 @@
+OFFICE DASHBOARD URL SETUP
+==========================
+
+1. Start dashboard:
+   npm run start:office-dashboard
+
+2. In another CMD start Cloudflare:
+   cloudflared tunnel --url http://localhost:3030
+
+3. Copy the new URL, for example:
+   https://xxxxx.trycloudflare.com
+
+4. In the project folder create/replace this file:
+   office-dashboard-url.txt
+
+   Its only line should be the current URL, for example:
+   https://xxxxx.trycloudflare.com
+
+5. Restart node index.js after changing the URL, or leave the bot running: the URL file
+   is read when the Office application header is sent.
+
+When a document arrives, Office receives:
+   জমা-XX
+   Application details
+   🔗 Office Case: https://xxxxx.trycloudflare.com/?application=APPLICATION_NUMBER
+
+Opening that link automatically filters the dashboard to that Application.
+
+IMPORTANT:
+- Quick Tunnel URLs change when the tunnel is recreated.
+- Do not use an old trycloudflare URL after its cloudflared process is stopped.
+- The public dashboard URL is sent to the configured Office, not to the customer.

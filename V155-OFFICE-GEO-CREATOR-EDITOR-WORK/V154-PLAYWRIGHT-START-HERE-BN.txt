@@ -1,0 +1,52 @@
+V154 FULL PLAYWRIGHT MIGRATION
+==============================
+
+এই Release-এ BDRIS কাজের জন্য Chrome Extension আর প্রয়োজন নেই।
+
+Architecture:
+React Review UI -> Node.js Playwright Engine -> BDRIS
+
+যা করা হয়েছে:
+1. V153-Engine/AI-Extension runtime directory সরানো হয়েছে।
+2. Extension WebSocket, command polling, Chrome profile bridge এবং Extension messaging route সরানো হয়েছে।
+3. React Review approval-এর পরে Bot Playwright Browser চালু করে।
+4. প্রতিটি আবেদনের আলাদা BrowserContext এবং Page থাকে।
+5. BDRIS form fill, office navigation, child-order reply, document upload এবং upload confirmation Playwright চালায়।
+6. Preview page প্রস্তুত হলে আসল Playwright Page থেকে full-page screenshot নেওয়া হয়।
+7. OTP পাঠানো, OTP বসানো, Submit click এবং BDRIS success/error যাচাই Playwright session-এ হয়।
+8. Screenshot React Review page-এ status panel-এর মাধ্যমে দেখানো হয় এবং WhatsApp-এও পাঠানো হয়।
+9. Application শেষ বা Cancel হলে শুধু সেই Application-এর BrowserContext বন্ধ হয়।
+10. WhatsApp Bot Restart হলেও detached Playwright Browser Host চালু থাকে; Bot আগের Application ID marker দিয়ে একই BrowserContext ও Page পুনরুদ্ধার করে।
+11. আগের Submit click হয়ে থাকলে Bot নতুন করে click না করে BDRIS-এর ফল যাচাই করে; অনিশ্চিত অবস্থায় duplicate Submit করে না।
+10. Make Server ও Original Make Server আলাদা fixed-port window-তে চলে; START-MAKE-SERVER.bat মূল console আটকে রাখে না।
+
+প্রথমবার চালু:
+- Root folder থেকে RUN-ALL-WINDOWS.bat চালান।
+- এটি প্রয়োজন হলে root ও V153 Engine dependency install করবে।
+- Playwright Chromium install করবে।
+- React UI build করবে।
+- Make Server 3000 ও Original Make Server 3001 health check করবে।
+- তারপর WhatsApp Bot চালু করবে।
+
+Fixed Ports:
+React UI             62529
+Make Server          3000
+Original Make Server 3001
+Playwright Bot API   8791
+Dashboard API        8792
+
+Configuration (.env):
+PLAYWRIGHT_MAX_SESSIONS=8
+PLAYWRIGHT_HEADLESS=false
+PLAYWRIGHT_CHROME_PATH=
+
+প্রয়োজনীয় নির্দেশনা:
+- Extension install বা Reload করবেন না।
+- React Review link খুলে তথ্য যাচাই ও Approve করুন।
+- Bot-এর WhatsApp নির্দেশনা অনুযায়ী Document, mobile number এবং OTP দিন।
+- React Review page-এর BDRIS Playwright Status panel-এ progress ও screenshot দেখা যাবে।
+- OTP এবং final Submit operator-এর নিয়ন্ত্রণে থাকবে। CAPTCHA বা BDRIS security checks bypass করা হয় না।
+- শুধু Bot বন্ধ/Restart করবেন; Chrome/Playwright Browser Host process বা চলমান BDRIS Browser window বন্ধ করবেন না। PC shutdown, Browser Host crash বা Chrome force-close হলে আগের Page আর নিশ্চিতভাবে পুনরুদ্ধার করা সম্ভব নাও হতে পারে।
+
+পরীক্ষার সীমা:
+এই ZIP তৈরির পরিবেশে BDRIS live session, বাস্তব OTP, live document upload ও final submission চালিয়ে দেখা সম্ভব হয়নি। Source syntax, React JSX parse, Python compile, package metadata এবং migration regression checks পাস করেছে। প্রথম production run-এ অনুমোদিত test application দিয়ে সম্পূর্ণ flow যাচাই করুন।

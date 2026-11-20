@@ -1,0 +1,13 @@
+GEMINI NAME VALIDATION FIX + FAST MEDIA + GEMINI BIRTHPLACE DELIVERY
+Date: 2026-11-02
+
+Preserved the existing Gemini name source-validation logic and stable Parser compatibility changes.
+
+Changes:
+1. WhatsApp screenshot/media send now optimizes large images with the already-installed Sharp dependency, keeps original when it is smaller or optimization fails, limits concurrent image uploads to 2, and retries a failed upload up to 3 times with bounded backoff and diagnostics.
+2. Successful application message now prefers the Gemini/React birthPlace address and prints exactly two lines: Bengali then English. Component order: house/holding, village/area, post office/post code, ward, upazila, district. The previous BDRIS result address remains a fallback only when Gemini birthplace fields are empty.
+3. Gemini prompt now explicitly asks for complete separate birthplace components and paired Bengali/English address fields. Existing name validation functions and source checks were not replaced.
+
+No Chrome Profile/Tab concurrency was reduced.
+
+Validation performed: Node.js syntax check; Python compile check; ZIP integrity check; address-format unit fixture. Full WhatsApp live upload and real BDRIS application were not available in this environment.

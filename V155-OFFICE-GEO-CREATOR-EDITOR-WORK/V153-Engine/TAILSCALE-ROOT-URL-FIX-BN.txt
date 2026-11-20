@@ -1,0 +1,7 @@
+Tailscale Root URL Fix
+
+- https://HOST:10000/ opens the password-protected Full React Parser.
+- https://HOST:10000/?review=TOKEN keeps the existing token-based Review flow.
+- Full Parser API requests remain Basic-Auth protected.
+- Dashboard 8792 and Playwright API 8791 are not exposed.
+- /full/ remains as a backward-compatible route.

@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const source=fs.readFileSync(require.resolve('./src/index.js'),'utf8');
+assert.match(source,/formatIntakeDeletedIds:\s*\[\.\.\.formatIntakeDeletedIds\]/,'deleted IDs are persisted');
+assert.match(source,/for \(const id of saved\.formatIntakeDeletedIds \|\| \[\]\)/,'deleted IDs are restored');
+assert.match(source,/req\.url === '\/api\/pending-formats\/action'/,'format action endpoint exists');
+assert.match(source,/if\(row\.status==='completed'\)[\s\S]*?Completed application Reject করা যাবে না/,'completed application cannot be rejected');
+assert.match(source,/formatIntakeRecords\.delete\(id\);formatIntakeDeletedIds\.add\(id\);persistState\(\)/,'delete is persisted and protected from sync recreation');
+assert.match(source,/pending:!\['completed','cancelled','rejected'\]/,'rejected rows no longer count as pending');
+assert.match(source,/Customer Format Count/,'per-customer format count is displayed');
+assert.ok(source.includes("new Set(all.map(x=>String(x.customerJid||x.customerNumber||'')).filter(Boolean)).size"),'unique customer count is displayed');
+console.log('PASS: Format Control persistence, Reject/Delete safeguards, and customer-count regression checks');

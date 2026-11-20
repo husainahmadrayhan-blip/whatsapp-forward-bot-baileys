@@ -1,0 +1,7 @@
+V325
+Short WhatsApp messages; no applicant-name banner on final screenshots.
+Blank name fields are enriched only in detached screenshot HTML; existing values and live BDRIS data are unchanged. Raw-image fallback cannot enrich blank fields.
+Office/settings persist in runtime-overrides.json with latest-state .bak recovery. Customer records already persist in admin-data.json.
+Update in your existing folder. Preserve runtime-overrides.json and .bak, admin-data.json and .bak, wallet.json, all local API key files, session/auth folders, React custom offices and accounting files. A new extracted folder does not automatically receive old data.
+Run START-WHATSAPP-BOT.bat.
+Verified: V325 fixture/restart/backup tests, shared gateway tests, React production build. No live BDRIS submission or WhatsApp test was performed.

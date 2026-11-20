@@ -1,0 +1,28 @@
+{
+  "counter": 2,
+  "orders": [
+    {
+      "id": "ORD-000001",
+      "customerId": "138311486173393@lid",
+      "serviceKey": "SAIN",
+      "service": "Sai অর্ডার",
+      "baseRate": null,
+      "customerRate": null,
+      "status": "CustomerReplySent",
+      "createdAt": 1787807241893,
+      "updatedAt": 1787807324647,
+      "destination": "18042018042@c.us"
+    },
+    {
+      "id": "ORD-000002",
+      "customerId": "138311486173393@lid",
+      "serviceKey": "BIKASH_INFO",
+      "service": "বিকাশ Info",
+      "baseRate": 900,
+      "customerRate": 900,
+      "status": "Created",
+      "createdAt": 1787839044496,
+      "updatedAt": 1787839044496
+    }
+  ]
+}

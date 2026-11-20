@@ -1,0 +1,12 @@
+V337 / V153 PATCH INSTALLATION
+
+এই ZIP একটি OVERLAY PATCH, সম্পূর্ণ standalone project নয়।
+
+1. whatsapp-forward-bot-baileys project বন্ধ করুন।
+2. পুরো project folder-এর backup নিন।
+3. ZIP-এর সব ফাইল বিদ্যমান project root-এ Extract করুন এবং overwrite অনুমোদন দিন।
+4. বিশেষভাবে নিশ্চিত করুন root index.js এবং Make-Server/index.js overwrite হয়েছে।
+5. আপনার বিদ্যমান auth/session folders, .env, package.json, package-lock.json, Make-Original-Server, local database এবং user data অক্ষত রাখুন।
+6. RUN-ALL-WINDOWS.bat দিয়ে চালু করুন।
+
+এই Patch Chrome Page/Tab growth সীমাবদ্ধ করে। এটি কোনো Chrome process force-kill করে না এবং WhatsApp login/session reset করে না। বিস্তারিত RESOURCE-LEAK-FIX-REPORT-BN.txt ফাইলে।

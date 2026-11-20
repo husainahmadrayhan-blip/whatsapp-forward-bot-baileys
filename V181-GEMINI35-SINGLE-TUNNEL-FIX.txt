@@ -1,0 +1,6 @@
+V181 Gemini + Public Review hotfix
+- Gemini model: gemini-3.5-flash-lite
+- Gemini key test and parser generation use the same model
+- Cloudflare Quick Tunnel: single-flight + hard 60s failure cooldown
+- Repeated review calls cannot bypass cooldown or spawn a tunnel every few seconds
+- Existing live public URL is reused

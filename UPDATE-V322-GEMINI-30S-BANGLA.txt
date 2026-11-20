@@ -1,0 +1,5 @@
+V322: Gemini response অপেক্ষা বৃদ্ধি
+Gemini API socket timeout 30 seconds। Local React এবং Bot Gemini request deadline 40 seconds। Groq/OpenRouter আগের 12-second socket/16-second client deadlines থাকে। প্রতিটি API আলাদা সময় পায়। Auto-তে সব provider দেরি করলে মোট সময় বেশি লাগবে; একাধিক Gemini retry যোগ করা হয়নি।
+WhatsApp format classifier-এ সাধারণ ছোট কথায় AI call হয় না; DOB/পরিচয় labels/বহু-লাইনের format আগের parser-এ যায়।
+চালানো: Bot বন্ধ করুন, folder backup নিন, ZIP আগের folder-এ extract/replace করুন, RUN-LOCAL-WINDOWS.bat চালান। console-এর নতুন Local React URL খুলুন। Gemini/Auto নির্বাচন করে পুরোনো key ব্যবহার করতে পারবেন।
+Tests: local delayed Gemini response (>12 seconds) এবং real parser HTTP roundtrip; provider fallback, source validation/key persistence; সাধারণ মেসেজ বাদ ও format গ্রহণ; production React build। কোনো real API key দিয়ে provider live test করা হয়নি; Google service availability নিশ্চিত নয়।

@@ -1,0 +1,24 @@
+V153 API JSON FIELD MAPPING FIX
+================================
+
+এই আপডেটে V153 API-only submit mapping-এ তিনটি বাধ্যতামূলক field সরাসরি multipart payload-এ যোগ/যাচাই করা হয়েছে:
+
+1. applicantName
+   Source: person.firstNameEn + person.lastNameEn; ইংরেজি নাম না থাকলে বাংলা নাম fallback।
+2. birthPlaceLocationId এবং birthPlaceGeolocationId
+   Source: birthPlace.geo.unionId; union ID না থাকলে resolved upazilaId।
+3. permAddrLocationId এবং permAddrGeolocationId
+   Source: permanentAddress.geo.unionId; union ID না থাকলে resolved upazilaId।
+
+Present address-এর LocationId/GeolocationId-ও একই নিয়মে পাঠানো হয়। Geo ID না পাওয়া গেলে ward number দিয়ে LocationId বানানো হয় না। Exact Geo Data resolver ব্যবহার করা হয়।
+
+Final submit-এর আগে API preflight validation applicantName, birthPlaceLocationId ও permAddrLocationId পরীক্ষা করে। Missing/invalid হলে submit বন্ধ করে field, source এবং কোথায় JSON/Geo mapping ঠিক করতে হবে তা জানায়।
+
+POST-এর পর returned-form FIELD CHECK-এ ওই তিনটি field-এর presence/valid numeric ID status দেখায়। কোনো ব্যক্তিগত নাম, ফোন, OTP, Cookie, CSRF বা Location ID value log করা হয় না।
+
+পরীক্ষা:
+- Modified JavaScript files: node --check passed.
+- Existing application-flow-audit-test.js: 10/15 passed; 5 failures are pre-existing mock/test contract mismatches (mock application page 404, OTP mock response, attachment assumptions). These are not counted as passing.
+- Existing user-json-flow-test.js: 2/7 passed; failures include mock CSRF/OTP route assumptions and one-document test while production flow requires two distinct document IDs. No live BDRIS submission was performed.
+
+গুরুত্বপূর্ণ: এই ZIP-এ Extension source package নেই। API-র বিদ্যমান verified Extension DOM field naming convention ও Geo resolver ধরে API mapping ঠিক করা হয়েছে। Live BDRIS verification এখনও প্রয়োজন।

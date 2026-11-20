@@ -1,0 +1,21 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const source = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8');
+const must = (condition, message) => { if (!condition) throw new Error(message); };
+
+must(source.includes('function officeFormatDocumentReactionKey(chatJid, messageId)'), 'composite chat/message key missing');
+must(source.includes('officeFormatDocumentReactionMap.set(registryKey'), 'image registration does not use composite key');
+must(source.includes('const key=officeFormatDocumentReactionKey(chat,id)'), 'reaction lookup does not use original chat + target id');
+must(source.includes('const originalChat=String(row.jid||row.message?.key?.remoteJid||\'\')'), 'original chat is not resolved from registered image');
+must(source.includes('sessions.get(originalChat)'), 'session is not loaded from original image chat');
+must(source.includes('queueFormatCollageImage(row.message,originalChat,false,8000)'), 'original image is not queued in its own chat/session');
+must(source.includes('officeFormatDocumentReactionInFlight.add(lockKey)'), 'in-flight duplicate lock missing');
+must(source.includes('officeFormatDocumentReactionConsumed.set(lockKey,Date.now())'), 'consumed duplicate marker missing');
+must(source.includes('handleOfficeFormatDocumentReaction(jid,targetIds,entry.reaction.text,targetChat)'), 'messages.reaction does not pass original target chat');
+must(source.includes('handleOfficeFormatDocumentReaction(jid,[reacted.key?.id],reacted.text,reacted.key?.remoteJid||jid)'), 'messages.upsert does not pass original target chat');
+must(source.includes('[entry?.key?.id,entry?.message?.reactionMessage?.key?.id].filter(Boolean)'), 'only actual target message IDs may be used');
+must(source.includes('entry.reaction.key identifies the actor\'s reaction event message, NOT its target.'), 'reaction event ID must never be treated as target document ID');
+console.log('PASS: targetMessageId -> original image -> original chat -> authorized application session -> document queue');
+console.log('PASS: duplicate reaction delivery is locked and consumed once');
+console.log('PASS: target chat and message are both part of image registry identity');

@@ -1,0 +1,1 @@
+V214: /Cancel works even before application starts. Cancels pending office menu reactions, revokes application authorization before Chrome cleanup, acknowledges immediately, then cleans tabs and queued documents. Applies to all /আবেদন commands.

@@ -1,0 +1,18 @@
+V323 — Gemini/CMD timing diagnostics (V322 timeout update included)
+
+Bot বন্ধ করুন → backup → ZIP আগের Bot folder-এ extract/replace → RUN-LOCAL-WINDOWS.bat চালান। Local React URL থেকে একটি format Parse করুন। API key/raw personal data diagnostic log-এ লেখা হয় না।
+
+লগ বোঝা:
+PARSER DIAG INPUT_READY: request Local Python parser পেয়েছে।
+GEMINI DIAG PAYLOAD_READY localMs: স্থানীয় prompt/JSON request তৈরি করতে সময়।
+HTTP_REQUEST_START: API/network call শুরু।
+HTTP_HEADERS waitMs: API response headers পাওয়া পর্যন্ত সময় (DNS/connect/TLS/server wait মিলে)।
+RESPONSE_JSON_READ bodyReadMs: response body পড়া + JSON decoding সময়।
+LOCAL_EXTRACT_DONE localProcessingMs: model JSON/field extraction এবং existing checks-এর স্থানীয় সময়।
+PARSER DIAG RESPONSE_OUT totalLocalRequestMs: local parser request থেকে final response পর্যন্ত সময়।
+HTTP_ERROR httpStatus=503: upstream/provider/gateway high-demand response; 429=rate limit; 401/403=key/permission/access issue।
+NETWORK_OR_WAIT_ERROR phase=WAIT_HTTP_HEADERS: response headers আসার আগেই timeout/network failure। শুধু এই error দিয়ে Google server বনাম ISP নিশ্চিত করা যায় না। phase=READ_RESPONSE_BODY হলে body পড়ার সময় failure।
+LOCAL_COOLDOWN_SKIP / LOCAL_BUSY_SKIP: স্থানীয় protection-এ Gemini call পাঠানো হয়নি।
+MODEL_OUTPUT_INVALID_JSON: reply এসেছে, model JSON গ্রহণ করা যায়নি।
+
+Gemini timeout 30s; Bot/React client 40s। Delayed local mock-এ 13s পরে response গ্রহণ হয়েছে এবং timing log পাস করেছে। Real API নিজের saved key দিয়ে পরীক্ষা করতে হবে।

@@ -1,0 +1,22 @@
+V153 FINAL SUBMIT RESPONSE DIAGNOSTIC ENHANCEMENT
+
+এই আপডেটে Final Submit-এর HTTP request/redirect mechanics পরিবর্তন করা হয়নি।
+আগের same-origin redirect handling এবং success-only-on-official-evidence নিয়ম রাখা হয়েছে।
+
+নতুন Diagnostic:
+- প্রতিটি POST/redirect response-এর status, URL, content-type, location, body length ও sanitized snippet
+- HTML title এবং visible text থেকে pageKind classification:
+  LOGIN_OR_AUTH, CSRF_OR_SECURITY, OTP_ERROR, FORM_VALIDATION,
+  POSSIBLE_SUBMIT_RESULT, SERVER_ERROR, OTHER
+- Response HTML-এর form action ও meta refresh hint
+- JSON response-এ explicit success + application number/message থাকলে result parse
+- HTTP 200 একা success হিসেবে গণ্য হয় না
+- response body snippet থেকে OTP, phone এবং দীর্ঘ numeric identifiers redact করা হয়
+
+কোথায় দেখবেন:
+GET http://127.0.0.1:8791/bot/api/progress
+সংশ্লিষ্ট application-এর submitDiagnostics.redirectChain এবং finalPageKind দেখুন।
+
+নিরাপত্তা:
+Cookie, CSRF token, OTP বা raw session value diagnostics-এ ফেরত দেওয়া হয় না।
+Live BDRIS submit এখানে পরীক্ষা করা হয়নি। Mock/integration tests pass করেছে।

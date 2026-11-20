@@ -1,0 +1,29 @@
+{
+  "backupCreatedBeforeChanges": true,
+  "sourceArchive": "RUN-BOT.zip",
+  "note": "The uploaded ZIP did not contain .env, .env.local, .env.txt, config.json, or config.backup.json. This backup records the original .env.example only; copy your real local .env here before editing it if you need a backup of machine-specific secrets.",
+  "files": {
+    ".env": {
+      "presentInUploadedArchive": false,
+      "content": null
+    },
+    ".env.local": {
+      "presentInUploadedArchive": false,
+      "content": null
+    },
+    ".env.txt": {
+      "presentInUploadedArchive": false,
+      "content": null
+    },
+    ".env.example": {
+      "presentInUploadedArchive": true,
+      "content": "\n# Vercel Cloud UI Dashboard Gateway (never commit real tokens)\nDASHBOARD_PORT=8792\n# Optional; if omitted, a random token is saved locally in dashboard-access-token.local\n# DASHBOARD_API_TOKEN=replace-with-at-least-32-characters\n# Comma-separated exact Vercel origins, e.g. https://your-ui.vercel.app\nDASHBOARD_ALLOWED_ORIGINS=https://your-ui.vercel.app\n"
+    }
+  },
+  "publicTunnelSettingsBeforeChange": {
+    "PUBLIC_URL": null,
+    "PUBLIC_REVIEW_URL": null,
+    "TUNNEL_URL": null,
+    "note": "These three keys were not present in the uploaded .env.example; actual local .env files were not included."
+  }
+}

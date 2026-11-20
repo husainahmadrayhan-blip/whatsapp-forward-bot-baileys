@@ -1,0 +1,14 @@
+MAKE SERVER FIX — eVerify GEO + Registered Office Image Matching
+
+Fixes included:
+1. extractGeoFromRegisteredOfficeLocation now uses a Node-scope local cleaner; avoids `clean is not defined`.
+2. Registered Office image matching uses one canonical, case-insensitive key and treats Zone 1 and Zone 01 as equivalent.
+3. Bengali/English zone label variants and uppercase/lowercase office names are normalized for lookup.
+4. Added Make-Server/registered-office-image-geo-regression.test.js.
+
+Install:
+- Stop bot/Make Server. Back up current project.
+- Replace Make-Server/index.js from this ZIP (keep .env, session files, uploaded image data and JSON/database files).
+- Start Make Server and verify logs for `[MAKE PDF IMAGE] matched by canonical Registered Office` and `[EVERIFY][GEO] Direct Location parser`.
+
+Validation in the attached environment: Node syntax check passed; regression test passed for Zone 1/01 capitalization variants, Gaznapur unique prefix, and eVerify location parsing. No live WhatsApp/eVerify end-to-end test was run.

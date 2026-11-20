@@ -1,0 +1,13 @@
+BDRIS Universal Ward Selector Fix v2
+
+Replace only the existing Extension content.js with content.js from this folder.
+Then open chrome://extensions and press Reload for the BDRIS AutoFill extension.
+Reload the BDRIS page before testing.
+
+Changes:
+- Geo partial matching now requires a unique match; ambiguous names stop instead of selecting the first match.
+- Ward selection tries the requested Ward number across loaded dropdowns and does not select the first arbitrary locality when the requested number fails to match.
+- Present address uses data.presentAddress when supplied, falling back to permanentAddress only when presentAddress is absent.
+- Adds console logs for the JSON address object being filled.
+
+Syntax checked with Node.js. Live BDRIS end-to-end test not performed.

@@ -1,0 +1,41 @@
+V154 SESSION RECOVERY FIX
+========================
+
+সমস্যা
+------
+আগে WhatsApp Bot restart হলে Playwright Browser একই Node process-এর ভেতরে চলার কারণে BrowserContext/Page বন্ধ হয়ে যেত। Bot state-এ পুরোনো session থাকলেও বাস্তব BDRIS page আর পাওয়া যেত না।
+
+এই আপডেটে যা বদলেছে
+-------------------
+1. Playwright Browser এখন আলাদা detached process: V153-Engine/src/playwright-browser-host.js।
+2. Bot প্রথমবার প্রয়োজন হলে Browser Host চালু করে এবং runtime/playwright-host.json-এ local WebSocket endpoint ও PID রাখে।
+3. Bot বন্ধ বা Restart হলে Browser Host বন্ধ করা হয় না। তাই Chrome window, BrowserContext ও BDRIS Page চালু থাকে।
+4. নতুন Bot process একই endpoint-এ reconnect করে।
+5. প্রতিটি BDRIS page-এ Application Session ID sessionStorage এবং window.name-এ থাকে। Bot startup-এ exact marker মিলিয়ে আগের Context/Page পুনরুদ্ধার করে।
+6. Bridge binding process-specific করা হয়েছে, যাতে পুরোনো Bot process-এর stale callback ব্যবহার না হয়।
+7. Recovery সফল না হওয়া পর্যন্ত Application-এর OTP/Submit command চালু হয় না।
+8. Submit-এর আগে/সময় phase marker state file-এ persist হয়। Bot restart-এর পরে আগের Submit click হয়ে থাকতে পারে এমন অবস্থায় Bot শুধু BDRIS result poll করে; দ্বিতীয়বার Submit click করে না।
+9. BDRIS-এ success পাওয়া গেলে existing application number ও screenshot ফেরত দেয়।
+10. Browser Host PID চলমান কিন্তু reconnect ব্যর্থ হলে দ্বিতীয় Chrome Host চালু করে duplicate browser তৈরি করা হয় না।
+
+কীভাবে ব্যবহার করবেন
+-------------------
+- RUN-ALL-WINDOWS.bat দিয়ে Bot চালু করুন। প্রথম BDRIS Application শুরু হলে Browser Host নিজে চালু হবে।
+- Bot Restart করতে হলে শুধু Bot/Node process বন্ধ করুন। Playwright Chrome window বা Browser Host process বন্ধ করবেন না।
+- Bot আবার চালু হলে saved Application ID দিয়ে একই page reconnect করার চেষ্টা করবে।
+- PC shutdown, Browser Host crash, Task Manager থেকে Chrome force-close, অথবা runtime/playwright-host.json ও bot-state.json মুছে গেলে আগের live page পুনরুদ্ধার করা সম্ভব নাও হতে পারে।
+- এমন ক্ষেত্রে Bot OTP/Submit চালাবে না; BDRIS-এ আবেদন জমা হয়েছে কি না আগে যাচাই করতে হবে।
+
+Duplicate Submit সুরক্ষা
+-----------------------
+- Submit click-এর আগে 'clicking' phase স্থায়ীভাবে save হয়।
+- Restart-এর পরে phase 'clicking' বা 'clicked' হলে Bot নতুন click করে না; BDRIS result poll করে।
+- ফল অনিশ্চিত থাকলে Bot নিরাপত্তার জন্য থামে। এটি ইচ্ছাকৃত; অনিশ্চিত Submit আবার চালিয়ে duplicate আবেদন তৈরি করা যাবে না।
+
+পরীক্ষা
+------
+- node --check: Playwright manager, detached host, content bridge ও Bot entrypoint পাস।
+- npm run test:v154: session recovery regression checks পাস।
+- npm ci --dry-run --offline: package.json/package-lock synchronization check পাস।
+- ZIP integrity check release-এর আগে চালানো হবে।
+- এই build environment-এ Windows Chrome/BDRIS live session চালিয়ে Bot restart করে বাস্তব reconnect পরীক্ষা করা হয়নি। তাই প্রথমবার বাস্তব ব্যবহারের আগে অনুমোদিত test application দিয়ে Bot restart recovery যাচাই করুন।

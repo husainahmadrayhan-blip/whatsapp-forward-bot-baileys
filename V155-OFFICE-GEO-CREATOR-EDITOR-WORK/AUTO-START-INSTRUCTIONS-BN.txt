@@ -1,0 +1,22 @@
+BDRIS AUTO START (WINDOWS AUTO SIGN-IN)
+
+আপনার Windows যদি Power ON করার পর নিজে থেকেই Desktop খুলে দেয় এবং PIN/Password না চায়, তাহলে এই Auto Start পদ্ধতিটি ব্যবহার করুন। Windows-এর PIN/Password বা Auto Sign-in সেটিং পরিবর্তন করার প্রয়োজন নেই।
+
+ইনস্টল:
+1. ZIP-এর autologin-final ফোল্ডারের সব ফাইল আপনার চালু BDRIS project-এর মূল ফোল্ডারে Extract করুন। পুরোনো ফাইল Replace করার আগে Backup রাখুন।
+2. INSTALL-AUTO-START.bat-এ Right-click করে Run as administrator দিন। অনুমতি চাইলে Yes চাপুন।
+3. Task তৈরি হলে Windows নিজে Desktop-এ ঢোকার ৩০ সেকেন্ড পর Bot চালু করবে। এখনই একটি test start-ও হবে।
+4. PC Restart করে পরীক্ষা করুন। লগ দেখুন: logs\windows-autostart.log
+
+যা অক্ষত থাকবে:
+- বিদ্যমান WhatsApp Baileys auth/session ফোল্ডার মুছে বা reset করা হবে না।
+- RUN-ALL-WINDOWS.bat-এর নির্দিষ্ট Port এবং বর্তমান startup flow ব্যবহার হবে।
+- Windows Auto Sign-in সেটিং পরিবর্তন করা হবে না।
+
+বন্ধ করতে:
+REMOVE-AUTO-START.bat Run as administrator করুন। এটি শুধু Scheduled Task মুছবে, চলমান Bot বন্ধ করবে না।
+
+গুরুত্বপূর্ণ:
+- PC পুরোপুরি Power OFF থাকলে Bot চলবে না। PC চালু হলে Windows স্বয়ংক্রিয়ভাবে Desktop-এ ঢোকার পর Bot চালু হবে।
+- Windows Desktop-এ স্বয়ংক্রিয়ভাবে না ঢুকলে আগে Windows Auto Sign-in ঠিক করতে হবে।
+- এই ZIP-এর startup configuration আপনার Windows PC-তে বাস্তবে চালিয়ে পরীক্ষা করা সম্ভব হয়নি। প্রথম Restart-এর পর logs\windows-autostart.log দেখে নিশ্চিত করুন।

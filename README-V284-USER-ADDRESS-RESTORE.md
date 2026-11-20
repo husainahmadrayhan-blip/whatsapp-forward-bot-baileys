@@ -1,0 +1,1 @@
+V284: Nextsoft data no longer supplies permanent address. Bot asks user for Full Format or Bangla and English address, then uses those two lines for PDF. Parent names and registrar office mapping untouched. Offline syntax and ZIP checks only.

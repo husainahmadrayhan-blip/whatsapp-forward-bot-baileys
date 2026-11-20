@@ -1,0 +1,20 @@
+V153 GROQ FIELDS NORMALIZATION FIX
+
+সমস্যা:
+কিছু Groq মডেল বৈধ JSON দিলেও root-level 'fields' key বাদ দিয়ে requested field path-গুলো সরাসরি root-এ দেয়। পুরোনো parser parsed['fields'] খুঁজে KeyError দিত।
+
+সমাধান:
+1. Root-এ fields থাকলে আগের মতোই ব্যবহার হবে।
+2. fields না থাকলে শুধু এই request-এ চাওয়া exact field path-গুলো root থেকে নেওয়া হবে এবং internal fields map-এ wrap হবে।
+3. name/address-এর মতো অচেনা alias অনুমান করে applicant data-তে রূপান্তর করা হবে না।
+4. প্রতিটি value/source আগের source-evidence validation পার না হলে গ্রহণ হবে না।
+5. Prompt-এ exact root schema বাধ্যতামূলক করা হয়েছে।
+
+পরীক্ষা:
+- Groq clean JSON + rotation tests: 14 passed.
+- Python compileall: passed.
+- Full test discovery-তে একটি unrelated pre-existing test_v337_key_sync.py test ব্যর্থ হয়েছে, কারণ এই source archive-এ ai_provider_gateway.js নেই।
+- Live Groq API test করা হয়নি।
+
+ইনস্টল:
+প্রজেক্ট backup করে ZIP-এর groq_json_work/react-parser/groq_bridge.py ফাইলটি আপনার প্রজেক্টের react-parser/groq_bridge.py দিয়ে প্রতিস্থাপন করুন। চাইলে পুরো groq_json_work ফোল্ডারটিও নতুন ফোল্ডারে Extract করে তুলনা করতে পারেন। Server restart করে আবার পরীক্ষা করুন।

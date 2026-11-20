@@ -1,0 +1,501 @@
+    return `${message.from}::${getSender(message)}`;
+}
+
+
+// ============================================================
+// NOTICE BROADCAST
+// ============================================================
+// Office sends /নোটিশ -> bot asks for notice text -> next text is
+// broadcast only to the nine configured NOTICE_RECIPIENTS.
+const noticeDrafts = new Map();
+// Cross-event duplicate guard: WhatsApp can emit the same Office notice through
+// more than one event. Key by Office + normalized notice text so exactly one
+// Poll is created even when the event/source ID differs.
+const noticePollLocks = new Map();
+const noticePollInFlight = new Set();
+const noticePollHistoryPath = dataPath('notice-poll-history.json');
+
+function loadNoticePollHistory() {
+    try {
+        const raw = fs.readFileSync(noticePollHistoryPath, 'utf8');
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) { return {}; }
+}
+
+function saveNoticePollHistory(history) {
+    try {
+        fs.mkdirSync(path.dirname(noticePollHistoryPath), { recursive: true });
+        fs.writeFileSync(noticePollHistoryPath, JSON.stringify(history, null, 2), 'utf8');
+    } catch (e) {
+        console.log(`⚠️ NOTICE POLL HISTORY SAVE FAILED → ${e?.message || e}`);
+    }
+}
+
+function noticeDedupText(text) {
+    return cleanText(String(text || ''))
+        .toLowerCase()
+        .replace(/[\u200b-\u200d\ufeff]/g, '')
+        .replace(/[“”‘’`]/g, '')
+        .replace(/[!?.,:;،。！？]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function canonicalNumberForConfig(value) {
+    const n = cleanNumber(String(value || '').split('@')[0]);
+    if (!n) return '';
+    if (n.startsWith('0')) return `88${n.slice(1)}`;
+    return n.startsWith('88') ? n : n;
+}
+
+function isBotSelfMessage(message) {
+    const self = String(config.BOT_SELF_ID || '').trim();
+    if (!self) return false;
+    const from = String(message?.from || '').trim();
+    const author = String(message?.author || '').trim();
+    return from === self || author === self;
+}
+
+async function isNoticeAuthorizedSender(message) {
+    const incomingRaw = String(getSender(message) || message?.from || '').trim();
+    const incoming = canonicalNumberForConfig(incomingRaw);
+
+    const matchesConfigured = (value, configured) => {
+        const raw = String(value || '').trim();
+        const cfg = String(configured || '').trim();
+        if (!raw || !cfg) return false;
+        if (raw === cfg) return true;
+        return canonicalNumberForConfig(raw) === canonicalNumberForConfig(cfg);
+    };
+
+    // First accept explicit Office phone numbers and known WhatsApp IDs.
+    // This is important because WhatsApp Web can expose a phone contact as
+    // an opaque @lid instead of the phone number.
+    for (const office of getOffices()) {
+        const ids = Array.isArray(office?.whatsappIds) ? office.whatsappIds : [];
+        const officeNumber = String(office?.number || '').trim();
+        const configured = [...ids, officeNumber].filter(Boolean);
+        if (configured.some(id => matchesConfigured(incomingRaw, id))) return true;
+    }
+
+    const authorized = [
+        ...(config.NOTICE_AUTHORIZED_SENDERS || []),
+        ...(config.NOTICE_AUTHORIZED_SENDER_IDS || [])
+    ];
+    if (authorized.some(id => matchesConfigured(incomingRaw, id))) return true;
+
+    // Fallback for Office accounts represented by @lid. Resolve the LID to
+    // its contact phone number before rejecting /নোটিশ.
+    if (String(incomingRaw).endsWith('@lid')) {
+        try {
+            const contact = await message.getContact();
+            const candidates = [
+                contact?.number,
+                contact?.id?.user,
+                contact?.phone,
+                contact?.formattedName
+            ].filter(Boolean).map(String);
+
+            for (const candidate of candidates) {
+                const normalizedCandidate = canonicalNumberForConfig(candidate);
+                for (const office of getOffices()) {
+                    const officeNumber = String(office?.number || '').trim();
+                    if (officeNumber && normalizedCandidate === canonicalNumberForConfig(officeNumber)) {
+                        console.log(`🔐 NOTICE OFFICE LID RESOLVED → ${incomingRaw} → ${officeNumber}`);
+                        return true;
+                    }
+                }
+                if (authorized.some(id => canonicalNumberForConfig(candidate) === canonicalNumberForConfig(id))) {
+                    console.log(`🔐 NOTICE AUTHORIZED LID RESOLVED → ${incomingRaw} → ${candidate}`);
+                    return true;
+                }
+            }
+        } catch (e) {
+            console.log(`⚠️ NOTICE LID CONTACT RESOLVE FAILED → ${incomingRaw} → ${e?.message || e}`);
+        }
+    }
+
+    return false;
+}
+
+function noticeSessionKey(message) {
+    return canonicalNumberForConfig(getSender(message) || message?.from);
+}
+
+function noticeTriggerMatches(text) {
+    if (config.NOTICE_AUTO_TRIGGER_ENABLED === false) return false;
+    const t = cleanText(text || '').toLowerCase();
+    if (!t) return false;
+    const configured = Array.isArray(config.NOTICE_AUTO_TRIGGER_PATTERNS) ? config.NOTICE_AUTO_TRIGGER_PATTERNS : [];
+    const hasConfigured = configured.some(p => {
+        const q = String(p || '').trim().toLowerCase();
+        return q && t.includes(q);
+    });
+    if (hasConfigured) return true;
+    // Time/work/submit/close language used by the configured Offices.
+    return /(?:রাত\s*২\s*টা|রাত\s*2\s*টা|rat\s*2\s*ta|11[.:]50|11\s*\.\s*50|কাজ\s*জমা|জমা\s*(?:চলছে|নিচ্ছি|হবে|বন্ধ|ক্লোজ|off)|জমা\s*running|running|unlimited|ফাইল\s*জমা|কাজ\s*বন্ধ|জমা\s*off|কাজ\s*করেন|মেয়েদের\s*কাজ|দক্ষিন\s*৩|দক্ষিণ\s*৩)/iu.test(t);
+}
+
+function getNoticeCustomerRecipients() {
+    const db = require('./admin_store').ensure();
+    const out = new Map();
+    const directory = Array.isArray(db.customerDirectory) ? db.customerDirectory : [];
+    const phoneForId = id => {
+        const raw = String(id || '').trim();
+        if (!raw) return '';
+        const row = directory.find(x => String(x?.id || '').trim() === raw || String(x?.sender || '').trim() === raw || String(x?.source || '').trim() === raw);
+        return String(row?.phone || '').trim();
+    };
+    const add = (id, phone, type) => {
+        const suppliedId = String(id || '').trim();
+        const resolvedPhone = String(phone || '').trim() || phoneForId(suppliedId);
+        const rawRecipient = String(resolvedPhone || suppliedId).trim();
+        let target = rawRecipient;
+        if (!target) return;
+        if (!target.includes('@')) {
+            const n = canonicalNumberForConfig(rawRecipient);
+            if (!n) return;
+            target = `${n}@c.us`;
+        }
+        // Never broadcast to known Office numbers.
+        const officeNumbers = new Set(getOffices().map(o => canonicalNumberForConfig(o.number)).filter(Boolean));
+        if (officeNumbers.has(canonicalNumberForConfig(target))) return;
+        out.set(target, { target, type });
+    };
+    // Applications are definitive evidence that this identity is a customer.
+    for (const app of applications.values()) {
+        if (!app || !app.applicationNumber) continue;
+        if (app.groupId) add(app.groupId, '', 'GROUP');
+        else add(app.customerId || app.sender, app.phone || '', 'PERSONAL');
+    }
+    // Confirmed/submitted formats also count as customers.
+    for (const item of (db.pendingFormats || [])) {
+        if (!item || item.status === 'REJECTED') continue;
+        if (item.groupId) add(item.groupId, '', 'GROUP');
+        else add(item.personalId || item.source, item.phone || '', 'PERSONAL');
+    }
+    return [...out.values()].map(x => x.target);
+}
+
+function pollErrorText(error) {
+    if (!error) return 'unknown error';
+    if (error instanceof Error) return error.stack || error.message || String(error);
+    if (typeof error === 'string') return error;
+    try { return JSON.stringify(error); } catch (_) { return String(error); }
+}
+
+async function resolvePollTarget(targetMessage, chat, explicitTarget = '') {
+    let target = String(
+        explicitTarget ||
+        targetMessage?.pollTarget ||
+        targetMessage?.phoneTarget ||
+        targetMessage?.from ||
+        chat?.id?._serialized ||
+        chat?.id ||
+        ''
+    ).trim();
+
+    if (!target) return '';
+
+    // WhatsApp can expose customers as opaque @lid IDs. getChat/getContactById
+    // is not reliable for these IDs on newer WhatsApp Web builds. Use the
+    // dedicated LID↔phone resolver first, then keep the original LID as a
+    // fallback because WhatsApp may require the LID when opening the chat.
+    if (target.endsWith('@lid')) {
+        const originalLid = target;
+        const mapped = config.CUSTOMER_LID_TO_PHONE && config.CUSTOMER_LID_TO_PHONE[originalLid];
+        if (mapped) {
+            const phoneTarget = `${canonicalNumberForConfig(mapped)}@c.us`;
+            return phoneTarget;
+        }
+        try {
+            if (typeof client.getContactLidAndPhone === 'function') {
+                const rows = await client.getContactLidAndPhone([originalLid]);
+                const row = Array.isArray(rows) ? rows.find(x => String(x?.lid || '') === originalLid) || rows[0] : null;
+                const phone = String(row?.pn || row?.phone || '').trim();
+                if (phone) {
+                    const phoneTarget = `${canonicalNumberForConfig(phone)}@c.us`;
+                    console.log(`🔐 POLL LID→PHONE RESOLVED → ${originalLid} → ${phone}`);
+                    return phoneTarget;
+                }
+            }
+        } catch (e) {
+            console.log(`⚠️ POLL LID→PHONE FAILED → ${originalLid} → ${e?.message || e}`);
+        }
+        try {
+            if (typeof client.getContactById === 'function') {
+                const contact = await client.getContactById(originalLid);
+                const phone = contact?.number || contact?.phone || contact?.id?.user;
+                if (phone) return `${canonicalNumberForConfig(phone)}@c.us`;
+            }
+        } catch (e) {
+            console.log(`⚠️ POLL CONTACT RESOLVE FAILED → ${originalLid} → ${e?.message || e}`);
+        }
+        // Do not discard the LID. It can still be the only valid send target.
+        return originalLid;
+    }
+
+    if (/^\d{8,20}@c\.us$/i.test(target) && typeof client.getNumberId === 'function') {
+        try {
+            const n = await client.getNumberId(target.replace(/@c\.us$/i, ''));
+            if (n?._serialized) return n._serialized;
+        } catch (e) {
+            console.log(`⚠️ POLL NUMBER-ID RESOLVE FAILED → ${target} → ${e?.message || e}`);
+        }
+    }
+
+    return target;
+}
+
+async function sendRealPoll(targetMessage, chat, pollTitle, options, explicitTarget = '') {
+    const cleanTitle = String(pollTitle || '').trim();
+    const cleanOptions = [...new Set(
+        (options || [])
+            .map(x => String(x ?? '').trim())
+            .filter(Boolean)
+    )];
+
+    if (!cleanTitle) throw new Error('Poll title is empty');
+    if (cleanOptions.length < 2) throw new Error('Poll needs at least 2 options');
+    if (cleanOptions.length > 12) throw new Error('Poll supports a maximum of 12 options');
+    if (typeof Poll !== 'function') throw new Error('whatsapp-web.js Poll class is unavailable');
+
+    const errors = [];
+    const makePoll = () => new Poll(cleanTitle, cleanOptions, { allowMultipleAnswers: false });
+
+    // IMPORTANT: for an incoming message, reply() is the most reliable route
+    // on WhatsApp Web when the source is an opaque @lid. The previous version
+    // tried client.sendMessage(phone@c.us) first, which can fail even after a
+    // successful LID→phone lookup. Do not let that lookup replace the original
+    // message/chat route.
+    if (targetMessage && typeof targetMessage.reply === 'function') {
+        try {
+            const sent = await targetMessage.reply(makePoll());
+            if (sent) {
+                console.log(`✅ POLL SENT → reply:${targetMessage.from || 'message'}`);
+                return sent;
+            }
+        } catch (e) {
+            errors.push(`message.reply: ${pollErrorText(e)}`);
+        }
+    }
+
+    // Existing Chat object fallback, also before LID/phone conversion.
+    if (chat && typeof chat.sendMessage === 'function') {
+        try {
+            const sent = await chat.sendMessage(makePoll());
+            if (sent) {
+                console.log(`✅ POLL SENT → chat:${chat?.id?._serialized || chat?.id || 'chat'}`);
+                return sent;
+            }
+        } catch (e) {
+            errors.push(`chat.sendMessage: ${pollErrorText(e)}`);
+        }
+    }
+
+    const target = await resolvePollTarget(targetMessage, chat, explicitTarget);
+    if (!target) throw new Error('Poll target is empty');
+
+    const candidates = [];
+    const addCandidate = value => {
+        const v = String(value || '').trim();
+        if (v && !candidates.includes(v)) candidates.push(v);
+    };
+    addCandidate(target);
+    const rawSource = String(explicitTarget || targetMessage?.from || chat?.id?._serialized || chat?.id || '').trim();
+    if (rawSource.endsWith('@lid')) addCandidate(rawSource);
+    if (rawSource.endsWith('@c.us')) addCandidate(rawSource);
+
+    // If a phone target was used, also resolve its LID for a fallback.
+    if (/^\d{8,20}@c\.us$/i.test(target) && typeof client.getContactLidAndPhone === 'function') {
+        try {
+            const rows = await client.getContactLidAndPhone([target]);
+            const row = Array.isArray(rows) ? rows[0] : null;
+            if (row?.lid) addCandidate(String(row.lid));
+        } catch (_) {}
+    }
+
+    for (const candidate of candidates) {
+        try {
+            const sent = await client.sendMessage(candidate, makePoll());
+            if (sent) {
+                console.log(`✅ POLL SENT → ${candidate}`);
+                return sent;
+            }
+        } catch (e) {
+            errors.push(`client.sendMessage(${candidate}): ${pollErrorText(e)}`);
+        }
+    }
+
+    throw new Error(`WhatsApp Poll send failed${errors.length ? ` → ${errors.join(' | ')}` : ''}`);
+}
+
+async function startAutoNotice(message, text) {
+    if (isBotSelfMessage(message)) return false;
+    if (!(await isNoticeAuthorizedSender(message))) return false;
+    const key = noticeSessionKey(message);
+    const cleanNotice = cleanText(text);
+    if (!cleanNotice) return false;
+
+    // One Office notice = one Poll.  If the same Office message is seen again
+    // through another WhatsApp event, never create a second Poll.
+    const dedupText = noticeDedupText(cleanNotice);
+    const noticeHash = crypto.createHash('sha1').update(`${key}|${dedupText}`).digest('hex');
+    const globalNoticeHash = crypto.createHash('sha1').update(dedupText).digest('hex');
+    const existing = noticeDrafts.get(key);
+    const lock = noticePollLocks.get(globalNoticeHash);
+    const history = loadNoticePollHistory();
+    const historyAt = Number(history[globalNoticeHash] || 0);
+    const now = Date.now();
+    // HARD ONE-POLL GUARD: the same normalized Office notice can create only
+    // one Poll in a 24-hour window, even if WhatsApp emits it through multiple
+    // events or the process receives the same text more than once.
+    if (noticePollInFlight.has(globalNoticeHash) ||
+        (existing && existing.noticeHash === noticeHash && (existing.pollMessageId || existing.pollSending)) ||
+        (lock && (now - Number(lock.createdAt || 0) < 24 * 60 * 60 * 1000)) ||
+        (historyAt && (now - historyAt < 24 * 60 * 60 * 1000))) {
+        console.log(`⏭️ NOTICE POLL DUPLICATE BLOCKED → ${key} → ${globalNoticeHash}`);
+        return true;
+    }
+
+    noticePollInFlight.add(globalNoticeHash);
+    noticePollLocks.set(globalNoticeHash, { createdAt: now, key, noticeHash });
+    const draft = {
+        createdAt: Date.now(),
+        source: message.from,
+        text: cleanNotice,
+        noticeHash,
+        pollSending: true,
+        confirmationMode: 'POLL'
+    };
+    noticeDrafts.set(key, draft);
+
+    try {
+        const pollMessage = await sendRealPoll(
+            message,
+            null,
+            `📢 নোটিশ\n\n${cleanNotice}\n\nএই নোটিশ কি Customer-কে জানাতে চান?`,
+            ['Yes, Customer-কে পাঠান', 'No']
+        );
+        const current = noticeDrafts.get(key);
+        if (!current || current.noticeHash !== noticeHash) return true;
+        current.pollMessageId = pollMessage?.id?._serialized || pollMessage?.id || '';
+        current.globalNoticeHash = globalNoticeHash;
+        current.pollSending = false;
+        current.updatedAt = Date.now();
+        noticeDrafts.set(key, current);
+        history[globalNoticeHash] = Date.now();
+        saveNoticePollHistory(history);
+        console.log(`📢 NOTICE CONFIRMATION OPENED → ${key} → POLL → ${current.pollMessageId}`);
+        return true;
+    } catch (e) {
+        const current = noticeDrafts.get(key);
+        if (current?.noticeHash === noticeHash) noticeDrafts.delete(key);
+        // Keep a short-lived lock after a send error as well. This prevents
+        // duplicate Polls when WhatsApp accepted the Poll but the API returned
+        // an error. The lock expires after 10 minutes.
+        const held = noticePollLocks.get(globalNoticeHash);
+        if (held?.noticeHash === noticeHash) held.errorAt = Date.now();
+        console.log(`❌ NOTICE POLL SEND FAILED → ${key} → ${e.message}`);
+        return false;
+    } finally {
+        noticePollInFlight.delete(globalNoticeHash);
+    }
+}
+
+async function handleNoticeCommand(message) {
+    if (isBotSelfMessage(message)) return false;
+    if (!(await isNoticeAuthorizedSender(message))) return false;
+
+    let text = cleanText(message.body);
+    const key = noticeSessionKey(message);
+
+    // Any configured Office notice/status message opens a Yes/No confirmation.
+    // It never broadcasts automatically.
+    if (!/^\/\s*(?:notice|নোটিশ)\s*$/iu.test(text) && noticeTriggerMatches(text)) {
+        return startAutoNotice(message, text);
+    }
+
+    if (/^\/\s*(?:notice|নোটিশ)\s*$/iu.test(text)) {
+        noticeDrafts.set(key, { createdAt: Date.now(), source: message.from });
+        await message.reply('📝 নোটিশ লিখুন বা Paste করুন।');
+        console.log(`📢 NOTICE INPUT OPENED → ${key}`);
+        return true;
+    }
+
+    if (!noticeDrafts.has(key)) return false;
+
+    // /নোটিশ is only an input opener. The NEXT Office text becomes the draft
+    // and opens exactly one Yes/No Poll. It must never broadcast directly.
+    const draft = noticeDrafts.get(key);
+    if (draft && !draft.text) {
+        return startAutoNotice(message, text);
+    }
+    if (draft && draft.text) {
+        const yes = /^(?:yes|y|yas|হ্যাঁ|হা|জি|জী|ঠিক|ঠিক আছে|ok|okay)$/iu.test(text);
+        const no = /^(?:no|n|না|নাই|বাদ)$/iu.test(text);
+        if (!yes && !no) {
+            await message.reply('শুধু Yes বা No লিখুন।').catch(() => {});
+            return true;
+        }
+        if (no) {
+            noticeDrafts.delete(key);
+            await message.reply('❌ নোটিশ পাঠানো হয়নি।').catch(() => {});
+            return true;
+        }
+        text = draft.text;
+    } else {
+        if (!text) return true;
+    }
+
+    // Broadcast only to customers who have actually submitted an Application
+    // or Format. Fixed admin/office numbers are not used as recipients.
+    const recipients = getNoticeCustomerRecipients();
+
+    let sent = 0;
+    for (const recipient of recipients) {
+        try {
+            const rawRecipient = String(recipient).trim();
+            if (!rawRecipient) continue;
+
+            // Preserve WhatsApp @lid/@c.us IDs. Only plain phone numbers get @c.us.
+            let target = rawRecipient.includes('@') ? rawRecipient : null;
+            if (!target) {
+                const normalized = canonicalNumberForConfig(rawRecipient);
+                try {
+                    const resolved = await client.getNumberId(normalized);
+                    target = resolved?._serialized || `${normalized}@c.us`;
+                } catch (_) {
+                    target = `${normalized}@c.us`;
+                }
+            }
+            await client.sendMessage(target, text);
+            sent++;
+            console.log(`✅ NOTICE SENT → ${rawRecipient}`);
+        } catch (error) {
+            console.log(`❌ NOTICE SEND FAILED → ${recipient}: ${error?.message || error}`);
+        }
+    }
+
+    noticeDrafts.delete(key);
+    await message.reply(`✅ নোটিশ ${sent}/${recipients.length} জন Customer-এর কাছে পাঠানো হয়েছে।`);
+    console.log(`📢 NOTICE BROADCAST COMPLETE → ${sent}/${recipients.length}`);
+    return true;
+}
+
+async function isReplyToMessage(message, targetMessageId) {
+    if (!targetMessageId) return false;
+
+    try {
+        if (message.hasQuotedMsg) {
+            const quoted = await message.getQuotedMessage();
+            if (quoted && quoted.id && quoted.id._serialized === targetMessageId) {
+                return true;
+            }
+        }
+    } catch (e) {
+        console.log('⚠️ quoted-message check error:', e.message);
+    }
+
+    return false;

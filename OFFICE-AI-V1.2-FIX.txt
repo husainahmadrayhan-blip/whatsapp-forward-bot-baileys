@@ -1,0 +1,10 @@
+OFFICE AI V1.2 FIX
+
+- Default model: gemini-3.8-flash
+- Deprecated saved gemini-2.5-flash is automatically migrated at request time.
+- Office AI uses POST /v1beta/interactions with x-goog-api-key.
+- Text + image inputs use the Interactions API format.
+- Network failures now show timeout / DNS / TLS cause when Node exposes it.
+- Control Center default/test use gemini-3.8-flash.
+
+After replacing V1.1 with this package, restart RUN-ALL-WINDOWS.bat, open Control Center, Office AI, Save, then API Test.

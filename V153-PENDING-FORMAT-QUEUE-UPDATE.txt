@@ -1,0 +1,34 @@
+V153 PENDING FORMAT QUEUE UPDATE
+================================
+
+New Bot Control page:
+  http://127.0.0.1:8791/pending-formats
+
+API:
+  GET /api/pending-formats
+
+What it does:
+1. Every accepted incoming Format gets a unique persistent serial number.
+2. The record stores received time, WhatsApp JID/number, applicant name, DOB, office and application/session ID when available.
+3. A format remains in the pending list until the BDRIS OTP submission is confirmed successful or the workflow is explicitly cancelled.
+4. Statuses distinguish received/parsing, in progress, processing, waiting for OTP, failed and completed.
+5. On confirmed success, the record is marked completed and the BDRIS application number is stored.
+6. The queue survives Bot restarts through bot-state.json.
+7. The page refreshes automatically every 5 seconds and supports search/filter.
+8. Pending records are not removed by age-based cleanup. Completed/cancelled history is retained for 30 days, with a 5,000-record safety cap that removes terminal records first.
+9. The existing DOB / ID Mapping page links to the new Pending Format Queue page.
+
+No new npm dependencies were added.
+
+V153 STRONG REGEX + FORMAT CONTROL UPDATE (2026-11-04)
+
+- Format intake now uses src/format-gate.js deterministic Strong Regex rules. It does not call AI to decide whether an incoming message is a Format.
+- A Format must contain a labelled applicant name, a valid applicant DOB (labelled or supported contextual date), a Father section/name and a Mother section/name. Ordinary messages and invalid dates do not receive a Serial.
+- Recognition supports Bengali/English DOB labels, symbol variants, Bengali digits, numeric separators, English/Bengali month names, compact DDMMYYYY dates, structured JSON fields, and Father/Mother section context.
+- The recognized DOB and regex match reason are saved with the original WhatsApp text in the Format record.
+- /pending-formats now displays Completed, Pending, Rejected and Failed records, unique customer count, and per-customer total Format count.
+- Each record has View Details, Reject and Delete actions. Completed records cannot be rejected. Deleting a Format record does not delete its application mapping; deleted IDs are persisted so active-session sync cannot recreate the row.
+- Reject and Delete are persisted in bot-state.json. Completed application mapping and existing application flow are kept separate.
+- Added test-format-gate.js. Run: node test-format-gate.js
+
+Testing note: Strong Regex unit tests and JavaScript syntax checks are included in this update. Live WhatsApp / BDRIS end-to-end verification still requires the user's connected WhatsApp session, extension and BDRIS environment.

@@ -1,0 +1,1 @@
+V236 from V235: adds stage logs around init-search and Tesseract CAPTCHA. No OCR engine or other workflow changes. START only appears after /api/init-search completes. Windows runtime not tested.

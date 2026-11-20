@@ -1,0 +1,12 @@
+const assert=require('assert');
+const config=require('./config');
+assert.strictEqual((config.AUTO_OFFICE_ROUTING_SOURCES||[]).find(x=>x.sourceId==='94296443215928@lid')?.defaultOfficeId,'ZON_09');
+assert.ok((config.OFFICES.ZON_03.whatsappIds||[]).includes('26114021924982@lid'));
+assert.ok(!(config.OFFICES.ZON_09.whatsappIds||[]).includes('94296443215928@lid'));
+const {OrderSystem}=require('./order_system');
+const os=new OrderSystem({...config,ORDER_SERVICES:[{number:'1',key:'TEST_ONE',name:'Test One',rate:25,destinationKey:'TEST',enabled:true},{number:'2',key:'TEST_TWO',name:'Test Two',rate:30,destinationKey:'TEST',enabled:true}]},{});
+assert.deepStrictEqual(os.serviceKeys(),['TEST_ONE','TEST_TWO']);
+assert.strictEqual(os.findService('/order 1'),'TEST_ONE');
+assert.strictEqual(os.findService('/order 2'),'TEST_TWO');
+assert.strictEqual(os.findService('1'),null);
+console.log('WEB CONTROL TEST: PASS');

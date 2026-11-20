@@ -1,0 +1,547 @@
+{
+  "source": "text_to_json.convert of the supplied formatted information",
+  "generatedAt": "2026-11-12T19:02:17.502Z",
+  "json": {
+    "person": {
+      "firstNameBn": "তানজিলা আক্তার",
+      "lastNameBn": "",
+      "firstNameEn": "TANJILA AKTER",
+      "lastNameEn": "",
+      "birthDate": "29/07/2008",
+      "childOrder": "01",
+      "gender": "FEMALE"
+    },
+    "father": {
+      "nameBn": "মো: ইব্রাহীম সিপাই",
+      "nameEn": "MD EBRAHIM SAPHI",
+      "brn": "",
+      "birthDate": "",
+      "nid": "5536081127",
+      "nationality": "1"
+    },
+    "mother": {
+      "nameBn": "রেশমা বেগম",
+      "nameEn": "RESMA BEGUM",
+      "brn": "",
+      "birthDate": "",
+      "nid": "2386101105",
+      "nationality": "1"
+    },
+    "birthPlace": {
+      "country": "1",
+      "division": "ঢাকা",
+      "district": "মাদারীপুর",
+      "upazila": "শিবচর",
+      "union": "শিরুয়াইল",
+      "ward": "06",
+      "area": "",
+      "postOfficeBn": "হাট শিরুয়াইল",
+      "postOfficeEn": "HAT SHIRUAIL",
+      "villageBn": "পশ্চিম কাকৈর",
+      "villageEn": "Paschim Kakoir",
+      "houseRoadBn": "",
+      "houseRoadEn": "",
+      "postCode": "",
+      "geo": {
+        "resolved": true,
+        "districtId": 31,
+        "upazilaId": 374,
+        "unionId": 2003475,
+        "unmatched": []
+      }
+    },
+    "permanentAddress": {
+      "country": "1",
+      "division": "ঢাকা",
+      "district": "মাদারীপুর",
+      "upazila": "শিবচর",
+      "union": "শিরুয়াইল",
+      "ward": "06",
+      "area": "",
+      "postOfficeBn": "হাট শিরুয়াইল",
+      "postOfficeEn": "HAT SHIRUAIL",
+      "villageBn": "পশ্চিম কাকৈর",
+      "villageEn": "Paschim Kakoir",
+      "houseRoadBn": "",
+      "houseRoadEn": "",
+      "postCode": "",
+      "geo": {
+        "resolved": true,
+        "districtId": 31,
+        "upazilaId": 374,
+        "unionId": 2003475,
+        "unmatched": []
+      }
+    },
+    "presentAddress": {
+      "country": "1",
+      "division": "ঢাকা",
+      "district": "মাদারীপুর",
+      "upazila": "শিবচর",
+      "union": "শিরুয়াইল",
+      "ward": "06",
+      "area": "",
+      "postOfficeBn": "হাট শিরুয়াইল",
+      "postOfficeEn": "HAT SHIRUAIL",
+      "villageBn": "পশ্চিম কাকৈর",
+      "villageEn": "Paschim Kakoir",
+      "houseRoadBn": "",
+      "houseRoadEn": "",
+      "postCode": "",
+      "geo": {
+        "resolved": true,
+        "districtId": 31,
+        "upazilaId": 374,
+        "unionId": 2003475,
+        "unmatched": []
+      }
+    },
+    "mobile": "01797546040",
+    "extra": {
+      "NID": "Not provided",
+      "House": "Not provided",
+      "Birth Registration Number": "Not provided",
+      "Date of Birth": "Not provided"
+    }
+  },
+  "validationReport": {
+    "ok": true,
+    "blockingErrors": [],
+    "warnings": [
+      "supplied but not part of the schema (kept in extra): NID=Not provided",
+      "supplied but not part of the schema (kept in extra): House=Not provided",
+      "supplied but not part of the schema (kept in extra): Birth Registration Number=Not provided",
+      "supplied but not part of the schema (kept in extra): Date of Birth=Not provided"
+    ],
+    "fields": [
+      {
+        "group": "root",
+        "field": "person.firstNameBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "root",
+        "field": "person.firstNameEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "root",
+        "field": "person.birthDate",
+        "status": "mapped",
+        "note": "dd/mm/yyyy"
+      },
+      {
+        "group": "root",
+        "field": "person.gender",
+        "status": "mapped",
+        "note": "BDRIS dropdown code"
+      },
+      {
+        "group": "root",
+        "field": "person.childOrder",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "root",
+        "field": "person.nid",
+        "status": "missingFromData",
+        "note": "child NID optional for birth registration"
+      },
+      {
+        "group": "father",
+        "field": "nameBn",
+        "status": "mapped"
+      },
+      {
+        "group": "father",
+        "field": "nameEn",
+        "status": "mapped"
+      },
+      {
+        "group": "father",
+        "field": "nationality",
+        "status": "mapped",
+        "note": "1=Bangladesh"
+      },
+      {
+        "group": "father",
+        "field": "nid",
+        "status": "mapped"
+      },
+      {
+        "group": "father",
+        "field": "brn",
+        "status": "missingFromData",
+        "note": "optional when NID supplied"
+      },
+      {
+        "group": "father",
+        "field": "birthDate",
+        "status": "missingFromData",
+        "note": "optional when NID supplied"
+      },
+      {
+        "group": "mother",
+        "field": "nameBn",
+        "status": "mapped"
+      },
+      {
+        "group": "mother",
+        "field": "nameEn",
+        "status": "mapped"
+      },
+      {
+        "group": "mother",
+        "field": "nationality",
+        "status": "mapped",
+        "note": "1=Bangladesh"
+      },
+      {
+        "group": "mother",
+        "field": "nid",
+        "status": "mapped"
+      },
+      {
+        "group": "mother",
+        "field": "brn",
+        "status": "missingFromData",
+        "note": "optional when NID supplied"
+      },
+      {
+        "group": "mother",
+        "field": "birthDate",
+        "status": "missingFromData",
+        "note": "optional when NID supplied"
+      },
+      {
+        "group": "birthPlace",
+        "field": "country",
+        "status": "mapped",
+        "note": "1=Bangladesh (template-verified)"
+      },
+      {
+        "group": "birthPlace",
+        "field": "division",
+        "status": "mapped",
+        "note": "matched"
+      },
+      {
+        "group": "birthPlace",
+        "field": "district",
+        "status": "mapped",
+        "note": "geoId=31"
+      },
+      {
+        "group": "birthPlace",
+        "field": "upazila",
+        "status": "mapped",
+        "note": "geoId=374"
+      },
+      {
+        "group": "birthPlace",
+        "field": "union",
+        "status": "mapped",
+        "note": "geoId=2003475"
+      },
+      {
+        "group": "birthPlace",
+        "field": "ward",
+        "status": "requiresConfirmation",
+        "note": "ward=06; ward ID cannot be verified offline (Geo Data wards empty)"
+      },
+      {
+        "group": "birthPlace",
+        "field": "postOfficeBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "birthPlace",
+        "field": "postOfficeEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "birthPlace",
+        "field": "villageBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "birthPlace",
+        "field": "villageEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "birthPlace",
+        "field": "houseRoadBn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "birthPlace",
+        "field": "houseRoadEn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "birthPlace",
+        "field": "postCode",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "birthPlace",
+        "field": "area",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "country",
+        "status": "mapped",
+        "note": "1=Bangladesh (template-verified)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "division",
+        "status": "mapped",
+        "note": "matched"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "district",
+        "status": "mapped",
+        "note": "geoId=31"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "upazila",
+        "status": "mapped",
+        "note": "geoId=374"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "union",
+        "status": "mapped",
+        "note": "geoId=2003475"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "ward",
+        "status": "requiresConfirmation",
+        "note": "ward=06; ward ID cannot be verified offline (Geo Data wards empty)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "postOfficeBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "permanentAddress",
+        "field": "postOfficeEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "permanentAddress",
+        "field": "villageBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "permanentAddress",
+        "field": "villageEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "permanentAddress",
+        "field": "houseRoadBn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "houseRoadEn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "postCode",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "permanentAddress",
+        "field": "area",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "country",
+        "status": "mapped",
+        "note": "1=Bangladesh (template-verified)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "division",
+        "status": "mapped",
+        "note": "matched"
+      },
+      {
+        "group": "presentAddress",
+        "field": "district",
+        "status": "mapped",
+        "note": "geoId=31"
+      },
+      {
+        "group": "presentAddress",
+        "field": "upazila",
+        "status": "mapped",
+        "note": "geoId=374"
+      },
+      {
+        "group": "presentAddress",
+        "field": "union",
+        "status": "mapped",
+        "note": "geoId=2003475"
+      },
+      {
+        "group": "presentAddress",
+        "field": "ward",
+        "status": "requiresConfirmation",
+        "note": "ward=06; ward ID cannot be verified offline (Geo Data wards empty)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "postOfficeBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "presentAddress",
+        "field": "postOfficeEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "presentAddress",
+        "field": "villageBn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "presentAddress",
+        "field": "villageEn",
+        "status": "mapped",
+        "note": ""
+      },
+      {
+        "group": "presentAddress",
+        "field": "houseRoadBn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "houseRoadEn",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "postCode",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "presentAddress",
+        "field": "area",
+        "status": "missingFromData",
+        "note": "optional (not supplied; never invented)"
+      },
+      {
+        "group": "root",
+        "field": "mobile",
+        "status": "mapped",
+        "note": "11-digit BD mobile"
+      }
+    ],
+    "missingFromParser": [],
+    "sourceSchema": "text_to_json.js createTemplate (person/father/mother/birthPlace/permanentAddress/presentAddress/mobile)"
+  },
+  "submitFieldsPreview": {
+    "firstNameBn": "তানজিলা আক্তার",
+    "firstNameEn": "TANJILA AKTER",
+    "lastNameBn": "",
+    "lastNameEn": "",
+    "birthDate": "29/07/2008",
+    "childOrder": "01",
+    "gender": "FEMALE",
+    "fatherNationality": "1",
+    "fatherNameBn": "মো: ইব্রাহীম সিপাই",
+    "fatherNameEn": "MD EBRAHIM SAPHI",
+    "fatherBrn": "",
+    "fatherBirthDate": "",
+    "fatherGender": "MALE",
+    "fatherNid": "5536081127",
+    "motherNationality": "1",
+    "motherNameBn": "রেশমা বেগম",
+    "motherNameEn": "RESMA BEGUM",
+    "motherBrn": "",
+    "motherBirthDate": "",
+    "motherGender": "FEMALE",
+    "motherNid": "2386101105",
+    "birthPlaceCountry": "1",
+    "birthPlaceDiv": "ঢাকা",
+    "birthPlaceDist": "মাদারীপুর",
+    "birthPlaceCityCorpCantOrUpazila": "শিবচর",
+    "birthPlacePaurasavaOrUnion": "শিরুয়াইল",
+    "birthPlaceWardInCityCorp": "06",
+    "birthPlaceArea": "",
+    "birthPlaceLocationId": "2003475",
+    "birthPlaceGeolocationId": "2003475",
+    "birthPlacePostOfc": "হাট শিরুয়াইল",
+    "birthPlacePostOfcEn": "HAT SHIRUAIL",
+    "birthPlacePostCode": "",
+    "birthPlaceBn": "পশ্চিম কাকৈর",
+    "birthPlaceEn": "Paschim Kakoir",
+    "permAddrCountry": "1",
+    "permAddrDiv": "ঢাকা",
+    "permAddrDist": "মাদারীপুর",
+    "permAddrCityCorpCantOrUpazila": "শিবচর",
+    "permAddrPaurasavaOrUnion": "শিরুয়াইল",
+    "permAddrWardInCityCorp": "06",
+    "permAddrArea": "",
+    "permAddrLocationId": "2003475",
+    "permAddrGeolocationId": "2003475",
+    "permAddrPostOfc": "হাট শিরুয়াইল",
+    "permAddrPostOfcEn": "HAT SHIRUAIL",
+    "permAddrPostCode": "",
+    "permAddrBn": "পশ্চিম কাকৈর",
+    "permAddrEn": "Paschim Kakoir",
+    "prsntAddrCountry": "1",
+    "prsntAddrDiv": "ঢাকা",
+    "prsntAddrDist": "মাদারীপুর",
+    "prsntAddrCityCorpCantOrUpazila": "শিবচর",
+    "prsntAddrPaurasavaOrUnion": "শিরুয়াইল",
+    "prsntAddrWardInCityCorp": "06",
+    "prsntAddrArea": "",
+    "prsntAddrLocationId": "2003475",
+    "prsntAddrGeolocationId": "2003475",
+    "prsntAddrPostOfc": "হাট শিরুয়াইল",
+    "prsntAddrPostOfcEn": "HAT SHIRUAIL",
+    "prsntAddrPostCode": "",
+    "prsntAddrBn": "পশ্চিম কাকৈর",
+    "prsntAddrEn": "Paschim Kakoir",
+    "mobile": "01797546040"
+  }
+}

@@ -1,0 +1,50 @@
+V337 GEMINI MANDATORY FIELD VALIDATION UPDATE
+=============================================
+
+BASELINE
+--------
+This update was built from the ZIP supplied in this conversation:
+V333-PUBLIC-REACTION-REVIEW-KEEP-ORIGINAL-UI-FIXED (1).zip
+
+CHANGED FILES
+-------------
+1. V153-Engine/react-parser/gemini_bridge.py
+   - Added an optional requested_fields parameter (backward compatible).
+   - Added a targeted second-pass prompt for omitted core fields.
+   - The second pass requests only the missing fields and keeps source evidence checks.
+
+2. V153-Engine/react-parser/server.py
+   - Added source-presence detection for applicant, father and mother bilingual names,
+     plus applicant DOB when the source labels and date are present.
+   - If Gemini omits a source-present core field, a second Gemini pass is attempted.
+   - A mandatory validator rejects an incomplete AI parse rather than presenting it
+     as a complete successful result.
+   - Public Review approval rechecks the original stored Format and blocks approval
+     while any source-present mandatory field remains empty.
+
+3. V153-Engine/react-parser/test_mandatory_core_fields.py
+   - Added regression tests for required fields, approval data validation and
+     the targeted Gemini second-pass schema.
+
+NOT CHANGED
+-----------
+- React Public Review UI source, styles, compiled assets, layout and button positions.
+- Groq bridge and Groq prompt.
+- Existing API routes and saved API key storage.
+- Existing Bot routing and office logic.
+
+VALIDATION
+----------
+- Python syntax checks: PASS
+- Mandatory core field tests: PASS
+- Existing Groq and key-sync tests: PASS
+- Existing Gemini sample regression: PASS
+- React UI files compared byte-for-byte with supplied ZIP: unchanged
+
+IMPORTANT
+---------
+No live Gemini API request or real WhatsApp application was run in this environment.
+The second-pass recovery is attempted only for fields that the source-presence detector
+identifies as present. If the provider still cannot extract a required value, Parse
+returns a validation error and Public Review approval is blocked. It never fabricates
+a missing name or date.

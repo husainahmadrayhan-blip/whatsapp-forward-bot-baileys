@@ -1,0 +1,16 @@
+OFFICE NOTICE AUTHORIZATION FIX
+================================
+
+Fixed:
+1. /নোটিশ authorization is now asynchronous so @lid Office contacts can be resolved.
+2. Existing configured Office phone numbers remain authorized.
+3. Known Office whatsappIds remain authorized.
+4. If WhatsApp exposes an Office phone as an opaque @lid, the bot calls message.getContact()
+   and compares contact.number / contact.id.user / contact.phone against configured Office numbers.
+5. Customer recipients remain the configured NOTICE_RECIPIENTS list.
+6. Existing application/document logic was not changed by this patch.
+
+Test expected:
+- Office phone number -> /নোটিশ -> accepted.
+- Known Office @lid -> /নোটিশ -> accepted.
+- Unknown customer @lid -> /নোটিশ -> ignored.

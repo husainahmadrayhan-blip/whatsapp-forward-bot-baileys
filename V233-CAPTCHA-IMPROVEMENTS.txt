@@ -1,0 +1,1 @@
+V233 based on V231. Only CAPTCHA preprocessing in make_paddle_ocr.py and CAPTCHA timing log in index.js. PaddleOCR-only; no Tesseract/Gemini OCR fallback. Three local variants, stop when full expression detected. Windows runtime validation required.

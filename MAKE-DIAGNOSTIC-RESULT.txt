@@ -1,0 +1,31 @@
+MAKE LOCAL OCR DIAGNOSTIC - 2026-10-09T09:41:21.645046
+OS: Windows-11-10.0.26200-SP0
+Directory: C:\projacts\whatsapp-forward-bot-baileys
+NOTE: this tool never submits a CAPTCHA, BRN, DOB or document to any server.
+FILE index.js: FOUND
+FILE make_paddle_ocr.py: FOUND
+FILE office_matcher.js: FOUND
+FILE Make-Server/index.js: FOUND
+CAPTCHA PRIMARY: PADDLE
+CAPTCHA GEMINI FALLBACK IN MAIN: False
+CAPTCHA EXPRESSION PARSER PRESENT: True
+LEGACY TESSERACT IMPLEMENTATION PRESENT: True
+PYTHON UTF8 ENCODING: utf-8
+CONSOLE MINUS TEST: OK
+PADDLE PYTHON: C:\projacts\whatsapp-forward-bot-baileys\paddle-env\Scripts\python.exe
+PADDLE MODEL INITIALIZATION EXIT: 0
+PADDLE MODEL READY: True
+PADDLE MODEL LOG TAIL: INFO: Could not find files for the given pattern(s).
+C:\projacts\whatsapp-forward-bot-baileys\paddle-env\Lib\site-packages\paddle\utils\cpp_extension\extension_utils.py:712: UserWarning: No ccache found. Please be aware that recompiling all source files may be required. You can download and install ccache from: https://github.com/ccache/ccache/blob/master/doc/INSTALL.md
+  warnings.warn(warning_message)
+[32mCreating model: ('PP-OCRv5_mobile_det', None, None)[0m
+[32mModel files already exist. Using cached files. To redownload, please delete the directory manually: `C:\Users\rayhan\.paddlex\official_models\PP-OCRv5_mobile_det`.[0m
+[32mCreating model: ('en_PP-OCRv5_mobile_rec', None, None)[0m
+[32mModel files already exist. Using cached files. To redownload, please delete the directory manually: `C:\Users\rayhan\.paddlex\official_models\en_PP-OCRv5_mobile_rec`.[0m
+MODEL READY
+
+TESSERACT INSTALLED: YES
+TESSERACT VERSION: tesseract v5.5.3.20260724
+IMPORTANT: presence of Tesseract code does not prove a specific past CAPTCHA used Tesseract or Gemini.
+IMPORTANT: a missing parent field is a post-CAPTCHA server/verification data problem, not proof OCR failed.
+IMPORTANT: 0xC0000005 means native access violation; charmap UnicodeEncodeError means encoding, not network.

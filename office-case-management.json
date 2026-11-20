@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "5e102e94-a012-4b7e-ad1e-e463078d65cc",
+      "applicationNumber": "264170018",
+      "name": "ccess, আবেদনপত্রটি সফল ভাবে সাবমিট করা হয়েছে",
+      "birthDate": "17/07/2005",
+      "officeName": "অঞ্চল-০৩ / Zon-03 Azimpur",
+      "officeId": "ZON_03",
+      "customerId": "26114021924982@lid",
+      "groupId": "120363429304136711@g.us",
+      "source": "120363429304136711@g.us",
+      "sender": "26114021924982@lid",
+      "status": "IN_PROGRESS",
+      "documents": [
+        {
+          "id": "2567119f-ce5e-4fd2-833c-78bd1a9efc82",
+          "type": "Document 1",
+          "status": "RECEIVED",
+          "source": "CUSTOMER",
+          "filename": "264170018-9f4d278d-8972-41e9-b243-2c51ef3e236c.jpg",
+          "storedFilename": "264170018-9f4d278d-8972-41e9-b243-2c51ef3e236c.jpg",
+          "mimetype": "image/jpeg",
+          "sha256": "065f24ceb4fe55dd9c42649b31cd4cd79b2cafa7251318099ecd4c0e733d17f4",
+          "createdAt": "2026-08-28T01:31:49.137Z",
+          "history": []
+        }
+      ],
+      "createdAt": "2026-08-28T01:31:47.636Z",
+      "updatedAt": "2026-08-28T01:34:55.675Z"
+    }
+  ],
+  "auditLog": [
+    {
+      "id": "74ce0b15-336d-4bc5-905c-a89028489b07",
+      "at": "2026-08-28T01:31:47.636Z",
+      "user": "WHATSAPP BOT",
+      "role": "SYSTEM",
+      "action": "CASE_CREATED",
+      "applicationNumber": "264170018",
+      "detail": {}
+    },
+    {
+      "id": "438500eb-3c06-4eac-a2fc-93dd782d9807",
+      "at": "2026-08-28T01:31:49.137Z",
+      "user": "WHATSAPP BOT",
+      "role": "SYSTEM",
+      "action": "CUSTOMER_DOCUMENT_ATTACHED",
+      "applicationNumber": "264170018",
+      "detail": {
+        "documentId": "2567119f-ce5e-4fd2-833c-78bd1a9efc82"
+      }
+    }
+  ]
+}

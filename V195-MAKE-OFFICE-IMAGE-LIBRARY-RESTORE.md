@@ -1,0 +1,1 @@
+V195: Original standalone Make-Server image library imported into active Make-Server/data/pdf-images without overwriting existing uploaded images. Uses verified Registration Office for matching. Restart bot to import.

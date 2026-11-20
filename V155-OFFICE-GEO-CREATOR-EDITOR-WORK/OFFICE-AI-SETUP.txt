@@ -1,0 +1,17 @@
+OFFICE INTELLIGENCE GEMINI (SEPARATE KEY)
+
+Windows CMD before RUN-ALL-WINDOWS.bat:
+  set OFFICE_AI_GEMINI_API_KEY=YOUR_NEW_GEMINI_KEY
+  set OFFICE_AI_GEMINI_MODEL=gemini-3.8-flash
+
+This key is NOT the React Parser Gemini key.
+
+NEW RULES
+- Application number: only 9 digits beginning with 2 (2xxxxxxxx).
+- FORMAT classification: regex/pattern decision disabled; Gemini must confirm applicant name + DOB + father name + mother name + address.
+- Office name: local exact resolver first; if it cannot resolve, Office Gemini chooses only from configured offices.
+- DOB: local normalizer first; Gemini fallback only when local parsing fails.
+- Office image: local OCR first; Gemini Vision fallback only if OCR cannot read DOB.
+- Office return mappings expire after 3 days and are scoped to the configured office.
+- Configured Office sender: image/PDF -> return matcher; ordinary text -> ignored; slash commands remain available.
+- Office AI key is separate to protect the React Parser token/quota.

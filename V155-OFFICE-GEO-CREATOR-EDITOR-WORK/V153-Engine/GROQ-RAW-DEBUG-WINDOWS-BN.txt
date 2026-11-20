@@ -1,0 +1,24 @@
+V153 GROQ RAW RESPONSE DEBUG (Windows)
+=====================================
+
+এই Debug ডিফল্টভাবে বন্ধ থাকে, যাতে ব্যক্তিগত তথ্য অকারণে Terminal-এ না আসে।
+
+PowerShell-এ Server চালুর আগে একই Terminal-এ চালান:
+  $env:GROQ_DEBUG_RAW = "1"
+  .\RUN-LOCAL-WINDOWS.bat
+
+অথবা CMD-তে:
+  set GROQ_DEBUG_RAW=1
+  RUN-LOCAL-WINDOWS.bat
+
+তারপর React Parser থেকে একবার Run করুন। Terminal-এ GROQ RAW DEBUG ব্লকে
+MODEL, FINISH REASON, MESSAGE KEYS, REASONING, RAW CONTENT এবং CONTENT LENGTH
+দেখাবে। RAW CONTENT সর্বোচ্চ 1000 অক্ষর পর্যন্ত দেখানো হয়।
+
+Debug বন্ধ করতে নতুন Terminal খুলুন অথবা PowerShell-এ চালান:
+  Remove-Item Env:GROQ_DEBUG_RAW
+
+গুরুত্বপূর্ণ: RAW CONTENT-এ নাম, জন্মতারিখ, BRN/NID বা অন্য ব্যক্তিগত তথ্য
+থাকতে পারে। অন্য কাউকে পাঠানোর আগে এসব তথ্য মুছে দিন। API Key কখনো পাঠাবেন না।
+
+এই Debug কেবল Groq থেকে আসা response দেখায়; API Key বা মূল ইনপুট text log করে না।

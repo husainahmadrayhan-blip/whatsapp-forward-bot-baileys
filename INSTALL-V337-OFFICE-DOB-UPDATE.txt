@@ -1,0 +1,15 @@
+V337 COMBINED UPDATE: Office image DOB mapping + latest React key-sync/parser files
+
+1. Back up your current WhatsApp bot project and runtime data/session.
+2. Stop the bot completely.
+3. Extract this ZIP over the existing bot folder, allowing files to be replaced.
+4. Do not delete runtime databases, saved keys, or WhatsApp session folders.
+5. Start the bot once and use the newly opened Local React URL. Close old React tabs.
+6. Test with one known application and one Office-returned image before using in production.
+
+Office image routing guard:
+- Media sent by the bot itself (fromMe=true) is ignored as an Office return.
+- Incoming Office media is matched using the stored DOB/application-to-customer mapping.
+- If there is no safe match, it should not be delivered to a customer.
+
+Important: The package has not been tested against your live Windows installation or WhatsApp account.

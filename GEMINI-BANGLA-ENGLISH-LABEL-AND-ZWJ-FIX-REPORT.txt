@@ -1,0 +1,30 @@
+GEMINI NAME VALIDATION FIX
+
+Baseline: v333-entry-test-ALL-CHAT-UPDATES-FIXED-GEMINI-STABLE-VERSION-REUSE-FIX.zip
+
+Problem reproduced from the supplied WhatsApp sample:
+- Bengali name rows can be prefixed with "বাংলা:".
+- English name rows can be prefixed with "English:".
+- The previous name-source validator did not consistently remove these language labels before comparing the reconstructed name, so valid Gemini name fields could be rejected.
+- Invisible Unicode format characters such as U+200D ZERO WIDTH JOINER can appear in copied WhatsApp text and cause an otherwise matching English name to fail comparison.
+
+Changes:
+- Updated only V153-Engine/react-parser/gemini_bridge.py.
+- Name-source comparison now strips the Bengali/English language labels for comparison.
+- Name comparison ignores Unicode Cf formatting characters only during validation. It does not rewrite the accepted name value or alter the original source text.
+- Existing source substring requirement, name-language checks, and all other field validation remain in place.
+- Stable V337 Bot/UI version and compatible V340 parser reuse changes are preserved.
+
+Regression test:
+- Added V153-Engine/react-parser/gemini-sample-regression-test.py using the supplied sample's applicant, father, mother, and gender fields.
+- All seven checks passed: applicant Bengali/English name, father Bengali/English name, mother Bengali/English name, and FEMALE gender.
+
+Validation run:
+- node --check V153-Engine/src/react-application.js: PASS
+- node stable-parser-version-regression-test.js: PASS
+- python -m py_compile gemini_bridge.py server.py: PASS
+- python gemini-sample-regression-test.py: PASS
+
+Limitations:
+- No live Gemini API call and no live WhatsApp end-to-end run were performed.
+- DOB and address extraction depend on Gemini's actual proposal and the existing date/geo pipeline; this regression specifically proves the demonstrated name-label/zero-width-character rejection bug is fixed.

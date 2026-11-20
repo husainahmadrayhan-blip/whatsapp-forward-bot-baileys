@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {assignOffice,normalizeOfficeRecord} from './office-logic.js';
+const addr=(ward,area)=>({country:'1',division:'ঢাকা বিভাগ',district:'ঢাকা',upazila:'ঢাকা উত্তর সিটি কর্পোরেশন',union:area,ward:String(ward),postOfficeBn:'বাড্ডা - ১২১২',postOfficeEn:'BADDA - 1212',villageBn:'মধ্য বাড্ডা, ',villageEn:'MIDDLE BADDA,',houseRoadBn:'৬৯৮',houseRoadEn:'698'});
+const office=normalizeOfficeRecord({id:'test',name:'বাড্ডা অফিস',birthPlace:addr(38,'অঞ্চল - ১০'),permanentAddress:addr(39,'অঞ্চল - ১১'),presentAddress:addr(40,'অঞ্চল - ১২')});
+const input={person:{birthDate:'01/01/2000'},birthPlace:{district:'আগের জন্মস্থান'}};
+const three=assignOffice(input,office,'all');
+assert.equal(three.birthPlace.ward,'38');
+assert.equal(three.permanentAddress.ward,'39');
+assert.equal(three.presentAddress.ward,'40');
+const two=assignOffice(input,office,'permanentPresent');
+assert.equal(two.birthPlace.district,'আগের জন্মস্থান');
+assert.equal(two.permanentAddress.ward,'39');
+assert.equal(two.presentAddress.ward,'40');
+const legacy=normalizeOfficeRecord({id:'legacy',name:'পুরোনো অফিস',address:addr(7,'অঞ্চল - ৭')});
+assert.equal(assignOffice(input,legacy,'all').birthPlace.ward,'7');
+assert.equal(assignOffice(input,legacy,'all').permanentAddress.ward,'7');
+assert.equal(assignOffice(input,legacy,'all').presentAddress.ward,'7');
+console.log('PASS: 3 independent addresses, permanent+present mode, and legacy office compatibility');

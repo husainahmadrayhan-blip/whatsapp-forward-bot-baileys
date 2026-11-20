@@ -1,0 +1,13 @@
+const fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const root=__dirname;
+const jsx=fs.readFileSync(path.join(root,'V153-Engine/react-parser/main.jsx'),'utf8');
+const bot=fs.readFileSync(path.join(root,'V153-Engine/src/react-application.js'),'utf8');
+const server=fs.readFileSync(path.join(root,'V153-Engine/react-parser/server.py'),'utf8');
+for(const field of ['districtId','upazila','union','ward','postOfficeBn','postOfficeEn','villageBn','villageEn','houseRoadBn','houseRoadEn'])assert(jsx.includes(field),'office form missing '+field);
+assert(jsx.includes('async function openOfficeCreator()'),'office form must prefill from parsed birthplace');
+assert(jsx.includes('function renameOffice(office)'),'office rename must be available');
+assert(jsx.includes('const updated={...office,name:nextName}'),'rename must preserve the office address and ID');
+assert(jsx.includes('officePresets.filter(preset=>!customOffices.some(saved=>saved.id===preset.id))'),'renamed preset must override by stable ID');
+assert(bot.includes('merged.set(String(item.id),item)'),'Bot resolver must use renamed office record by stable ID');
+assert(server.includes("if path == '/api/offices/custom':"),'server office persistence endpoint must exist');
+console.log('PASS: Geo dropdown office form, parsed birthplace prefill, rename-by-ID and Bot sync');

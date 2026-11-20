@@ -1,0 +1,11 @@
+জন্মস্থান Geo নির্বাচনকে শুধু স্থায়ী ঠিকানায় নেওয়ার সংশোধন
+
+নতুন আচরণ:
+- “নির্বাচিত ঠিকানাটি শুধু স্থায়ী ঠিকানায় দিন (জন্মস্থান JSON-এ নয়)” অপশন চালু থাকলে Geo candidate নির্বাচন birthPlace নয়, permanentAddress-এ সংরক্ষণ হবে।
+- একই সময় birthPlace খালি রাখা হবে, ফলে নির্বাচিত ঠিকানাটি birthPlace JSON-এ থাকবে না।
+- উপজেলা, ইউনিয়ন ও ওয়ার্ডের পরবর্তী পরিবর্তনও permanentAddress-এ প্রয়োগ হবে।
+- অপশন বন্ধ থাকলে আগের মতো Geo candidate birthPlace-এ যাবে।
+- presentAddress অপরিবর্তিত থাকবে।
+
+Build:
+React Parser ফোল্ডারে npm install এবং npm run build চালাতে হবে। এই প্যাকেজে source পরিবর্তন করা হয়েছে; dependency/build environment অনুপস্থিত থাকায় dist bundle পুনরায় তৈরি করা হয়নি।

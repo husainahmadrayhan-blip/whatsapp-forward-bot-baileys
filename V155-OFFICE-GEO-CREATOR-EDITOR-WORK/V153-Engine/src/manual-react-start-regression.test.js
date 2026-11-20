@@ -1,0 +1,15 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..', '..');
+const bot = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
+const block = bot.match(/client\.onConnectionUpdate\(update => \{[\s\S]*?\n\}\);/);
+assert(block, 'connection update handler exists');
+assert.match(block[0], /\[V153 MANUAL REACT MODE\]/, 'manual React mode notice is printed');
+assert.match(block[0], /startEmbeddedParser\(\{ openBrowser: false \}\)/, 'Bot startup starts local parser server without opening browser');
+assert.match(block[0], /127\.0\.0\.1:62529/, 'manual local URL is documented in startup flow');
+assert.doesNotMatch(block[0], /attachV153Engine\(\)/, 'V153 must not attach during WhatsApp startup');
+assert.match(bot, /command-triggered lazy attach/, 'V153 still attaches when an application command arrives');
+assert.match(bot, /await attachV153Engine\(\)/, 'lazy attach is awaited before forwarding BDRIS command');
+assert.doesNotMatch(block[0], /OPEN-REACT-PARSER-MANUAL\.bat/, 'manual React BAT launcher is not required');
+console.log('Manual React startup regression checks passed.');

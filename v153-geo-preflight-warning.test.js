@@ -1,0 +1,14 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const client = fs.readFileSync(require.resolve('./bdris-api-client.js'), 'utf8');
+const engine = fs.readFileSync(require.resolve('./V153-Engine/src/index.js'), 'utf8');
+assert.match(client, /preflight warning: Geo ID missing; continuing without fabricated IDs/);
+assert.doesNotMatch(client, /Preflight blocked: Geo ID পাই নাই/);
+assert.match(engine, /Geo ID not resolved; submit will continue without fabricated ID/);
+assert.match(engine, /Geo ID পাই নাই, তাও BDRIS submit চেষ্টা করতেছি/);
+assert.match(engine, /birthPlace JSON hierarchy/);
+assert.match(engine, /perm JSON hierarchy/);
+assert.doesNotMatch(client, /birthPlaceLocationId\s*=\s*.*ward/);
+assert.doesNotMatch(client, /permAddrLocationId\s*=\s*.*ward/);
+console.log('Geo preflight warning regression: 8 assertions passed');

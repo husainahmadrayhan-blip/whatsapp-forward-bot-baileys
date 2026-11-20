@@ -1,0 +1,40 @@
+V5 MAIN BOT - DOB & APPLICANT NAME REGEX/PARSER UPDATE
+
+Updated files:
+1. index.js
+   - extractBirthDate(): label-first DOB extraction for Bengali/English labels.
+   - Bengali digits normalized before matching.
+   - Supports DD/MM/YYYY, DD-MM-YYYY, DD--MM--YYYY, YYYY-MM-DD,
+     English month names, Bengali month names, and separator-free 8-digit
+     dates only when day/month interpretation is unambiguous.
+   - Rejects impossible calendar dates and avoids application, registration,
+     issue, delivery and timestamp labels.
+   - If multiple unlabelled DOB candidates exist, returns no DOB rather than guessing.
+   - extractName(): supports applicant/child/name labels in Bengali and English;
+     excludes Father/Mother name labels so parents are not mistaken for applicant.
+
+2. office_matcher.js
+   - Strict date normalization supports repeated separators (e.g. 01--05--2014).
+   - Supports separator-free DDMMYYYY only when unambiguous.
+
+3. v5_identity_regex_test.js
+   - Added DOB and applicant-name parser regression tests.
+
+Important safety behavior:
+- Father DOB and Mother DOB are not copied into the main applicant DOB field.
+- 8-digit compact dates with ambiguous day/month (e.g. 01052014) are not guessed.
+- A date labelled as Application Date / Registration Date / Issue Date / Delivery Date is not selected as DOB.
+- BRN/NID are not treated as DOB.
+
+Tests actually run:
+PASS node --check index.js
+PASS node --check office_matcher.js
+PASS node v337-pending-application-office-match-test.js
+PASS node message_classifier_test.js
+PASS node pattern_library_test.js
+PASS node v5_identity_regex_test.js (9 DOB + 4 applicant-name cases)
+
+Not claimed/tested:
+- Live WhatsApp message integration.
+- OCR/PaddleOCR image extraction quality.
+- Real office image delivery end-to-end.

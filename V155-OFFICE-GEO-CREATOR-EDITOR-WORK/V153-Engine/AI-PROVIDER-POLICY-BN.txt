@@ -1,0 +1,19 @@
+V153 AI PROVIDER POLICY
+
+Ollama has been removed from this project:
+- No Ollama provider option in React Parser or Bot.
+- No Ollama bridge module or localhost:11434 request.
+- No Ollama auto-enable migration.
+- Any stale 'ollama' value in saved enabledProviders is ignored.
+
+Auto Mode:
+- Tries only providers enabled in React Parser settings and configured with a usable API key.
+- Does not call disabled providers.
+- Preserves the configured provider order.
+- After all enabled AI providers fail, Local Rules creates the JSON.
+
+Gemini and Groq model rotation remains enabled:
+- Groq: প্রতিটি key যাচাই/অনুরোধে API-এর live /models তালিকা; সক্রিয় chat model-কে অগ্রাধিকার, 429/5xx/timeout/model-unavailable হলে পরের মডেলে automatic rotation।
+- Gemini: gemini-3.5-flash-lite -> gemini-3.8-flash -> gemini-3.7-flash
+
+Model rotation is sequential per request. Provider keys and settings remain local to the existing project configuration.

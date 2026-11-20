@@ -1,0 +1,15 @@
+V339 GEO FALLBACK DISABLED
+
+Changed:
+- Disabled fallback from permanentAddressEn/permanentAddressBn.
+- Disabled applyUnionGeoFallback(data), so no Bangladesh Geo JSON union matching is used in the Make Server result flow.
+- Kept direct parsing of the online eVerify "Location Of the Registered Office" field.
+- If the online field is empty or cannot be parsed, the server leaves the location field empty instead of guessing.
+
+Scope:
+- Only Make-Server/index.js was modified.
+- Existing UI, Gemini mandatory-field validation, Bot routing, API keys, and other server files were not intentionally changed.
+
+Validation:
+- JavaScript syntax check and ZIP integrity check performed after packaging.
+- Live eVerify test was not performed in this environment.

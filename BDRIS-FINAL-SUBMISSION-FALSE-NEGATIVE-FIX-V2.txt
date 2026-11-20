@@ -1,0 +1,19 @@
+BDRIS FINAL SUBMISSION FALSE-NEGATIVE FIX V2
+
+Root cause addressed:
+The previous recovery inspected the tab DOM only when chrome.tabs.sendMessage threw. If the content script remained reachable but returned status=pending because the BDRIS receipt page used a different success label, the fallback never ran. That could still produce the false failure message.
+
+Changes:
+- Inspect the live BDRIS tab DOM on every polling iteration, including when READ_SUBMIT_RESULT returns pending.
+- Broaden application/tracking number label recognition (Bangla and English).
+- Recognize submission-specific Bangla/English success/receipt wording.
+- Increase bounded result observation window to 90 seconds.
+- Record URL/title and a short page-text diagnostic in the extension service-worker console when no success marker is found.
+- Never click Submit again during recovery; no automatic resubmission was added.
+- Preserve explicit OTP, duplicate and validation failure handling.
+- Align the content-script success text matcher with the broader final-result matcher.
+
+Validation:
+- Node syntax checks passed for AI-Extension/background.js and content.js.
+- ZIP integrity checked after packaging.
+- Live BDRIS submission is not available in this environment. If this still reports false failure, capture the extension service-worker console line beginning [BDRIS FINAL SUBMIT] and the visible final result page screenshot; the diagnostic identifies the actual page text/URL without retrying the submission.

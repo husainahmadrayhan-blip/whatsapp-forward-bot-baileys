@@ -1,0 +1,16 @@
+V154 HOME PAGE + HEADLESS FIX
+
+পরিবর্তন:
+1. Playwright Browser Host headless: true, তাই Chrome/Browser window দৃশ্যমান হবে না।
+2. প্রতিটি নতুন আবেদন https://bdris.gov.bd/ হোমপেজ থেকে শুরু হবে।
+3. Extension-এর openApplicationWhenReady() flow অনুসরণ করে হোমপেজ লোডের পর আবেদন লিংক ৩০ সেকেন্ড পর্যন্ত প্রতি ৫০০ ms-এ খোঁজা হবে।
+4. "জন্ম নিবন্ধন আবেদন" লিংক থেকে /br/application পেজে নেভিগেশন নিশ্চিত না হওয়া পর্যন্ত ফর্ম Fill শুরু হবে না।
+5. আগের Fresh Application on Bot Restart নীতি অক্ষত রাখা হয়েছে।
+
+পরীক্ষা:
+- node --check: Playwright manager, Browser host, content bridge, engine index
+- npm run test:v154: PASS
+
+সীমাবদ্ধতা:
+- এই পরিবেশে Windows Chrome দিয়ে বাস্তব BDRIS OTP/Submit end-to-end পরীক্ষা করা হয়নি।
+- Headless হওয়ায় Browser উইন্ডো দেখা যাবে না; প্রয়োজনে ডিবাগের জন্য লগ/স্ক্রিনশট ব্যবহার করতে হবে।

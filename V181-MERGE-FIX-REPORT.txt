@@ -1,0 +1,1 @@
+V164 + V181 merged. One master Baileys Bot embeds V181. React auto-starts. React source always attempts Gemini first and uses rules only after Gemini failure. Public Review keeps a live Cloudflare candidate even when local DNS verification lags. First run installs missing root dependencies and builds current React dist.

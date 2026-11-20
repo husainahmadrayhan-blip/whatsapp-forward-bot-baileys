@@ -1,0 +1,32 @@
+V337 FOREIGN COUNTRY + REVIEW + CONSENT FIX
+===========================================
+
+পরিবর্তন:
+1) V337-এর React Parser country dataset BDRIS country dropdown HTML থেকে পুনরায় তৈরি করা হয়েছে।
+   - 179টি option / unique Geo ID রাখা হয়েছে।
+   - id, বাংলা নাম, English নাম, geoLevelId এবং parentGeoId সংরক্ষিত।
+   - country ID string হিসেবে রাখা হয়েছে।
+2) React Parser-এর country detection-এ fuzzy/edit-distance matching সরানো হয়েছে।
+   - exact country name / নির্দিষ্ট alias / unambiguous full-name mention হলে প্রস্তাব করবে।
+   - অজানা বা ambiguous country হলে কোনো ভুল country auto-select করবে না।
+3) Review Link-এ Country dropdown যোগ করা হয়েছে।
+   - সব 179টি দেশ থেকে নির্বাচন করা যায়।
+   - Foreign country নির্বাচন করলে Bangladesh division/district/ward Geo IDs মুছে যায়।
+   - Bangladesh নির্বাচন করলে country ID 1 থাকে; বাকি ঠিকানা ব্যবহারকারী যাচাই করবেন।
+4) Review Link-এ মূল ডকুমেন্টের raw text থেকে একটিমাত্র দেশ স্পষ্টভাবে শনাক্ত হলে সেটি আবেদনের নির্বাচিত দেশের সঙ্গে তুলনা করা হয়।
+   - অমিল থাকলে Consent checkbox বন্ধ থাকে এবং approval reject হয়।
+   - ডকুমেন্টে দেশ একাধিক/অস্পষ্ট হলে UI-তে হাতে যাচাইয়ের সতর্কতা দেখায়।
+5) বিদেশি জন্মস্থানের জন্য Bangladesh Ward বাধ্যতামূলক approval check সরানো হয়েছে।
+   - Country ID অবশ্যই imported BDRIS country list-এ থাকতে হবে।
+
+পরীক্ষা:
+- node --check V153-Engine/src/react-application.js: PASS
+- python -m py_compile V153-Engine/react-parser/server.py: PASS
+- Country JSON: 179 rows, 179 unique IDs, Geo metadata present: PASS
+- Country detector exact/alias tests: Italy, ইতালি, United States, Canada: PASS
+- Ambiguous/unmatched examples (Kandia, Unknownland): no auto-select: PASS
+
+BUILD LIMITATION:
+এই পরিবেশে Vite dependency অনুপস্থিত এবং npm registry cache-এও নেই। তাই dist bundle এখানে rebuild করা যায়নি।
+Windows PC-তে V153-Engine\react-parser\BUILD-COUNTRY-REVIEW-FIX.bat চালান। এটি npm ci করে npm run build চালাবে।
+Build সফল হওয়ার পর Bot/React Parser restart করুন।

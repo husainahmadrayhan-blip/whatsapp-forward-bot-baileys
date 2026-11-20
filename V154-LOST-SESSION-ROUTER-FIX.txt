@@ -1,0 +1,23 @@
+V154 Lost-Session Router Response Fix
+
+Root cause:
+- MAIN ROUTER correctly forwarded /7 to V153.
+- V153's handleV153Upsert had an early `playwright-session-lost` guard that immediately continued.
+- That guard ran before /cancel handling and before the office shortcut handler, so commands were silently swallowed.
+
+Fix:
+- Moved the lost-session safety guard after the /cancel handler.
+- /cancel remains available and revokes the old session authority.
+- When a slash command such as /7 arrives while the Browser Page is lost, Bot now sends a throttled explanation (once per 15 seconds).
+- The lost session remains locked. New applications, OTP and Submit remain blocked until BDRIS status is checked and an administrator resolves the old session.
+- Ordinary messages remain ignored while the session is locked.
+
+Validation:
+- `node --check index.js`: passed.
+- `node --check V153-Engine/src/index.js`: passed.
+- Verified /cancel handler appears before the lost-session guard.
+- Verified lost-session guard blocks further workflow after sending the explanation.
+- ZIP integrity tested after packaging.
+
+Important:
+- This fixes the silent no-response behavior. It does not recreate a lost Playwright BrowserContext/Page or establish whether BDRIS previously accepted the application.

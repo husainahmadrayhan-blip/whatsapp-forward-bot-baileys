@@ -1,0 +1,9 @@
+V337 AI USG React Office / Birthplace Update
+
+1. React Parse-এর জন্মস্থানের ঠিকানা অফিস হিসেবে সংরক্ষণ করা যায়। বর্তমান Birth Place থেকে বাংলা/English ঠিকানা, ডাকঘর, গ্রাম, ওয়ার্ড ইত্যাদি কপি হয়। জেলা ও উপজেলা dropdown থেকে যাচাই/পরিবর্তন করা যায়।
+2. অফিস সংরক্ষণ একই PC-র localStorage এবং React server-এর react-custom-offices.json-এ sync হয়; V153 bot office lookup একই তালিকা পড়ে।
+3. React office cards-এ প্রতিটি অফিসের নাম সম্পাদনা করা যায়। Built-in preset-এর নাম বদলালে একই preset ID-তে override সংরক্ষিত হয়, তাই পুরোনো address/data অক্ষত থাকে এবং bot নতুন নাম চিনতে পারে।
+4. Existing preset office address, apply buttons, three-address/permanent-present behavior, parse/approval flow unchanged রাখা হয়েছে।
+5. RUN-ALL-WINDOWS.bat, RUN-ALL-WINDOWS-V5.8-REACT-FIX.bat এবং V153-Engine/RUN-BOT.bat startup-এ React production build চালায়, যাতে পুরোনো dist bundle না চলে। প্রথমবার node_modules না থাকলে launcher npm ci চালায়।
+
+Validation performed: JSX transpile/parser diagnostics = 0; Python server.py compile passed; Node react-application.js syntax passed. React Vite production build could not be executed in this environment because npm dependency installation did not complete. Run the updated launcher on the Windows PC with internet access once; it will install missing React dependencies and build dist. Live bot routing was not tested here.

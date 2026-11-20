@@ -1,0 +1,5 @@
+# V261 changes
+- Reaction office resolver now diagnoses live registry availability and checks persisted runtime-overrides.json candidates. Exact office ID, normalized alias, and unambiguous zone number matching are attempted. Ambiguous/missing numbers are rejected, never guessed. If the Dashboard registry is stored only in another process with no accessible persistence, that main Bot must expose the registry to V153; no office phone is hard-coded.
+- Child-order stage errors use HTTP fallback when WebSocket is disconnected, validated by application session/profile. CHILD_ORDER_INPUT_REQUIRED marker is prioritized in the payload. WhatsApp numeric reply remains bound to the originating JID and session.
+- Address English capture uses the actual BDRIS selected option data-name-en/englishName fields where available, before falling back to page composite field. Only birth and permanent addresses are sent in the post-submit WhatsApp address report; present address remains part of the application form.
+- All other flow retained. Node syntax checks passed. No live BDRIS or WhatsApp test performed.

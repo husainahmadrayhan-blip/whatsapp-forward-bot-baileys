@@ -1,0 +1,1 @@
+V219 Office Return Mapping Restore ভিত্তিক। PaddleOCR OCR raw/parsed debug logs, BRN heading proximity, Date of Birth label priority, registration/issue date exclusion. Gemini comparison unchanged for safety. Live Windows OCR not verified.\n

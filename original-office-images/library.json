@@ -1,0 +1,253 @@
+{
+  "images": [
+    {
+      "id": "a959cf5bf47b3c20d023cdcc",
+      "name": "Zone - 07, Dhaka South City Corporation",
+      "fileName": "a959cf5bf47b3c20d023cdcc.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246714849,
+      "position": {
+        "x": 104.55028951488532,
+        "y": 240.24799435003476,
+        "z": 110,
+        "w": 80,
+        "h": 15.656575276168013
+      }
+    },
+    {
+      "id": "5455706bd08150a8fb81ec19",
+      "name": "Zone - 08, Dhaka South City Corporation",
+      "fileName": "5455706bd08150a8fb81ec19.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246726188,
+      "position": {
+        "x": 108.39387501113295,
+        "y": 239.08080691811398,
+        "z": 110,
+        "w": 71.51502535965236,
+        "h": 17.353564265350798
+      }
+    },
+    {
+      "id": "f5bbaf8f5e3bfb28c0fd2479",
+      "name": "Zone - 09, Dhaka South City Corporation",
+      "fileName": "f5bbaf8f5e3bfb28c0fd2479.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246740891,
+      "position": {
+        "x": 108.67673210878871,
+        "y": 241.48485756286004,
+        "z": 110,
+        "w": 80,
+        "h": 14.808101289492157
+      }
+    },
+    {
+      "id": "ebf2c3eab15a85289dbfaea2",
+      "name": "Mymensingh City Corporation, Mymensingh",
+      "fileName": "ebf2c3eab15a85289dbfaea2.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789247092059,
+      "position": {
+        "x": 106.13125407231018,
+        "y": 241.7676924790431,
+        "z": 110,
+        "w": 74.90904392704294,
+        "h": 15.373771121858226
+      }
+    },
+    {
+      "id": "38c5a425eee1172ce1119580",
+      "name": "Zone-10, Dhaka North City",
+      "fileName": "38c5a425eee1172ce1119580.jpg",
+      "mimeType": "image/jpeg",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246839241,
+      "position": {
+        "x": 107.37856312490916,
+        "y": 240.81366418240083,
+        "z": 110,
+        "w": 72.64635121009137,
+        "h": 13.959586286985171
+      }
+    },
+    {
+      "id": "c1e47cf226dc8fc6e4fe285c",
+      "name": "Zone - 02, Dhaka South City Corporation",
+      "fileName": "c1e47cf226dc8fc6e4fe285c.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246783067,
+      "position": {
+        "x": 110.23230771664691,
+        "y": 240.77781641521224,
+        "z": 110,
+        "w": 73.49489174100341,
+        "h": 15.090925951717367
+      }
+    },
+    {
+      "id": "8371eab474d953ba4b061486",
+      "name": "Zone - 01, Dhaka South City Corporation",
+      "fileName": "8371eab474d953ba4b061486.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246772091,
+      "position": {
+        "x": 107.09577780538226,
+        "y": 242.36919982464005,
+        "z": 110,
+        "w": 80,
+        "h": 13.111112300309287
+      }
+    },
+    {
+      "id": "a6b56e47d2d5c40dfb4b8a4c",
+      "name": "Zone - 05, Dhaka South City Corporation",
+      "fileName": "a6b56e47d2d5c40dfb4b8a4c.png",
+      "mimeType": "image/png",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789246802237,
+      "position": {
+        "x": 112.77778318962082,
+        "y": 240.3536101837475,
+        "z": 120,
+        "w": 80,
+        "h": 15.939420446308759
+      }
+    },
+    {
+      "id": "d5105eca7811e20900db98ba",
+      "name": "Gaznapur Nabiganj, Habiganj",
+      "fileName": "d5105eca7811e20900db98ba.jpg",
+      "mimeType": "image/jpeg",
+      "createdAt": 1789118865476,
+      "updatedAt": 1789247230247,
+      "position": {
+        "x": 107.37856312490916,
+        "y": 240.81366418240083,
+        "z": 110,
+        "w": 72.64635121009137,
+        "h": 13.959586286985171
+      }
+    },
+    {
+      "id": "dfb15c5ae39079aa17b33741",
+      "name": "Zone - 10, Dhaka South City Corporation",
+      "fileName": "dfb15c5ae39079aa17b33741.png",
+      "mimeType": "image/png",
+      "createdAt": 1789119155448,
+      "updatedAt": 1789246756224,
+      "position": {
+        "x": 108.67673210878871,
+        "y": 243.6060835453808,
+        "z": 120,
+        "w": 80,
+        "h": 19.050553254533668
+      }
+    },
+    {
+      "id": "3d8bc13ef0f92f5bde4f365c",
+      "name": "জুন-০৬, দক্ষিণ",
+      "fileName": "3d8bc13ef0f92f5bde4f365c.png",
+      "mimeType": "image/png",
+      "createdAt": 1789119264813,
+      "updatedAt": 1789119300100,
+      "position": {
+        "x": 108.6767013467335,
+        "y": 241.48486781681777,
+        "z": 110,
+        "w": 76.04032876140832,
+        "h": 15.373730106027239
+      }
+    },
+    {
+      "id": "80d8b344a8fb8d65f003d1e5",
+      "name": "Ward-12, Chattogram City Corporation",
+      "fileName": "80d8b344a8fb8d65f003d1e5.png",
+      "mimeType": "image/png",
+      "createdAt": 1789119632429,
+      "updatedAt": 1789246912068,
+      "position": {
+        "x": 108.25244902580967,
+        "y": 240.49500200694467,
+        "z": 100,
+        "w": 80,
+        "h": 17.919234097716867
+      }
+    },
+    {
+      "id": "089b52cbf4c46179bcc94e12",
+      "name": "Ward-31, Chattogram City Corporation",
+      "fileName": "089b52cbf4c46179bcc94e12.jpg",
+      "mimeType": "image/jpeg",
+      "createdAt": 1789119698777,
+      "updatedAt": 1789246881867,
+      "position": {
+        "x": 108.25244902580965,
+        "y": 239.64650751235325,
+        "z": 100,
+        "w": 80,
+        "h": 14.525256119351269
+      }
+    },
+    {
+      "id": "e77366bbeb1ef924d9ffbcc9",
+      "name": "Ward-06 Chattogram City Corporation",
+      "fileName": "e77366bbeb1ef924d9ffbcc9.jpg",
+      "mimeType": "image/jpeg",
+      "createdAt": 1789119823438,
+      "updatedAt": 1789246894645,
+      "position": {
+        "x": 106.69686316393305,
+        "y": 240.91923900028263,
+        "z": 100,
+        "w": 80,
+        "h": 14.242431457125974
+      }
+    },
+    {
+      "id": "1154e7fa1b3e394e20238f78",
+      "name": "Ward-02, Chattogram City Corporation, Chattogram",
+      "fileName": "",
+      "mimeType": "",
+      "createdAt": 1789177398417,
+      "updatedAt": 1789247133986
+    },
+    {
+      "id": "c0e13945f3c9d1d4370a18e6",
+      "name": "Zone - 03, Dhaka South City Corporation",
+      "fileName": "c0e13945f3c9d1d4370a18e6.png",
+      "mimeType": "image/png",
+      "createdAt": 1789187707901,
+      "updatedAt": 1789246855790,
+      "position": {
+        "x": 104.57576562360839,
+        "y": 237.666622083241,
+        "z": 110,
+        "w": 80,
+        "h": 18.484903930083078
+      }
+    },
+    {
+      "id": "8486dd91109812e1b2374e2a",
+      "name": "Zone - 06, Dhaka South City Corporation",
+      "fileName": "",
+      "mimeType": "",
+      "createdAt": 1789279160693,
+      "updatedAt": 1789279160693
+    },
+    {
+      "id": "3604d50953bc3c80ed8f2fca",
+      "name": "Dhaka North City Corporation",
+      "fileName": "",
+      "mimeType": "",
+      "createdAt": 1789279160693,
+      "updatedAt": 1789279160693
+    }
+  ]
+}

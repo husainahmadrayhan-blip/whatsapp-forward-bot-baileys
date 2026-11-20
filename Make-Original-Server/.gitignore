@@ -1,0 +1,13 @@
+node_modules/
+.cache/
+.private/
+data/
+# PDF Image library is intentionally Git-tracked for permanent Image + position storage.
+!pdf-images/
+!pdf-images/**
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example

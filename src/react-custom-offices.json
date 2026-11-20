@@ -1,0 +1,22 @@
+[
+  {
+    "id": "custom-1791271345147-ntlo57anbgi",
+    "name": "মোহাম্মদপুর",
+    "address": {
+      "country": "1",
+      "division": "চট্টগ্রাম বিভাগ",
+      "district": "নোয়াখালী",
+      "upazila": "সেনবাগ",
+      "union": "মোহাম্মদপুর",
+      "ward": "2",
+      "area": "",
+      "postOfficeBn": "বীজবাগ",
+      "postOfficeEn": "Bijbag",
+      "postCode": "",
+      "villageBn": "কাবিলপুর",
+      "villageEn": "Kabilpur",
+      "houseRoadBn": "",
+      "houseRoadEn": ""
+    }
+  }
+]

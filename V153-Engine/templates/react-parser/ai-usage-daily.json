@@ -1,0 +1,1215 @@
+{
+  "days": {
+    "2026-10-16": {
+      "gemini": {
+        "requests": 7,
+        "success": 5,
+        "failed": 2
+      },
+      "groq": {
+        "requests": 13,
+        "success": 13,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 4,
+        "success": 1,
+        "failed": 3
+      },
+      "mistral": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "sambanova": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "freellmapi": {
+        "requests": 4,
+        "success": 0,
+        "failed": 4
+      },
+      "rules": {
+        "requests": 4,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-17": {
+      "gemini": {
+        "requests": 179,
+        "success": 168,
+        "failed": 11
+      },
+      "groq": {
+        "requests": 50,
+        "success": 48,
+        "failed": 2
+      },
+      "openrouter": {
+        "requests": 34,
+        "success": 26,
+        "failed": 8
+      },
+      "mistral": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "sambanova": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "freellmapi": {
+        "requests": 29,
+        "success": 0,
+        "failed": 29
+      },
+      "rules": {
+        "requests": 42,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-18": {
+      "gemini": {
+        "requests": 203,
+        "success": 195,
+        "failed": 8
+      },
+      "groq": {
+        "requests": 29,
+        "success": 27,
+        "failed": 2
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-19": {
+      "gemini": {
+        "requests": 71,
+        "success": 69,
+        "failed": 2
+      },
+      "groq": {
+        "requests": 4,
+        "success": 4,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-24": {
+      "openrouter": {
+        "requests": 2,
+        "success": 2,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 2,
+        "success": 2,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      },
+      "freellmapi": {
+        "requests": 1,
+        "success": 0,
+        "failed": 1
+      }
+    },
+    "2026-10-25": {
+      "gemini": {
+        "requests": 276,
+        "success": 260,
+        "failed": 16
+      },
+      "groq": {
+        "requests": 76,
+        "success": 70,
+        "failed": 6
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 1,
+        "failed": 2
+      },
+      "mistral": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "sambanova": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "freellmapi": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-26": {
+      "gemini": {
+        "requests": 205,
+        "success": 153,
+        "failed": 52
+      },
+      "groq": {
+        "requests": 52,
+        "success": 49,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 3,
+        "failed": 0
+      },
+      "mistral": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "sambanova": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "freellmapi": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "rules": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-27": {
+      "gemini": {
+        "requests": 179,
+        "success": 165,
+        "failed": 14
+      },
+      "groq": {
+        "requests": 14,
+        "success": 13,
+        "failed": 1
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      }
+    },
+    "2026-10-28": {
+      "gemini": {
+        "requests": 207,
+        "success": 174,
+        "failed": 33
+      },
+      "groq": {
+        "requests": 33,
+        "success": 30,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 2,
+        "failed": 1
+      },
+      "mistral": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "sambanova": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "freellmapi": {
+        "requests": 3,
+        "success": 0,
+        "failed": 3
+      },
+      "rules": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-10-29": {
+      "gemini": {
+        "requests": 180,
+        "success": 152,
+        "failed": 28
+      },
+      "groq": {
+        "requests": 28,
+        "success": 28,
+        "failed": 0
+      }
+    },
+    "2026-10-30": {
+      "gemini": {
+        "requests": 149,
+        "success": 128,
+        "failed": 21
+      },
+      "groq": {
+        "requests": 21,
+        "success": 20,
+        "failed": 1
+      },
+      "openrouter": {
+        "requests": 1,
+        "success": 1,
+        "failed": 0
+      }
+    },
+    "2026-10-31": {
+      "gemini": {
+        "requests": 145,
+        "success": 133,
+        "failed": 12
+      },
+      "groq": {
+        "requests": 12,
+        "success": 9,
+        "failed": 3
+      },
+      "openrouter": {
+        "requests": 3,
+        "success": 1,
+        "failed": 2
+      },
+      "mistral": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "sambanova": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "freellmapi": {
+        "requests": 2,
+        "success": 0,
+        "failed": 2
+      },
+      "rules": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-01": {
+      "gemini": {
+        "requests": 159,
+        "success": 145,
+        "failed": 13
+      },
+      "groq": {
+        "requests": 84,
+        "success": 70,
+        "failed": 14
+      },
+      "rules": {
+        "requests": 55,
+        "success": 0,
+        "failed": 0
+      },
+      "openrouter": {
+        "requests": 26,
+        "success": 23,
+        "failed": 3
+      },
+      "mistral": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "cloudflare": {
+        "requests": 2,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "freellmapi": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      }
+    },
+    "2026-11-02": {
+      "gemini": {
+        "requests": 183,
+        "success": 173,
+        "failed": 20
+      },
+      "groq": {
+        "requests": 89,
+        "success": 84,
+        "failed": 9
+      },
+      "openrouter": {
+        "requests": 37,
+        "success": 31,
+        "failed": 10
+      },
+      "mistral": {
+        "requests": 26,
+        "success": 0,
+        "failed": 26
+      },
+      "sambanova": {
+        "requests": 28,
+        "success": 0,
+        "failed": 27
+      },
+      "freellmapi": {
+        "requests": 25,
+        "success": 0,
+        "failed": 25
+      },
+      "rules": {
+        "requests": 54,
+        "success": 0,
+        "failed": 0
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-03": {
+      "gemini": {
+        "requests": 97,
+        "success": 76,
+        "failed": 75
+      },
+      "groq": {
+        "requests": 116,
+        "success": 107,
+        "failed": 44
+      },
+      "openrouter": {
+        "requests": 54,
+        "success": 48,
+        "failed": 47
+      },
+      "mistral": {
+        "requests": 35,
+        "success": 0,
+        "failed": 35
+      },
+      "sambanova": {
+        "requests": 34,
+        "success": 0,
+        "failed": 34
+      },
+      "freellmapi": {
+        "requests": 34,
+        "success": 0,
+        "failed": 34
+      },
+      "rules": {
+        "requests": 108,
+        "success": 0,
+        "failed": 0
+      },
+      "cloudflare": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-04": {
+      "rules": {
+        "requests": 146,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 209,
+        "success": 126,
+        "failed": 117
+      },
+      "groq": {
+        "requests": 227,
+        "success": 82,
+        "failed": 166
+      },
+      "openrouter": {
+        "requests": 24,
+        "success": 16,
+        "failed": 19
+      },
+      "mistral": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "cloudflare": {
+        "requests": 3,
+        "success": 0,
+        "failed": 0
+      },
+      "sambanova": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      },
+      "freellmapi": {
+        "requests": 19,
+        "success": 0,
+        "failed": 19
+      }
+    },
+    "2026-11-05": {
+      "groq": {
+        "requests": 187,
+        "success": 63,
+        "failed": 124
+      },
+      "gemini": {
+        "requests": 124,
+        "success": 7,
+        "failed": 117
+      },
+      "rules": {
+        "requests": 120,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-06": {
+      "groq": {
+        "requests": 131,
+        "success": 56,
+        "failed": 75
+      },
+      "gemini": {
+        "requests": 80,
+        "success": 61,
+        "failed": 19
+      },
+      "rules": {
+        "requests": 37,
+        "success": 0,
+        "failed": 0
+      },
+      "ollama": {
+        "requests": 12,
+        "success": 0,
+        "failed": 12
+      }
+    },
+    "2026-11-07": {
+      "groq": {
+        "requests": 182,
+        "success": 0,
+        "failed": 182
+      },
+      "gemini": {
+        "requests": 182,
+        "success": 168,
+        "failed": 14
+      },
+      "rules": {
+        "requests": 15,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-08": {
+      "groq": {
+        "requests": 256,
+        "success": 0,
+        "failed": 256
+      },
+      "gemini": {
+        "requests": 256,
+        "success": 208,
+        "failed": 48
+      },
+      "rules": {
+        "requests": 48,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-09": {
+      "groq": {
+        "requests": 316,
+        "success": 14,
+        "failed": 302
+      },
+      "gemini": {
+        "requests": 271,
+        "success": 217,
+        "failed": 54
+      },
+      "rules": {
+        "requests": 90,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-10": {
+      "groq": {
+        "requests": 234,
+        "success": 234,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 1,
+        "success": 0,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 250,
+        "success": 128,
+        "failed": 122
+      }
+    },
+    "2026-11-11": {
+      "groq": {
+        "requests": 214,
+        "success": 214,
+        "failed": 0
+      },
+      "gemini": {
+        "requests": 205,
+        "success": 76,
+        "failed": 129
+      },
+      "rules": {
+        "requests": 81,
+        "success": 0,
+        "failed": 0
+      }
+    },
+    "2026-11-12": {
+      "gemini": {
+        "requests": 69,
+        "success": 43,
+        "failed": 26
+      },
+      "rules": {
+        "requests": 33,
+        "success": 0,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 236,
+        "success": 233,
+        "failed": 1
+      }
+    },
+    "2026-11-13": {
+      "gemini": {
+        "requests": 3,
+        "success": 3,
+        "failed": 0
+      },
+      "groq": {
+        "requests": 10,
+        "success": 10,
+        "failed": 0
+      }
+    },
+    "2026-11-14": {
+      "groq": {
+        "requests": 11,
+        "success": 11,
+        "failed": 0
+      }
+    },
+    "2026-11-15": {
+      "groq": {
+        "requests": 2,
+        "success": 2,
+        "failed": 0
+      },
+      "rules": {
+        "requests": 24,
+        "success": 0,
+        "failed": 0
+      }
+    }
+  },
+  "recent": [
+    {
+      "time": "2026-11-15T14:54:35+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 419,
+      "preview": "জন্মস্থান: চট্টগ্রাম নাম: আফরোজা খাঁনম (ময়না) Name:Afruja Kahnum (Moyna) জন্মতারিখ:01-02-2005 কততম সন্তান: ৩য় লিঙ্গ: মেয়ে পিতার নাম: মোঃ রুস্তম আলী Name: Rustom Ali জাতীয়তা: বাংলাদেশী মাতার নাম: জাগারা খাতুন Name: Jagerah Kahtun জাতীয়তা: বাংলাদেশী স্হায়ী ঠিকানা: হাসনাবাদ ফকির বাড়ি মৌলভী পাড়া,ফটিকছড়ি, চট্টগ্রাম। গ্রাম:হাসনাবাদ ফকির বাড়ি মৌলভী পাড়া। ওয়ার্ড: ৫নং ডাকঘর: নারায়ণ হাট থানা:ভুজপুর জেলা: চট্টগ্রাম",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T04:17:24+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T04:17:23+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:59:37+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:59:37+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:53:52+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:53:51+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:37:40+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:37:39+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:24:53+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T03:24:53+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T02:51:47+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 574,
+      "preview": "⚠️⚠️নতুন কাজ ডট হবে না❌❌ নাম বাংলা: শামীমা আক্তার Name English: Shamima Akter লিঙ্গ: নারী Date of birth: 03/01/2014 পিতার নাম: মো: শফিকুর রহমান Father's name: Md. Shafiqur Rahman 19563218847120529 1956-01-15 মাতার নাম: জুলেখা আক্তার Mother's Name: Julekha Akter নিবন্ধন নং: 19892692071095668 জন্মতারিখ: 31/12/1989 জন্মস্থান : নরসিংদী স্থায়ী ঠিকানা বাংলায় : গ্রাম- সরকার বাড়ী, ছেরেন্দা,ডাকঘর: সাতগ্রাম-১৬০৩, নরসিংদী সদর, নরসিংদী। স্থায়ী ঠিকানা ইংরেজিতে : Village- Sarkar Bari, Cherenda, Satgram-1603, Narsingdi Sadar, Narsingdi. ⚠️⚠️ নতুন কাজ ডট হবে না,❌❌",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:52:05+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:52:04+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:46:13+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:46:13+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:42:43+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:42:43+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:39:12+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:39:12+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:29:16+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:29:15+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:21:48+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:21:48+06:00",
+      "provider": "rules",
+      "status": "started",
+      "chars": 642,
+      "preview": "ফরম্যাট জাম-18 নাম বাংলাঃ মোছাঃ সুইটি Name English: Mst. Swetie বাবা-মায়ের কততম সন্তানঃ 05 লিঙ্গঃ নারী মোবাইলঃ 01973647747 Date of birth: 12/04/1997 বিভাগঃ ময়মনসিংহ Division: MYMENSINGH জেলাঃময়মনসিংহ District: MYMENSINGH উপজেলা : ভালুকা Upazila: BHALUKA ইউনিয়ন/পৌরসভাঃ রাজৈ ওয়ার্ড নংঃ 05 ডাকঘরঃ জামিরাপাড়া Post office : JAMIRAPARA গ্রামঃ সোহাল Village : Sohal বাসা/হোল্ডিং নংঃ House/Holding পিতার নামঃ মোঃ কাদের খান Father's name: MD KADAR KHAN Birth (17) number : Date of birth: Father's NID : মাতার নামঃ মোছাঃ ছালেহা বেগম Mother's Name: MST SALAHA BEGUM Birth (17) number: Date of birth: Mother's NID: Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:14:59+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": "response received; accepted_fields=10"
+    },
+    {
+      "time": "2026-11-15T01:14:57+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-15T01:14:57+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": "response received; accepted_fields=9"
+    },
+    {
+      "time": "2026-11-15T01:14:56+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 583,
+      "preview": "ফরম্যাট জাম-20 নাম বাংলাঃ মোসাঃ মানসুরা আক্তার Name English: MST MANSURA AKTER বাবা-মায়ের কততম সন্তানঃ ৪ লিঙ্গঃ নারী Date of birth: 31/12/2004 বিভাগঃ বরিশাল জেলাঃ পটুয়াখালী উপজেলাঃ বাউফল ইউনিয়ন/পৌরসভাঃ কালাইয়া ওয়ার্ড নংঃ ৭ ডাকঘরঃ চর কালাইয়া-৮৬২৪ Post office : Char Kalaiya-8624 গ্রামঃ চর কালাইয়া Village : Char Kalaiya বাসা/হোল্ডিং নংঃ কালাইয়া House/Holding No: Kalaiya পিতার নামঃ মোঃ মনির বিশ্বাস Father's name: Md Monir Biswas Date of birth: Father's NID : মাতার নামঃ মমতাজ Mother's Name: Momotaj Date of birth: 06/02/1978 Mother's NID: 1450602410 Format Count: 2",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:52:20+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:52:19+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:52:19+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:52:17+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:46:45+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:46:42+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:46:42+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:46:41+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:35:21+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:35:18+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T02:35:18+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T02:35:17+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T01:38:14+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T01:38:12+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T01:38:12+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-14T01:38:11+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T00:45:14+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": "response received; accepted_fields=12"
+    },
+    {
+      "time": "2026-11-14T00:45:13+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T00:45:13+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": "response received; accepted_fields=12"
+    },
+    {
+      "time": "2026-11-14T00:45:11+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-14T00:44:46+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": "response received; accepted_fields=12"
+    },
+    {
+      "time": "2026-11-14T00:44:45+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 852,
+      "preview": "নামঃ মোঃ জাহিদুল ইসলাম জিহাদ Name : Md. Zahidul Islam Jihad জন্ম তারিখঃ ১০/১১/২০১৬ বাবা মায়ের কত তম সন্তানঃ০১ লিঙ্গঃ পুরুষ পিতার নামঃ মোঃ মনির Father's Name : Md. Monir পিতা:19846112041115565 07/01/1984 মাতার নামঃ মোসাঃ এলিজা Mother's Name : Mst : ALija মাতা: 19877016694123709 01/12/1987 *জন্মস্থান এর ঠিকানা* বিভাগঃ বরিশাল DIVISION : barisal জেলাঃ পটুয়াখালী District : উপজেলাঃ পটুয়াখালী সদর Upazila : ইউনিয়নঃ Union : ওয়ার্ড নং - বড় বিঘাই Ward No : ০৫ Post Office : খাটাশিয়া বাজার -৮৬০০ গ্রামঃ বড় বিঘাই Village : মোবাইল নম্বর - স্থায়ী ঠিকানাঃ ঐ বিভাগঃ DIVISION : জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village : Permanent Address : বিভাগঃ DIVISION জেলাঃ District : উপজেলাঃ Upazila : ওয়ার্ড নং - Ward No : ডাকঘরঃ Post Office : গ্রামঃ Village :",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-13T16:45:10+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 235,
+      "preview": "🔥 *PPI NEWS IS HERE!* *Best way Grow Your* *account* *No Risk No Loss only safe* *your account* *management* *It's our responsibility* *Account management is* *available* *Make Huge Profits* *Contoct* *now :+62882007906105*",
+      "detail": "response received; accepted_fields=0"
+    },
+    {
+      "time": "2026-11-13T16:45:08+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 235,
+      "preview": "🔥 *PPI NEWS IS HERE!* *Best way Grow Your* *account* *No Risk No Loss only safe* *your account* *management* *It's our responsibility* *Account management is* *available* *Make Huge Profits* *Contoct* *now :+62882007906105*",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-13T15:12:00+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 567,
+      "preview": "ডট হবে না,❌❌ নাম (বাংলায়)- মোঃ ইরফান মজুমদার নাম (ইংরেজিতে)- MD. IRFAN MOZUMDER জন্মতারিখঃ- 22 /12/ 2022 লিঙ্গঃ পুরুষ সন্তান নং: ০১ পিতা (বাংলায়)- মোঃ ইউনুস মজুমদার পিতা (ইংরেজিতে)-MD. YOUNUS MOZUMDER 19942692016170323 29 SEPTEMBER 1994 মাতা (বাংলায়)- হাফসা বিনতে কফিল মাত(ইংরেজিতে)- HAFSA BINTE KAFIL 20022692062108618 24 JULY 2002 হোল্ডিং নম্বরঃ 105/A/1 গ্রাম (বাংলায়)- বুদ্ধিজীবী রোড,জাফরাবাদ গ্রাম (ইংরেজিতে)-BUDDIZIBI ROAD, JAFRABAD ওয়ার্ড নম্বরঃ-34 ডাকঘর (বাংলায়)-মোহাম্মদপুর ডাকঘর (ইংরেজিতে)-MOHAMMADPUR থানাঃ-মোহাম্মদপুর জেলাঃ- ঢাকা বিভাগঃ- ঢাকা",
+      "detail": "response received; accepted_fields=12"
+    },
+    {
+      "time": "2026-11-13T15:11:58+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 567,
+      "preview": "ডট হবে না,❌❌ নাম (বাংলায়)- মোঃ ইরফান মজুমদার নাম (ইংরেজিতে)- MD. IRFAN MOZUMDER জন্মতারিখঃ- 22 /12/ 2022 লিঙ্গঃ পুরুষ সন্তান নং: ০১ পিতা (বাংলায়)- মোঃ ইউনুস মজুমদার পিতা (ইংরেজিতে)-MD. YOUNUS MOZUMDER 19942692016170323 29 SEPTEMBER 1994 মাতা (বাংলায়)- হাফসা বিনতে কফিল মাত(ইংরেজিতে)- HAFSA BINTE KAFIL 20022692062108618 24 JULY 2002 হোল্ডিং নম্বরঃ 105/A/1 গ্রাম (বাংলায়)- বুদ্ধিজীবী রোড,জাফরাবাদ গ্রাম (ইংরেজিতে)-BUDDIZIBI ROAD, JAFRABAD ওয়ার্ড নম্বরঃ-34 ডাকঘর (বাংলায়)-মোহাম্মদপুর ডাকঘর (ইংরেজিতে)-MOHAMMADPUR থানাঃ-মোহাম্মদপুর জেলাঃ- ঢাকা বিভাগঃ- ঢাকা",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-13T15:10:03+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 486,
+      "preview": "ডট হবে না❌❌❌❌ নাম (বাংলায়)- মুসারাত তাইফা নাম (ইংরেজিতে)- MUSARAT TAIFA জন্মতারিখঃ- 18-02-2023 লিঙ্গঃ মহিলা সন্তানের ক্রম: ০১ পিতা (বাংলায়)-মেহেদী হাসান পিতা (ইংরেজিতে)- MEHEDI HASAN BRN: 19931016710015257 DOB: 08/12/1993 মাতা (বাংলায়)- হালিমাতুস সাদিয়া মাতা(ইংরেজিতে)- HALIMATUS SADIA 20031016710009004 02/01/2003 গ্রাম (বাংলায়)- বর্শন গ্রাম (ইংরেজিতে)-BORSHON ওয়ার্ড নম্বরঃ- ০৫ ডাকঘর (বাংলায়)- বিজরুল ডাকঘর (ইংরেজিতে)-BIZRUL থানাঃ- নন্দীগ্রাম জেলাঃ- বগুড়া বিভাগঃ- রাজশাহী",
+      "detail": "response received; accepted_fields=12"
+    },
+    {
+      "time": "2026-11-13T15:10:02+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 486,
+      "preview": "ডট হবে না❌❌❌❌ নাম (বাংলায়)- মুসারাত তাইফা নাম (ইংরেজিতে)- MUSARAT TAIFA জন্মতারিখঃ- 18-02-2023 লিঙ্গঃ মহিলা সন্তানের ক্রম: ০১ পিতা (বাংলায়)-মেহেদী হাসান পিতা (ইংরেজিতে)- MEHEDI HASAN BRN: 19931016710015257 DOB: 08/12/1993 মাতা (বাংলায়)- হালিমাতুস সাদিয়া মাতা(ইংরেজিতে)- HALIMATUS SADIA 20031016710009004 02/01/2003 গ্রাম (বাংলায়)- বর্শন গ্রাম (ইংরেজিতে)-BORSHON ওয়ার্ড নম্বরঃ- ০৫ ডাকঘর (বাংলায়)- বিজরুল ডাকঘর (ইংরেজিতে)-BIZRUL থানাঃ- নন্দীগ্রাম জেলাঃ- বগুড়া বিভাগঃ- রাজশাহী",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-13T13:02:17+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 409,
+      "preview": "জন্মস্থান: জাপান নাম: আমিনা ফুকাগাওয়া Name: AMINA FUKAGAWA জন্ম তারিখ: 22/04/1991 লিঙ্গ: মেয়ে কতোতম সন্তান: ১ম পিতার নাম:- মোঃ লিয়াকত হোসেন Father's Name:- MD LIAKAT HOSSAIN বাংলাদেশী মাতার নাম:- হোসেনসাতো এরিকো Mother's Name:- HOSSAINSATO ERIKO বাংলাদেশী স্থায়ী ঠিকানা:- ৪৪৬, শাহীনবাগ, ডিএনসিসি-২৫, তেজগাঁও-১২১৫, তেজগাঁও, ঢাকা Parmanent Address:- 446, Shaheenbagh, DNCC-25, Tejgaon-1215, Tejgaon, DHAKA",
+      "detail": "response received; accepted_fields=8"
+    },
+    {
+      "time": "2026-11-13T13:02:16+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 409,
+      "preview": "জন্মস্থান: জাপান নাম: আমিনা ফুকাগাওয়া Name: AMINA FUKAGAWA জন্ম তারিখ: 22/04/1991 লিঙ্গ: মেয়ে কতোতম সন্তান: ১ম পিতার নাম:- মোঃ লিয়াকত হোসেন Father's Name:- MD LIAKAT HOSSAIN বাংলাদেশী মাতার নাম:- হোসেনসাতো এরিকো Mother's Name:- HOSSAINSATO ERIKO বাংলাদেশী স্থায়ী ঠিকানা:- ৪৪৬, শাহীনবাগ, ডিএনসিসি-২৫, তেজগাঁও-১২১৫, তেজগাঁও, ঢাকা Parmanent Address:- 446, Shaheenbagh, DNCC-25, Tejgaon-1215, Tejgaon, DHAKA",
+      "detail": ""
+    },
+    {
+      "time": "2026-11-13T11:57:33+06:00",
+      "provider": "groq",
+      "status": "success",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": "response received; accepted_fields=7"
+    },
+    {
+      "time": "2026-11-13T11:57:32+06:00",
+      "provider": "groq",
+      "status": "started",
+      "chars": 462,
+      "preview": "জন্মস্থান: লক্ষ্মীপুর নাম (বাংলা): মাছুম আলম Name (English): MASUM ALAM জন্ম তারিখ: 02-02-1992 কত তম সন্তান: 01 পিতার নাম(বাংলা): শাহ জাহান Father's Name(Eng): SHAH JAHAN মাতার নাম(বাংলা): মারজাহান আক্তার Mother's Name(Eng): MARJAHAN AKTHE ঠিকানা: ফকির বাড়ি, গ্রাম: পশ্চিম কাজির খিল, ডাকঘর: রামগঞ্জ - ৩৭২০, রামগঞ্জ, রামগঞ্জ পৌরসভা, লক্ষ্মীপুর Address: Fakir Bari, Vill: West Kazir Khil, Post Office: Ramganj - 3720, Ramganj, Ramganj Pouroshoba, Lakshmipur",
+      "detail": ""
+    }
+  ]
+}

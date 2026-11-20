@@ -1,0 +1,6 @@
+Baseline: FINAL-STABLE-v1
+forwardMedia occurrences: 3
+whatsapp-web.js: 1.34.6
+puppeteer: 24.38.0
+puppeteer-core: 24.38.0
+No media/business function was modified in this baseline preparation.

@@ -1,0 +1,17 @@
+V153 Office Save + Double Slash Certificate Suppression Fix
+
+১) Office Builder-এ Save করা custom office আগে শুধু browser localStorage-এ থাকত। WhatsApp bot-এর src/react-application.js কিন্তু src/react-custom-offices.json ফাইল থেকে অফিস পড়ে। তাই নতুন Office Bot খুঁজে পেত না।
+২) এখন Save Office action POST /api/offices/custom করে server-এর shared src/react-custom-offices.json-এ লিখবে এবং browser localStorage-এও রাখবে। আগের localStorage অফিসগুলো চালুর সময় server registry-তে sync হবে।
+৩) অফিসের নাম শুধু ২৯ হলেও /২৯ বা //২৯ shortcut থেকে তৈরি হওয়া জুন-29 অফিস হিসেবে মিলবে।
+৪) Single slash (/৯ বা /অফিস) আগের মতো স্বাভাবিক certificate/testimonial generation চালাবে। Double slash (//৯, //অফিস, //আবেদন অফিস) suppressCertificate=true করবে এবং certificate/testimonial তৈরি বা পাঠাবে না।
+৫) JSON stage-এ থাকা অতিরিক্ত sendYearCertificate call-টিও এখন suppressCertificate মানে।
+
+পরীক্ষা:
+- node test_v153_office_save_and_double_slash.cjs: PASS
+- node --check src/index.js: PASS
+- node --check src/react-application.js: PASS
+- python -m py_compile react-parser/server.py: PASS
+- Office Builder mode tests: চালানো হয়েছে আলাদাভাবে
+- Groq Gemini-style prompt regression tests: চালানো হয়েছে আলাদাভাবে
+
+নোট: React production build-এর জন্য npm dependencies প্রয়োজন। এই পরিবেশে npm ci সময়সীমার মধ্যে সম্পন্ন হয়নি, তাই Vite production build PASS দাবি করা হচ্ছে না।

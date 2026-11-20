@@ -1,0 +1,18 @@
+BDRIS V159 — PDF Target Timeout Fix
+
+Fixed in this update:
+1. Set Puppeteer protocolTimeout to 120000 ms for PDF server browser launches and bot-side certificate rendering.
+2. Added serialized PDF tab creation to Make-Server, Make-Original-Server, and autofill-server-index.js. This prevents concurrent PDF requests from issuing bursts of Target.createTarget calls to the same shared Chromium process.
+3. Added protocolTimeout to additional V153 launch/connect paths where missing.
+4. Kept the existing shared-browser architecture, PDF layout, fonts, response format, and WhatsApp socket design unchanged.
+
+Validation performed:
+- node --check index.js
+- node --check Make-Server/index.js
+- node --check Make-Original-Server/index.js
+- node --check autofill-server-index.js
+- node --check V153-Engine/src/index.js
+- ZIP integrity test
+
+Important:
+This is a source-level fix and syntax/integrity validation only. End-to-end PDF generation on the user's computer/server was not run here. If the error persists after replacing the project and restarting the bot/server, collect the server log around /api/generate-pdf and the full error stack; a protocol timeout can also indicate Chrome resource pressure or a hung browser process.

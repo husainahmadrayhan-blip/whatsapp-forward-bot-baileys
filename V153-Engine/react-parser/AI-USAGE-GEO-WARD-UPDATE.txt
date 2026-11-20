@@ -1,0 +1,12 @@
+V337 + V153 UPDATE (2026-10-16)
+
+Changes:
+1. Extension ward selection now handles loaded BDRIS ward options whose visible labels include locality text such as "তৈলটুপি-১ (1)". It first tries the existing exact ward match. If that does not exist, it selects the first valid numeric/locality-labelled option from the already-loaded ward dropdown. It does not attempt to match the Geo JSON ward name for this fallback.
+2. React parser sends the full original pasted text as the `raw` field to the selected provider. The Gemini extraction prompt already explicitly supports unlabeled and mixed-format address text. Local Geo processing remains responsible for administrative hierarchy validation.
+3. Added local daily provider request counters and a recent-input preview. Open the React Parser and use the bottom-right “AI API Request ও ইনপুট দেখা” panel. It refreshes every 15 seconds and also has a Refresh button. It displays request/success/failure counts per provider and a short preview of the input submitted to the parser. API keys are never stored in this log.
+4. Daily stats are stored in `V153-Engine/react-parser/ai-usage-daily.json` and persist across restarts. The preview may contain personal text from the input, so keep the project folder private.
+
+Notes:
+- A successful provider response means the provider returned an extraction response; it does not guarantee every extracted field is correct.
+- The daily counters track parser provider attempts. An Auto-mode parse can create multiple entries if fallback providers are tried.
+- Run the supplied local server normally. V154 now injects the page-side BDRIS fill bridge through Playwright; no Chrome Extension installation or reload is required.

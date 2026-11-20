@@ -1,0 +1,13 @@
+Name of Child: Nusrat Jahan
+শিশুর বাংলা নাম - নুসরাত জাহান
+DOB: 2018-09-21
+Gender: Female
+Father: Abdul Mannan
+পিতার বাংলা নামঃ আব্দুল মান্নান
+Father BRN: [17-digit sample BRN]
+Mother: Salma Begum
+মাতার বাংলা নামঃ সালমা বেগম
+Mother BRN: [17-digit sample BRN]
+Birth Place: Habiganj Sadar, Habiganj
+Permanent Address: নবীগঞ্জ, হবিগঞ্জ
+Present Address: বাহুবল, হবিগঞ্জ

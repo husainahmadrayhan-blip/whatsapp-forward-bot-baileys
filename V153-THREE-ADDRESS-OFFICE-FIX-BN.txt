@@ -1,0 +1,39 @@
+V153 React Office Three-Address JSON Fix
+Date: 2026-11-04
+
+সমস্যা
+- Office save করার সময় birthPlace/permanentAddress/presentAddress আলাদা JSON object থাকলেও আগের parser প্রথম পাওয়া object-কে address হিসেবে নিয়ে অন্য address হারিয়ে ফেলত।
+- React UI-তে save দেখালেও Bot-এর custom office registry-তে sync ব্যর্থ হতে পারত, ফলে WhatsApp-এ office name command resolve হতো না।
+- Office delete শুধু browser localStorage থেকে হতো; Bot registry-তে পুরোনো office থেকে যেত।
+
+সমাধান
+- নতুন office schema-তে birthPlace, permanentAddress, presentAddress তিনটি আলাদা object হিসেবে save হয়।
+- পুরোনো `address` field compatibility alias হিসেবে permanentAddress-এ রাখা হয়েছে।
+- তিনটি role আলাদা district সহ validate হয়।
+- `/আবেদন OFFICE/৩` তিনটি address আলাদা আলাদাভাবে বসায়।
+- `/আবেদন OFFICE` স্থায়ী + বর্তমান address বসায়; জন্মস্থান আগের candidate অনুযায়ী থাকে।
+- React save operation Bot API sync সফল হওয়ার পরই save success দেখায়।
+- Delete action React ও Bot registry উভয় জায়গা থেকে custom office সরায়।
+- Old office record (শুধু address field) এখনও কাজ করবে।
+
+Office JSON structure:
+{
+  "birthPlace": { ... },
+  "permanentAddress": { ... },
+  "presentAddress": { ... }
+}
+
+যদি একটিমাত্র flat address object দেওয়া হয়, সেটি তিনটি role-এ fallback হিসেবে ব্যবহার হবে।
+
+Tests
+- npm test (root): Strong Regex gate + Format Control regression PASS.
+- node react-parser/test-office-address-roles.mjs: PASS.
+- node command-level test: custom office name command + /৩ and default two-address mapping PASS.
+- node --check src/index.js, src/react-application.js, react-parser/office-logic.js: PASS.
+- python -m py_compile react-parser/server.py: PASS.
+
+React source changed. Build React UI once on the user's PC using:
+  cd react-parser
+  BUILD-REACT-UI.bat
+or run RUN-LOCAL-WINDOWS.bat (it installs/builds and then starts the local parser).
+The build could not be executed in this environment because npm ci did not complete before timeout.

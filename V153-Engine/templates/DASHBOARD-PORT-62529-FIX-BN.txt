@@ -1,0 +1,19 @@
+REACT DASHBOARD স্থায়ী Port Fix
+
+এই ZIP-এ Local React Parser/Dashboard-এর default port 62529 করা হয়েছে।
+Windows-এ react-parser\\RUN-LOCAL-WINDOWS.bat চালালে HOST=127.0.0.1 এবং PORT=62529
+নির্দিষ্টভাবে সেট হবে। Python server.py সরাসরি চালালেও local default 62529 থাকবে।
+Render/DEPLOY_MODE-এ আগের 10000 default অপরিবর্তিত।
+
+গুরুত্বপূর্ণ:
+- 62529 অন্য কোনো process ব্যবহার করলে সার্ভার স্পষ্ট error দিয়ে বন্ধ হবে।
+- আগের Parser instance বন্ধ না করে দ্বিতীয় instance চালাবেন না।
+- Port বদলে অন্য নম্বরে চলে যাবে না।
+- Tailscale Funnel mapping আলাদা করে একবার সেট করুন:
+  tailscale funnel --bg --https=10001 http://127.0.0.1:62529
+- এই পরিবর্তন শুধু Parser local port স্থায়ী করে। Bot startup-এ Funnel auto-start যুক্ত করে না।
+
+Port পরীক্ষা:
+  netstat -ano | findstr :62529
+Process PID দেখতে:
+  tasklist /FI "PID eq <PID>"
