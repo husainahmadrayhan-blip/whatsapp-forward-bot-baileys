@@ -26,7 +26,7 @@ for (const filename of ['.env', '.env.txt', '.env.local', '.env.example']) {
         }
       }
       console.log('Bot settings checked: ' + path.join('Bot', filename) + ' (nonempty settings used: ' + used + ')');
-    } catch (error) { console.warn(filename + ' à¦ªà§œà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ' + error.message); }
+    } catch (error) { console.warn(filename + ' পড়া যায়নি: ' + error.message); }
   }
 }
 // Local-only policy: public tunnel URL settings are deliberately blank at runtime.
@@ -208,7 +208,7 @@ function verifyTerm(stage, message, extra='') {
 function verifyError(stage, message, extra='') {
   const ts = new Date().toLocaleTimeString('en-GB', {hour12:false});
   const suffix = extra ? ` | ${extra}` : '';
-  console.error(`[VERIFY ${ts}] [${stage}] âŒ ${message}${suffix}`);
+  console.error(`[VERIFY ${ts}] [${stage}] ❌ ${message}${suffix}`);
 }
 const TESSERACT_PATH = String(process.env.TESSERACT_PATH || '').trim();
 
@@ -306,7 +306,7 @@ function loadState() {
       const session = applicationSessions.get(key);
       if (session && /^awaiting-|^submitting-otp$/.test(session.state || '')) activeOtpSessions.set(jid, session);
     }
-  } catch (error) { console.warn('Saved Bot state load à¦¹à§Ÿà¦¨à¦¿:', error.message); }
+  } catch (error) { console.warn('Saved Bot state load হয়নি:', error.message); }
 }
 loadState();
 
@@ -374,30 +374,30 @@ function officeMenuVariants(office) {
   // Every entry below is parsed by reactApplication.parseCommand(), so the menu
   // never invents a second implementation of application behaviour.
   return [
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}`, 'à¦¸à§à¦¥à¦¾à§Ÿà§€ + à¦¬à¦°à§à¦¤à¦®à¦¾à¦¨ à¦ à¦¿à¦•à¦¾à¦¨à¦¾'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/à§©`, 'à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨ + à¦¸à§à¦¥à¦¾à§Ÿà§€ + à¦¬à¦°à§à¦¤à¦®à¦¾à¦¨ â€” à§© à¦ à¦¿à¦•à¦¾à¦¨à¦¾'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/'`, 'à¦ªà§à¦°à§‹à¦¨à§‹ apostrophe à¦¨à¦¿à§Ÿà¦® (DOB à¦…à¦¨à§à¦¯à¦¾à§Ÿà§€ à¦¨à¦¿à¦œ/à¦ªà¦¿à¦¤à¦¾)'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/'F`, 'à¦ªà¦¿à¦¤à¦¾à¦° à¦¨à¦¾à¦®à§‡ apostrophe'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/'M`, 'à¦®à¦¾à¦¤à¦¾à¦° à¦¨à¦¾à¦®à§‡ apostrophe'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/à¦¹à¦¾à¦‡à¦¡`, 'à§¨à§¦à§§à§©+ à¦¹à¦²à§‡ à¦¨à¦¿à¦œà§‡à¦° à¦¨à¦¾à¦®à§‡ hidden suffix'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/à¦¹à¦¾à¦‡à¦¡F`, 'à¦ªà¦¿à¦¤à¦¾à¦° à¦¨à¦¾à¦®à§‡ hidden suffix'],
-    [`/à¦†à¦¬à§‡à¦¦à¦¨ ${n}/à¦¹à¦¾à¦‡à¦¡M`, 'à¦®à¦¾à¦¤à¦¾à¦° à¦¨à¦¾à¦®à§‡ hidden suffix']
+    [`/আবেদন ${n}`, 'স্থায়ী + বর্তমান ঠিকানা'],
+    [`/আবেদন ${n}/৩`, 'জন্মস্থান + স্থায়ী + বর্তমান — ৩ ঠিকানা'],
+    [`/আবেদন ${n}/'`, 'পুরোনো apostrophe নিয়ম (DOB অনুযায়ী নিজ/পিতা)'],
+    [`/আবেদন ${n}/'F`, 'পিতার নামে apostrophe'],
+    [`/আবেদন ${n}/'M`, 'মাতার নামে apostrophe'],
+    [`/আবেদন ${n}/হাইড`, '২০১৩+ হলে নিজের নামে hidden suffix'],
+    [`/আবেদন ${n}/হাইডF`, 'পিতার নামে hidden suffix'],
+    [`/আবেদন ${n}/হাইডM`, 'মাতার নামে hidden suffix']
   ];
 }
 
 async function beginOfficeApplicationCommand(jid, commandText) {
   let command;
   try { command=reactApplication.parseCommand(commandText); }
-  catch(error){ await send(jid,'à¦…à¦«à¦¿à¦¸ à¦•à¦®à¦¾à¦¨à§à¦¡ à¦¬à§‹à¦à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message); return false; }
+  catch(error){ await send(jid,'অফিস কমান্ড বোঝা যায়নি: '+error.message); return false; }
   if(!command?.office){
-    console.log('â­ï¸ NOT AN OFFICE APPLICATION COMMAND â†’', String(commandText||'').slice(0,120));
+    console.log('⏭️ NOT AN OFFICE APPLICATION COMMAND →', String(commandText||'').slice(0,120));
     return false;
   }
   const cancelledCount=await cancelCurrentWorkflow(jid);
   const next={state:'react-format',reviewCommand:command,suppressCertificate:command.suppressCertificate===true,commandAuthorized:true,authorizedJid:jid,commandStartedAt:Date.now()};sessions.set(jid,next);persistState();
   console.log(`[V153 COMMAND] office=${command.office.name} suppressCertificate=${next.suppressCertificate} raw=${String(commandText||'').slice(0,120)}`);
-  await send(jid,(cancelledCount?'à¦†à¦—à§‡à¦° à¦…à¦¸à¦®à§à¦ªà§‚à¦°à§à¦£ à¦†à¦¬à§‡à¦¦à¦¨ à¦¬à¦¾à¦¤à¦¿à¦² à¦¹à§Ÿà§‡à¦›à§‡à¥¤ ':'')+
-    `ðŸ¢ ${command.office.name} âœ“ à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ à¦¦à¦¿à¦¨à¥¤`);
+  await send(jid,(cancelledCount?'আগের অসম্পূর্ণ আবেদন বাতিল হয়েছে। ':'')+
+    `🏢 ${command.office.name} ✓ ফরম্যাট দিন।`);
   return true;
 }
 
@@ -405,11 +405,11 @@ async function showOfficeCommandMenu(jid, rawOfficeName) {
   let office;
   try { office=reactApplication.findOffice(rawOfficeName); }
   catch(error){ return false; }
-  await send(jid,`ðŸ¢ ${office.name}\nà¦à¦‡ à¦…à¦«à¦¿à¦¸à§‡à¦° à¦¯à§‡à¦•à§‹à¦¨à§‹ command-à¦à¦° message-à¦ â¤ï¸/ðŸ‘/ðŸ˜‚ à¦¬à¦¾ à¦¯à§‡à¦•à§‹à¦¨à§‹ emoji reaction à¦¦à¦¿à¦¨à¥¤ Reaction à¦¦à¦¿à¦²à§‡à¦‡ à¦¸à§‡à¦‡ command à¦¶à§à¦°à§ à¦¹à¦¬à§‡à¥¤`);
+  await send(jid,`🏢 ${office.name}\nএই অফিসের যেকোনো command-এর message-এ ❤️/👍/😂 বা যেকোনো emoji reaction দিন। Reaction দিলেই সেই command শুরু হবে।`);
   for (const [cmd,desc] of officeMenuVariants(office)) {
     // Validate against the real parser before exposing it.
     try { reactApplication.parseCommand(cmd); } catch (_) { continue; }
-    const sent=await send(jid,`${cmd}\nâ†³ ${desc}`);
+    const sent=await send(jid,`${cmd}\n↳ ${desc}`);
     const id=sent?.key?.id;
     if(id) officeCommandReactionMap.set(String(id),{jid,command:cmd,createdAt:Date.now()});
   }
@@ -422,21 +422,21 @@ async function showOfficeCommandMenu(jid, rawOfficeName) {
 // V261: The V153 process may not own the main Dashboard global. Read the
 // persisted registry as a fallback, but never guess an office number.
 function handleBdrisStageEvent(application,message){
-  const stage=String(message.stage||'à¦«à¦°à§à¦®').slice(0,80);
-  const detail=String(message.message||'BDRIS à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦§à¦¾à¦ªà§‡ à¦¯à§‡à¦¤à§‡ à¦¦à§‡à§Ÿà¦¨à¦¿').replace(/\s+/g,' ').slice(0,600);
+  const stage=String(message.stage||'ফর্ম').slice(0,80);
+  const detail=String(message.message||'BDRIS পরবর্তী ধাপে যেতে দেয়নি').replace(/\s+/g,' ').slice(0,600);
   if(/CHILD_ORDER_INPUT_REQUIRED/.test(detail)){
     if(application.pendingChildOrder && Date.now()-Number(application.childOrderRequestedAt||0)<2500)return;
     application.pendingChildOrder=true;
     application.childOrderRequestedAt=Date.now();
     applicationSessions.set(application.sessionKey,application);persistState();
-    Promise.resolve(send(application.jid,`âš ï¸ BDRIS à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦®à§‡à¦° à¦¸à¦®à¦¸à§à¦¯à¦¾: ${detail.replace(/CHILD_ORDER_INPUT_REQUIRED:\s*/,'')}\n\nà¦à¦‡ à¦†à¦¬à§‡à¦¦à¦¨à§‡à¦° à¦œà¦¨à§à¦¯ à§§â€“à§§à§§ à¦à¦° à¦®à¦§à§à¦¯à§‡ à¦¸à¦ à¦¿à¦• à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦® à¦¶à§à¦§à§ à¦¸à¦‚à¦–à§à¦¯à¦¾ à¦²à¦¿à¦–à§‡ à¦ªà¦¾à¦ à¦¾à¦¨à¥¤ à¦†à¦¬à§‡à¦¦à¦¨ à¦¬à¦¾à¦¤à¦¿à¦² à¦¹à§Ÿà¦¨à¦¿à¥¤`)).catch(console.warn);
+    Promise.resolve(send(application.jid,`⚠️ BDRIS সন্তান ক্রমের সমস্যা: ${detail.replace(/CHILD_ORDER_INPUT_REQUIRED:\s*/,'')}\n\nএই আবেদনের জন্য ১–১১ এর মধ্যে সঠিক সন্তান ক্রম শুধু সংখ্যা লিখে পাঠান। আবেদন বাতিল হয়নি।`)).catch(console.warn);
     return;
   }
   if(application.lastStageError?.stage===stage&&application.lastStageError?.detail===detail&&Date.now()-application.lastStageError.at<30000)return;
   application.lastStageError={stage,detail,at:Date.now()};
   application.retryReady=true;application.lastSubmitError=`${stage}: ${detail}`;
   applicationSessions.set(application.sessionKey,application);persistState();
-  Promise.resolve(send(application.jid,`BDRIS ${stage} à¦§à¦¾à¦ªà§‡ à¦¥à§‡à¦®à§‡à¦›à§‡: ${detail}`)).catch(error=>console.warn('Stage error WhatsApp:',error.message));
+  Promise.resolve(send(application.jid,`BDRIS ${stage} ধাপে থেমেছে: ${detail}`)).catch(error=>console.warn('Stage error WhatsApp:',error.message));
 }
 function currentMainOfficeRegistry(){
   let live=[];
@@ -478,9 +478,9 @@ function currentMainOfficeRegistry(){
   }
   return rows;
 }
-function normalizeOfficeToken(v){return String(v||'').toLowerCase().replace(/[à§¦-à§¯]/g,d=>'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(d)).replace(/[\s_â€“â€”-]+/g,'').replace(/à¦…à¦žà§à¦šà¦²|zone|zon|à¦œà§‹à¦¨|à¦œà§à¦¨|à¦œà¦¨/g,'')}
+function normalizeOfficeToken(v){return String(v||'').toLowerCase().replace(/[à§¦-à§¯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s_â€“â€”-]+/g,'').replace(/à¦…à¦žà§à¦šà¦²|zone|zon|à¦œà§‹à¦¨|à¦œà§à¦¨|à¦œà¦¨/g,'')}
 function officeZoneNumber(v){
-  const text=String(v||'').replace(/[à§¦-à§¯]/g,d=>'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(d));
+  const text=String(v||'').replace(/[à§¦-à§¯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
   const m=text.match(/(?:ZON|ZONE|à¦…à¦žà§à¦šà¦²|à¦œà§‹à¦¨|à¦œà§à¦¨)\s*[_â€“â€”-]?\s*0*(\d{1,2})(?!\d)/i);
   return m?Number(m[1]):null;
 }
@@ -493,7 +493,7 @@ function isTextOnlyReactionOffice(office, row = {}) {
     row?.session?.officeId, row?.session?.officeName, row?.session?.officeLabel,
     row?.session?.reviewCommand?.office?.id, row?.session?.reviewCommand?.office?.name
   ].filter(Boolean).map(value =>
-    String(value).replace(/[à§¦-à§¯]/g, digit => 'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(digit))
+    String(value).replace(/[à§¦-à§¯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit))
   );
   return values.some(value =>
     /(?:^|[^a-z0-9])(?:zone?|zon|à¦…à¦žà§à¦šà¦²|à¦œà§‹à¦¨|à¦œà¦¨|à¦œà§à¦¨)\s*[-_\/ ]?\s*0?1(?![0-9])/iu.test(value) ||
@@ -526,7 +526,7 @@ function resolveReactionOffice(session){
   const north=/à¦‰à¦¤à§à¦¤à¦°|à¦‰à¦“à¦°|à¦‰à¦¤à¦°|north|nort\b|northern|dncc|à¦¢à¦¾à¦•à¦¾\s*à¦‰à¦¤à§à¦¤à¦°/i.test(wantedText);
   const south=/à¦¦à¦•à§à¦·à¦¿à¦£|à¦¦à¦•à§à¦–à¦¿à¦¨|south|dscc|à¦¢à¦¾à¦•à¦¾\s*à¦¦à¦•à§à¦·à¦¿à¦£/i.test(wantedText);
   const zone10=candidates.some(x=>officeZoneNumber(x)===10);
-  const ward=String(wanted.address?.ward||'').replace(/[à§¦-à§¯]/g,d=>'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(d)).trim();
+  const ward=String(wanted.address?.ward||'').replace(/[à§¦-à§¯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).trim();
   if(zone10 && (north || south || ward==='61' || !north)){
     const direction=north&&!south?'north':'south';
     const directed=valid.filter(row=>{
@@ -560,21 +560,21 @@ module.exports.setFormatMatchRegistrar=function(registrar){
 async function persistParsedFormatMapping(jid,session){
   // V153 claims active workflows before the native format handler. Persist here
   // after parsing, using only the applicant DOB and original application chat.
-  if(!session?.data?.person?.birthDate){console.warn('[V336 FORMAT DOB MISSING]',jid);await send(jid,'âš ï¸ à¦†à¦¬à§‡à¦¦à¦¨à¦•à¦¾à¦°à§€à¦° DOB à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿; à¦¡à¦¾à¦Ÿà¦¾à¦¬à§‡à¦œà§‡ à¦¸à§‡à¦­ à¦¹à§Ÿà¦¨à¦¿à¥¤');return false;}
+  if(!session?.data?.person?.birthDate){console.warn('[V336 FORMAT DOB MISSING]',jid);await send(jid,'⚠️ আবেদনকারীর DOB পাওয়া যায়নি; ডাটাবেজে সেভ হয়নি।');return false;}
   const signature=crypto.createHash('sha256').update(JSON.stringify([session.raw||'',session.data.person.birthDate])).digest('hex').slice(0,16);
   if(session.formatMappingSignature===signature)return true;
   try{
-    if(typeof formatMatchRegistrar!=='function')throw new Error('Format database bridge à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦¨à§Ÿ');
+    if(typeof formatMatchRegistrar!=='function')throw new Error('Format database bridge প্রস্তুত নয়');
     session.formatMappingCreatedAt=session.formatMappingCreatedAt||Date.now();
     const record=await formatMatchRegistrar({customerJid:jid,birthDate:session.data.person.birthDate,raw:session.raw||'',createdAt:session.formatMappingCreatedAt,formatSerial:'V153-'+signature});
-    if(record?.recordType!=='format')throw new Error('Format database à¦¸à§‡à¦­ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦¹à§Ÿà¦¨à¦¿');
+    if(record?.recordType!=='format')throw new Error('Format database সেভ নিশ্চিত হয়নি');
     session.formatMappingSignature=signature;persistState();
     console.log('[V336 V153 FORMAT MAPPING SAVED]',jid,record.birthDate);
-    await send(jid,'à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ à¦“ DOB à¦¸à§‡à¦­ à¦¹à§Ÿà§‡à¦›à§‡ âœ…');
+    await send(jid,'ফরম্যাট ও DOB সেভ হয়েছে ✅');
     return true;
   }catch(error){
     console.warn('[V336 FORMAT MAPPING FAILED]',jid,error.message);
-    await send(jid,'âš ï¸ à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡à¦° DOB à¦¸à§‡à¦­ à¦¹à§Ÿà¦¨à¦¿: '+error.message);
+    await send(jid,'⚠️ ফরম্যাটের DOB সেভ হয়নি: '+error.message);
     return false;
   }
 }
@@ -642,11 +642,11 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
     if(row.jid!==jid){console.warn('[REACTION OFFICE CHAT MISMATCH]',id,jid);continue;}
     if(row.deliveryStatus==='completed'){if(row.officeMatchPolicyVersion!==334){await registerSubmittedOfficeMapping(row);persistState();}console.log('[REACTION ALREADY DELIVERED]',id);return true;}
     console.log('[REACTION APPLICATION MATCH]',JSON.stringify({messageId:id,applicationNumber:row.applicationNumber,officeId:row.session?.reviewCommand?.office?.id,documents:(row.documents||[]).length}));
-    if(submittedReactionInFlight.has(id)){console.log(`[REACTION DUPLICATE BLOCKED] ${row.applicationNumber} â†’ ${id}`);return true;}
+    if(submittedReactionInFlight.has(id)){console.log(`[REACTION DUPLICATE BLOCKED] ${row.applicationNumber} → ${id}`);return true;}
     submittedReactionInFlight.add(id);
     try{
       const office=resolveReactionOffice({...row.session,officeLabel:row.officeLabel,officeName:row.officeName,officeId:row.officeId});
-      if(!office)throw new Error('à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¿à¦¤ Office à¦¶à¦¨à¦¾à¦•à§à¦¤ à¦¹à§Ÿà¦¨à¦¿ à¦…à¦¥à¦¬à¦¾ à¦à¦•à¦¾à¦§à¦¿à¦• à¦­à¦¿à¦¨à§à¦¨ Office à¦®à¦¿à¦²à§‡ à¦—à§‡à¦›à§‡; CMD-à¦à¦° [V301 OFFICE MATCH STAGES] à¦¦à§‡à¦–à§à¦¨à¥¤');
+      if(!office)throw new Error('নির্বাচিত Office শনাক্ত হয়নি অথবা একাধিক ভিন্ন Office মিলে গেছে; CMD-এর [V301 OFFICE MATCH STAGES] দেখুন।');
       const target=(String(office.number).replace(/\D/g,'').replace(/^0/,'880'))+'@s.whatsapp.net';
       const person=row.session?.data?.person||{};
       const name=row.nameBn||person.nameBn||[person.firstNameBn,person.lastNameBn].filter(Boolean).join(' ')||'';
@@ -654,20 +654,20 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
       const dob=row.birthDate||person.birthDate||'';
       const officeLabel=String(row.officeLabel||office.name||office.id||'').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
       const details=[
-        `à¦†à¦¬à§‡à¦¦à¦¨ à¦¨à¦®à§à¦¬à¦°: ${row.applicationNumber}`,
-        `à¦¨à¦¾à¦®: ${name||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`,
+        `আবেদন নম্বর: ${row.applicationNumber}`,
+        `নাম: ${name||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`,
         `English name: ${english||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`,
-        `à¦…à¦«à¦¿à¦¸: ${officeLabel||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`,
-        `à¦œà¦¨à§à¦®à¦¤à¦¾à¦°à¦¿à¦–: ${dob||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`
+        `অফিস: ${officeLabel||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`,
+        `জন্মতারিখ: ${dob||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿'}`
       ].join('\n');
       // Persist each successful send before the next network operation. On a retry,
       // reuse the recorded office target and skip confirmed sends.
       if(row.deliveryTarget && row.deliveryTarget!==target && (row.detailsMessageId || Object.keys(row.sentDocumentIds||{}).length))
-        throw new Error('à¦†à¦—à§‡à¦° à¦†à¦‚à¦¶à¦¿à¦• à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿à¦° Office à¦¬à¦¦à¦²à§‡à¦›à§‡; à¦­à§à¦² à¦…à¦«à¦¿à¦¸à§‡ à¦¡à§à¦ªà§à¦²à¦¿à¦•à§‡à¦Ÿ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¬à¦¨à§à¦§ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡');
+        throw new Error('আগের আংশিক ডেলিভারির Office বদলেছে; ভুল অফিসে ডুপ্লিকেট পাঠানো বন্ধ করা হয়েছে');
       row.deliveryTarget=target;row.deliveryStatus='sending';persistState();
       if(!row.detailsMessageId){
         const textResult=await socket.sendMessage(target,{text:details});
-        if(!textResult?.key?.id)throw new Error('Office-à¦ à¦†à¦¬à§‡à¦¦à¦¨ à¦¤à¦¥à§à¦¯ send confirmation à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+        if(!textResult?.key?.id)throw new Error('Office-এ আবেদন তথ্য send confirmation পাওয়া যায়নি');
         row.detailsMessageId=textResult.key.id;persistState();
       }
       let sent=0;
@@ -678,11 +678,11 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
         row.documentsBlockedByPolicy=true;
         row.documentDeliveryPolicy='application-info-only-zone-01-07';
         row.blockedDocumentCount=[...new Set(row.documents||[])].filter(Boolean).length;
-        console.log(`[REACTION DOCUMENT POLICY] ${office.id||office.name} â†’ TEXT ONLY; blocked=${row.blockedDocumentCount}`);
+        console.log(`[REACTION DOCUMENT POLICY] ${office.id||office.name} → TEXT ONLY; blocked=${row.blockedDocumentCount}`);
       }
       if (!textOnlyOffice) for(const [index,file] of [...new Set(row.documents||[])].entries()){
         if(row.sentDocumentIds[String(index)]){sent++;continue;}
-        if(!file||!fs.existsSync(file))throw new Error(`Document ${index+1} à¦«à¦¾à¦‡à¦² à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿; à¦ªà§à¦¨à¦°à¦¾à§Ÿ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨`);
+        if(!file||!fs.existsSync(file))throw new Error(`Document ${index+1} ফাইল পাওয়া যায়নি; পুনরায় পাঠানো প্রয়োজন`);
         const buffer=fs.readFileSync(file);
         const ext=path.extname(file).toLowerCase();
         const caption=`${row.applicationNumber} Documents ${index+1}`;
@@ -694,7 +694,7 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
         }else{
           mediaResult=await socket.sendMessage(target,{document:buffer,fileName:path.basename(file),caption});
         }
-        if(!mediaResult?.key?.id)throw new Error(`Document ${index+1} send confirmation à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿`);
+        if(!mediaResult?.key?.id)throw new Error(`Document ${index+1} send confirmation পাওয়া যায়নি`);
         row.sentDocumentIds[String(index)]=mediaResult.key.id;persistState();
         sent++;
       }
@@ -706,11 +706,11 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
       // Keep the completed mapping for idempotent repeated reactions; do not unlink documents here.
       if(textOnlyOffice){
         const blocked=Number(row.blockedDocumentCount||0);
-        await send(row.jid||jid,`âœ… ${office.name||office.id}: à¦¶à§à¦§à§ à¦†à¦¬à§‡à¦¦à¦¨ à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Document à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà¦¨à¦¿${blocked?` (${blocked}à¦Ÿà¦¿ à¦†à¦Ÿà¦•à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡)`:''}à¥¤`);
+        await send(row.jid||jid,`✅ ${office.name||office.id}: শুধু আবেদন তথ্য পাঠানো হয়েছে। Document পাঠানো হয়নি${blocked?` (${blocked}à¦Ÿà¦¿ à¦†à¦Ÿà¦•à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡)`:''}।`);
       }else{
-        await send(row.jid||jid,`âœ… ${office.name||office.id}: à¦†à¦¬à§‡à¦¦à¦¨ à¦¤à¦¥à§à¦¯ + ${sent}à¦Ÿà¦¿ Document à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡à¥¤`);
+        await send(row.jid||jid,`✅ ${office.name||office.id}: আবেদন তথ্য + ${sent}টি Document পাঠানো হয়েছে।`);
       }
-      console.log(`[REACTION OFFICE HANDOFF] ${row.applicationNumber} â†’ ${office.id||office.name} â†’ docs=${sent} â†’ textOnly=${textOnlyOffice}`);
+      console.log(`[REACTION OFFICE HANDOFF] ${row.applicationNumber} → ${office.id||office.name} → docs=${sent} → textOnly=${textOnlyOffice}`);
       return true;
     } catch(error) {
       row.deliveryStatus='pending-retry';row.lastDeliveryError=String(error?.message||error);persistState();
@@ -729,11 +729,11 @@ async function handleIncomingReactionEntries(reactions){
     if(!jid || !entry.reaction?.text)continue;
     const targetIds=reactionTargetIds(entry);
     console.log('[V294 REACTION EVENT]',JSON.stringify({jid,targetChat,targetIds,emoji:entry.reaction.text}));
-    if(await handleSubmittedApplicationReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Application Office reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message).catch(console.warn);return false;}))continue;
-    if(await handleOfficeCommandReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Office command reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message).catch(console.warn);return false;}))continue;
-    if(await handleOfficeFormatDocumentReaction(jid,targetIds,entry.reaction.text,targetChat).catch(error=>{send(jid,'Document reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message).catch(console.warn);return false;}))continue;
-    if(await handleGenderReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'à¦²à¦¿à¦™à§à¦— reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message).catch(console.warn);return false;}))continue;
-    await handleReviewReaction(jid,targetIds[0]||'',entry.reaction.text).catch(error=>send(jid,'Reaction-à¦à¦° à¦ªà¦°à§‡ Document à¦§à¦¾à¦ª à¦¶à§à¦°à§ à¦¹à§Ÿà¦¨à¦¿: '+error.message).catch(console.warn));
+    if(await handleSubmittedApplicationReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Application Office reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
+    if(await handleOfficeCommandReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Office command reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
+    if(await handleOfficeFormatDocumentReaction(jid,targetIds,entry.reaction.text,targetChat).catch(error=>{send(jid,'Document reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
+    if(await handleGenderReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'লিঙ্গ reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
+    await handleReviewReaction(jid,targetIds[0]||'',entry.reaction.text).catch(error=>send(jid,'Reaction-এর পরে Document ধাপ শুরু হয়নি: '+error.message).catch(console.warn));
   }
 }
 module.exports.handleIncomingReactionEntries=handleIncomingReactionEntries;
@@ -744,7 +744,7 @@ async function handleOfficeCommandReaction(jid,targetIds,reactionText){
     const row=officeCommandReactionMap.get(String(id||''));
     if(!row || row.jid!==jid) continue;
     officeCommandReactionMap.delete(String(id)); // one reaction = one execution
-    await send(jid,`âœ… à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¿à¦¤: ${row.command}`);
+    await send(jid,`✅ নির্বাচিত: ${row.command}`);
     await beginOfficeApplicationCommand(jid,row.command);
     return true;
   }
@@ -790,7 +790,7 @@ async function handleOfficeFormatDocumentReaction(jid,targetIds,reactionText,tar
       for(const [seenKey,seenAt] of officeFormatDocumentReactionConsumed){
         if(Number(seenAt||0)<cutoff)officeFormatDocumentReactionConsumed.delete(seenKey);
       }
-      await send(originalChat,'âœ… Document reaction à¦—à§à¦°à¦¹à¦£ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤').catch(()=>{});
+      await send(originalChat,'✅ Document reaction গ্রহণ করা হয়েছে।').catch(()=>{});
       return true;
     }finally{
       officeFormatDocumentReactionInFlight.delete(lockKey);
@@ -850,17 +850,17 @@ async function ingestQuotedFormatAfterCommand(jid, raw){
   const text=clean(raw||''); if(!text)return false;
   const session=sessions.get(jid); if(!session||session.state!=='react-format')return false;
   const verdict=await module.exports.classifyFormatText(text);
-  if(!verdict.isFormat){await send(jid,'à¦à¦‡ quoted message-à¦Ÿà¦¿ Format condition à¦ªà§‚à¦°à¦£ à¦•à¦°à§‡à¦¨à¦¿: '+verdict.reason);return false;}
+  if(!verdict.isFormat){await send(jid,'এই quoted message-টি Format condition পূরণ করেনি: '+verdict.reason);return false;}
   session.raw=text; session.preReviewDocuments=true; session.collageEligible=true;
   session.state='collecting-documents'; session.parserPending=true; session.formatDob=verdict.dobRaw||''; sessions.set(jid,session);persistState();
-  await send(jid,'âœ… à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Document à¦ªà¦¾à¦ à¦¾à¦¨à¥¤');
+  await send(jid,'✅ ফরম্যাট নেওয়া হয়েছে। Document পাঠান।');
   try{
     const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
-    if(parsed.fallback) await send(jid,'âš ï¸ API à¦¨à§‡à¦‡ â€¢ Local Rules');
+    if(parsed.fallback) await send(jid,'⚠️ API নেই • Local Rules');
     session.parserResult=parsed.result;session.parserOrigin=parsed.origin;session.parserCookie=parsed.cookie;session.data=parsed.result.data;session.parserPending=false;sessions.set(jid,session);persistState();
     await persistParsedFormatMapping(jid,session);
     await askMissingParentOrDocuments(jid,session);
-  }catch(error){session.parserPending=false;sessions.set(jid,session);persistState();await send(jid,'à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ parse à¦¹à§Ÿà¦¨à¦¿: '+error.message);}
+  }catch(error){session.parserPending=false;sessions.set(jid,session);persistState();await send(jid,'ফরম্যাট parse হয়নি: '+error.message);}
   return true;
 }
 
@@ -895,7 +895,7 @@ async function openLocalRenderer() {
   } catch (connectError) {
     const executablePath = findLocalChrome();
     if (!executablePath) {
-      throw new Error('Chrome executable à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ CHROME_PATH à¦¸à§‡à¦Ÿ à¦•à¦°à§à¦¨à¥¤');
+      throw new Error('Chrome executable পাওয়া যায়নি। CHROME_PATH সেট করুন।');
     }
     // Certificate/card rendering is a local HTML-only job. Launching an
     // isolated headless Chrome removes the 9222 dependency and never touches
@@ -920,13 +920,13 @@ function addressSummary(address={}) {
 async function renderReactReview(session, reviewToken) {
   // Local review renderer only: original format on the left, filled review on the right.
   const executablePath=findLocalChrome();
-  if(!executablePath) throw new Error('Review screenshot à¦¨à¦¿à¦¤à§‡ Chrome à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿; CHROME_PATH à¦¦à¦¿à¦¨');
+  if(!executablePath) throw new Error('Review screenshot নিতে Chrome পাওয়া যায়নি; CHROME_PATH দিন');
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const data=session?.data||{}, person=data.person||{}, father=data.father||{}, mother=data.mother||{};
   const raw=String(session?.raw||'').trim();
   const full=(a,b)=>[a,b].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
   const line=(label,value)=>`<div class="line"><b>${esc(label)}</b><span>${esc(value||'â€”')}</span></div>`;
-  const addrText=a=>[a?.houseRoadBn,a?.villageBn,a?.postOfficeBn,a?.union,a?.upazila,a?.district,a?.division,a?.ward?('à¦“à§Ÿà¦¾à¦°à§à¦¡ - '+a.ward):''].filter(Boolean).join(', ');
+  const addrText=a=>[a?.houseRoadBn,a?.villageBn,a?.postOfficeBn,a?.union,a?.upazila,a?.district,a?.division,a?.ward?('ওয়ার্ড - '+a.ward):''].filter(Boolean).join(', ');
   const addrEn=a=>[a?.houseRoadEn,a?.villageEn,a?.postOfficeEn,a?.postCode].filter(Boolean).join(', ');
   const addr=(title,a)=>`<section class="address"><h3>${esc(title)}</h3><p>${esc(addrText(a)||'â€”')}</p><p class="en">${esc(addrEn(a)||'')}</p></section>`;
 
@@ -939,7 +939,7 @@ async function renderReactReview(session, reviewToken) {
   ].map(v=>String(v||'').trim()).filter(v=>v.length>1).sort((a,b)=>b.length-a.length);
   const uniq=[...new Set(markValues)];
   const highlightedRaw=(()=>{
-    if(!raw) return 'â€”';
+    if(!raw) return '—';
     let pos=0,out='';
     while(pos<raw.length){
       let bestAt=-1,best='';
@@ -957,9 +957,9 @@ async function renderReactReview(session, reviewToken) {
 
   const html=`<!doctype html><html><head><meta charset="utf-8"><style>
   *{box-sizing:border-box}html,body{margin:0;background:#eaf5fb;color:#111;font-family:"Noto Sans Bengali","Noto Sans",Arial,sans-serif}.page{width:1500px;margin:auto;background:#edf8fe;min-height:900px;border-top:4px solid #1476a8}.nameHead{background:#fff;padding:20px 28px;border-bottom:3px solid #167cab}.nameHead h1{margin:0 0 5px;font-size:31px}.nameHead h2{margin:0;font-size:25px;color:#183c5c}.body{padding:22px 34px 28px}.notice{color:#9a322a;font-size:15px;font-weight:700;margin:0 0 18px}.reviewLayout{display:grid;grid-template-columns:38% 62%;gap:20px;align-items:start}.sourcePanel{background:#fff;border:1px solid #cbdde7;min-height:720px}.sourceTitle,.title{background:linear-gradient(#d8f1fc,#c8e9f7);color:#315e75;padding:9px 12px;font-size:16px;font-weight:700;border-bottom:1px solid #c2dce8}.raw{padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.65}.raw mark{background:#ffe66d;color:#111;padding:1px 3px;border-radius:3px;font-weight:800;box-shadow:inset 0 -1px 0 #d7b600}.panel{background:#fff;border:1px solid #cbdde7;margin:0 0 15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;padding:13px 16px}.line{display:grid;grid-template-columns:48% 52%;padding:5px 0;font-size:14px}.line b{font-weight:700}.line span{font-weight:600}.addresses{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:15px}.address{background:#fff;border:1px solid #cbdde7;min-height:130px}.address h3{margin:0;background:linear-gradient(#d8f1fc,#c8e9f7);color:#315e75;padding:8px 12px;font-size:15px}.address p{margin:11px 12px 3px;font-size:13px;line-height:1.55}.address .en{margin-top:2px;color:#333}.parents{display:grid;grid-template-columns:1fr 1fr;gap:14px}.footer{text-align:center;color:#60717b;font-size:11px;padding:8px 0 16px}.ready{visibility:visible}.page{visibility:hidden}body.ready .page{visibility:visible}
-  </style></head><body><main class="page"><header class="nameHead"><h1>à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à¦¾à¦®: ${esc(full(person.firstNameBn,person.lastNameBn)||'â€”')}</h1><h2>English name: ${esc(full(person.firstNameEn,person.lastNameEn)||'â€”')}</h2></header><div class="body"><p class="notice">à¦†à¦¬à§‡à¦¦à¦¨à¦ªà¦¤à§à¦°à¦Ÿà¦¿ à¦¸à¦¾à¦¬à¦®à¦¿à¦Ÿ à¦•à¦°à¦¾à¦° à¦ªà§‚à¦°à§à¦¬à§‡ à¦®à§‚à¦² à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡à¦° à¦¸à¦™à§à¦—à§‡ à¦¸à¦•à¦² à¦¤à¦¥à§à¦¯ à¦®à¦¿à¦²à¦¿à§Ÿà§‡ à¦¨à¦¿à¦¨à¥¤</p><div class="reviewLayout"><aside class="sourcePanel"><div class="sourceTitle">à¦®à§‚à¦² à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ</div><div class="raw">${highlightedRaw}</div></aside><div class="reviewRight"><section class="panel"><div class="title">à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨à¦¾à¦§à§€à¦¨ à¦¬à§à¦¯à¦•à§à¦¤à¦¿à¦° à¦ªà¦°à¦¿à¦šà¦¿à¦¤à¦¿</div><div class="grid">${line('à¦¨à¦¾à¦®à§‡à¦° à¦ªà§à¦°à¦¥à¦® à¦…à¦‚à¦¶ à¦¬à¦¾à¦‚à¦²à¦¾à§Ÿ',person.firstNameBn)}${line('à¦¨à¦¾à¦®à§‡à¦° à¦¶à§‡à¦· à¦…à¦‚à¦¶ à¦¬à¦¾à¦‚à¦²à¦¾à§Ÿ',person.lastNameBn)}${line('à¦¨à¦¾à¦®à§‡à¦° à¦ªà§à¦°à¦¥à¦® à¦…à¦‚à¦¶ à¦‡à¦‚à¦°à§‡à¦œà¦¿à¦¤à§‡',person.firstNameEn)}${line('à¦¨à¦¾à¦®à§‡à¦° à¦¶à§‡à¦· à¦…à¦‚à¦¶ à¦‡à¦‚à¦°à§‡à¦œà¦¿à¦¤à§‡',person.lastNameEn)}${line('à¦œà¦¨à§à¦® à¦¤à¦¾à¦°à¦¿à¦– (à¦–à§à¦°à¦¿.)',person.birthDate)}${line('à¦ªà¦¿à¦¤à¦¾ à¦“ à¦®à¦¾à¦¤à¦¾à¦° à¦•à¦¤à¦¤à¦® à¦¸à¦¨à§à¦¤à¦¾à¦¨',person.childOrder)}${line('à¦²à¦¿à¦™à§à¦—',person.gender)}</div></section><div class="addresses">${addr('à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦ à¦¿à¦•à¦¾à¦¨à¦¾',data.birthPlace)}${addr('à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾',data.permanentAddress)}${addr('à¦¬à¦°à§à¦¤à¦®à¦¾à¦¨ à¦ à¦¿à¦•à¦¾à¦¨à¦¾',data.presentAddress)}</div><div class="parents"><section class="panel"><div class="title">à¦ªà¦¿à¦¤à¦¾à¦° à¦¤à¦¥à§à¦¯</div><div class="grid" style="grid-template-columns:1fr">${line('à¦ªà¦¿à¦¤à¦¾à¦° à¦¨à¦¾à¦® à¦¬à¦¾à¦‚à¦²à¦¾à§Ÿ',father.nameBn)}${line('à¦ªà¦¿à¦¤à¦¾à¦° à¦¨à¦¾à¦® à¦‡à¦‚à¦°à§‡à¦œà¦¿à¦¤à§‡',father.nameEn)}${line('à¦ªà¦¿à¦¤à¦¾à¦° à¦œà¦¨à§à¦® à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨ à¦¨à¦®à§à¦¬à¦°',father.brn)}${line('à¦ªà¦¿à¦¤à¦¾à¦° à¦œà¦¨à§à¦® à¦¤à¦¾à¦°à¦¿à¦–',father.birthDate)}${line('à¦ªà¦¿à¦¤à¦¾à¦° à¦œà¦¾à¦¤à§€à§Ÿà¦¤à¦¾',father.nationality)}</div></section><section class="panel"><div class="title">à¦®à¦¾à¦¤à¦¾à¦° à¦¤à¦¥à§à¦¯</div><div class="grid" style="grid-template-columns:1fr">${line('à¦®à¦¾à¦¤à¦¾à¦° à¦¨à¦¾à¦® à¦¬à¦¾à¦‚à¦²à¦¾à§Ÿ',mother.nameBn)}${line('à¦®à¦¾à¦¤à¦¾à¦° à¦¨à¦¾à¦® à¦‡à¦‚à¦°à§‡à¦œà¦¿à¦¤à§‡',mother.nameEn)}${line('à¦®à¦¾à¦¤à¦¾à¦° à¦œà¦¨à§à¦® à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨ à¦¨à¦®à§à¦¬à¦°',mother.brn)}${line('à¦®à¦¾à¦¤à¦¾à¦° à¦œà¦¨à§à¦® à¦¤à¦¾à¦°à¦¿à¦–',mother.birthDate)}${line('à¦®à¦¾à¦¤à¦¾à¦° à¦œà¦¾à¦¤à§€à§Ÿà¦¤à¦¾',mother.nationality)}</div></section></div></div></div></div><div class="footer">BDRIS Application Review â€¢ Bot generated preview</div></main><script>document.fonts.ready.then(()=>document.body.classList.add('ready')).catch(()=>document.body.classList.add('ready'));setTimeout(()=>document.body.classList.add('ready'),700)</script></body></html>`;
+  </style></head><body><main class="page"><header class="nameHead"><h1>à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à¦¾à¦®: ${esc(full(person.firstNameBn,person.lastNameBn)||'—')}</h1><h2>English name: ${esc(full(person.firstNameEn,person.lastNameEn)||'—')}</h2></header><div class="body"><p class="notice">à¦†à¦¬à§‡à¦¦à¦¨à¦ªà¦¤à§à¦°à¦Ÿà¦¿ à¦¸à¦¾à¦¬à¦®à¦¿à¦Ÿ à¦•à¦°à¦¾à¦° à¦ªà§‚à¦°à§à¦¬à§‡ à¦®à§‚à¦² à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡à¦° à¦¸à¦™à§à¦—à§‡ à¦¸à¦•à¦² à¦¤à¦¥à§à¦¯ à¦®à¦¿à¦²à¦¿à§Ÿà§‡ à¦¨à¦¿à¦¨à¥¤</p><div class="reviewLayout"><aside class="sourcePanel"><div class="sourceTitle">à¦®à§‚à¦² à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ</div><div class="raw">${highlightedRaw}</div></aside><div class="reviewRight"><section class="panel"><div class="title">à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨à¦¾à¦§à§€à¦¨ à¦¬à§à¦¯à¦•à§à¦¤à¦¿à¦° à¦ªà¦°à¦¿à¦šà¦¿à¦¤à¦¿</div><div class="grid">${line('নামের প্রথম অংশ বাংলায়',person.firstNameBn)}${line('নামের শেষ অংশ বাংলায়',person.lastNameBn)}${line('নামের প্রথম অংশ ইংরেজিতে',person.firstNameEn)}${line('নামের শেষ অংশ ইংরেজিতে',person.lastNameEn)}${line('জন্ম তারিখ (খ্রি.)',person.birthDate)}${line('পিতা ও মাতার কততম সন্তান',person.childOrder)}${line('লিঙ্গ',person.gender)}</div></section><div class="addresses">${addr('জন্মস্থানের ঠিকানা',data.birthPlace)}${addr('স্থায়ী ঠিকানা',data.permanentAddress)}${addr('বর্তমান ঠিকানা',data.presentAddress)}</div><div class="parents"><section class="panel"><div class="title">à¦ªà¦¿à¦¤à¦¾à¦° à¦¤à¦¥à§à¦¯</div><div class="grid" style="grid-template-columns:1fr">${line('পিতার নাম বাংলায়',father.nameBn)}${line('পিতার নাম ইংরেজিতে',father.nameEn)}${line('পিতার জন্ম নিবন্ধন নম্বর',father.brn)}${line('পিতার জন্ম তারিখ',father.birthDate)}${line('পিতার জাতীয়তা',father.nationality)}</div></section><section class="panel"><div class="title">à¦®à¦¾à¦¤à¦¾à¦° à¦¤à¦¥à§à¦¯</div><div class="grid" style="grid-template-columns:1fr">${line('মাতার নাম বাংলায়',mother.nameBn)}${line('মাতার নাম ইংরেজিতে',mother.nameEn)}${line('মাতার জন্ম নিবন্ধন নম্বর',mother.brn)}${line('মাতার জন্ম তারিখ',mother.birthDate)}${line('মাতার জাতীয়তা',mother.nationality)}</div></section></div></div></div></div><div class="footer">BDRIS Application Review â€¢ Bot generated preview</div></main><script>document.fonts.ready.then(()=>document.body.classList.add('ready')).catch(()=>document.body.classList.add('ready'));setTimeout(()=>document.body.classList.add('ready'),700)</script></body></html>`;
   const browser=await puppeteer.launch({executablePath,headless:true,args:['--no-first-run','--disable-background-networking','--disable-dev-shm-usage']});
-  try{const page=await browser.newPage();await page.setViewport({width:1500,height:1000,deviceScaleFactor:1});await page.setContent(html,{waitUntil:'domcontentloaded',timeout:15000});await page.waitForSelector('body.ready .page',{timeout:5000}).catch(()=>{});const target=await page.$('.page');if(!target)throw new Error('Review screenshot layout à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿');return await screenshotVisibleElement(page,target,{type:'jpeg',quality:92},'review-preview');}finally{await browser.close().catch(()=>{});}
+  try{const page=await browser.newPage();await page.setViewport({width:1500,height:1000,deviceScaleFactor:1});await page.setContent(html,{waitUntil:'domcontentloaded',timeout:15000});await page.waitForSelector('body.ready .page',{timeout:5000}).catch(()=>{});const target=await page.$('.page');if(!target)throw new Error('Review screenshot layout তৈরি হয়নি');return await screenshotVisibleElement(page,target,{type:'jpeg',quality:92},'review-preview');}finally{await browser.close().catch(()=>{});}
 }
 
 
@@ -1013,7 +1013,7 @@ async function addApplicantNameHeader(buffer,nameBn,nameEn) {
     <rect width="100%" height="100%" fill="#ffffff"/>
     <rect x="0" y="0" width="12" height="${headerHeight}" fill="#1479b8"/>
     <rect y="${headerHeight-4}" width="100%" height="4" fill="#1479b8"/>
-    <text x="34" y="59" font-family="Nirmala UI, Noto Sans Bengali, sans-serif" font-size="${bnSize}" font-weight="700" fill="#111827">à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à¦¾à¦®: ${xmlEscape(nameBn||'à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿')}</text>
+    <text x="34" y="59" font-family="Nirmala UI, Noto Sans Bengali, sans-serif" font-size="${bnSize}" font-weight="700" fill="#111827">à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à¦¾à¦®: ${xmlEscape(nameBn||'পাওয়া যায়নি')}</text>
     <text x="34" y="113" font-family="Segoe UI, Arial, sans-serif" font-size="${enSize}" font-weight="700" fill="#1f3f60">English name: ${xmlEscape(nameEn||'Not found')}</text>
   </svg>`);
   return sharp({create:{width,height:(meta.height||900)+headerHeight,channels:3,background:'#ffffff'}})
@@ -1035,22 +1035,22 @@ async function sendYearCertificate(jid, data) {
     await page.setViewport({ width: 1100, height: 1300, deviceScaleFactor: 1.5 });
     await page.goto(pathToFileURL(template).href, { waitUntil: 'load', timeout: 30000 });
     const selected = await page.evaluate((record, selector) => {
-      if (typeof parseAndGenerate !== 'function') throw new Error('Template parser à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+      if (typeof parseAndGenerate !== 'function') throw new Error('Template parser পাওয়া যায়নি');
       document.getElementById('raw-data-bn').value = JSON.stringify(record);
       parseAndGenerate();
       const dob = document.getElementById('manual-dob').value;
-      if (!dob || !document.querySelector(selector)) throw new Error('à¦œà¦¨à§à¦®à¦¤à¦¾à¦°à¦¿à¦– à¦¬à¦¾ template à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+      if (!dob || !document.querySelector(selector)) throw new Error('জন্মতারিখ বা template পাওয়া যায়নি');
       return dob;
     }, data, english ? '#english-printable-area' : '#printable-area');
     if (birthYearFromData({person:{birthDate:selected}}) !== year)
-      throw new Error('Template-à¦à¦° à¦œà¦¨à§à¦®à¦¸à¦¾à¦² à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡à¦° à¦œà¦¨à§à¦®à¦¸à¦¾à¦²à§‡à¦° à¦¸à¦™à§à¦—à§‡ à¦®à§‡à¦²à§‡à¦¨à¦¿');
+      throw new Error('Template-এর জন্মসাল ফরম্যাটের জন্মসালের সঙ্গে মেলেনি');
     const printSelector = english ? '#english-printable-area' : '#printable-area';
     // Reproduce the template's Print button output, not its two-column preview.
     // Keeping only a cloned A4 sheet prevents the other card, preview title,
     // overflow crop and responsive scale from entering the WhatsApp image.
     await page.evaluate(selector => {
       const source=document.querySelector(selector);
-      if(!source) throw new Error('Print page à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+      if(!source) throw new Error('Print page পাওয়া যায়নি');
       const clone=source.cloneNode(true);
       clone.removeAttribute('id');
       clone.id='strict-print-page';
@@ -1073,11 +1073,11 @@ async function sendYearCertificate(jid, data) {
     });
     const element = await page.$('#strict-print-page');
     const image = await screenshotVisibleElement(page,element,{ type: 'jpeg', quality: 90, captureBeyondViewport: true },'certificate-print');
-    await sendImage(jid, image, english ? `à¦Ÿà¦¿à¦•à¦¾ à¦•à¦¾à¦°à§à¦¡ â€¢ à¦œà¦¨à§à¦®à¦¸à¦¾à¦² ${year}` : `à¦ªà§à¦°à¦¤à§à¦¯à§Ÿà¦¨à¦ªà¦¤à§à¦° â€¢ à¦œà¦¨à§à¦®à¦¸à¦¾à¦² ${year}`);
+    await sendImage(jid, image, english ? `টিকা কার্ড • জন্মসাল ${year}` : `প্রত্যয়নপত্র • জন্মসাল ${year}`);
     return image;
   } catch (error) {
     console.error('Certificate image error:', error);
-    await send(jid, 'à¦ªà§à¦°à¦¤à§à¦¯à§Ÿà¦¨/à¦Ÿà¦¿à¦•à¦¾ à¦•à¦¾à¦°à§à¦¡à§‡à¦° à¦›à¦¬à¦¿ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¯à¦¾à§Ÿà¦¨à¦¿: ' + error.message);
+    await send(jid, 'প্রত্যয়ন/টিকা কার্ডের ছবি পাঠানো যায়নি: ' + error.message);
     return null;
   } finally {
     if (page) await page.close().catch(() => {});
@@ -1090,7 +1090,7 @@ async function sendYearCertificate(jid, data) {
 
 async function createAdaptiveDocumentCollage(buffers) {
   const count=buffers.length;
-  if(!count) throw new Error('Collage-à¦à¦° à¦›à¦¬à¦¿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+  if(!count) throw new Error('Collage-এর ছবি পাওয়া যায়নি');
   if(count===1) return sharp(buffers[0],{failOn:'none'}).rotate().flatten({background:'#ffffff'})
     .jpeg({quality:92,mozjpeg:true}).toBuffer();
   // A tight two-column contact sheet keeps NID/document text much larger than
@@ -1147,16 +1147,16 @@ async function finishFormatCollage(jid) {
     if(queue.buffers.length>1){
       collage=await createAdaptiveDocumentCollage(queue.buffers);
       primaryPath=cacheDocument(collage,'collage');
-      await sendImage(jid,collage,`âœ… à¦¡à¦•à§ ${queue.buffers.length} à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤à¥¤`);
+      await sendImage(jid,collage,`✅ ডকু ${queue.buffers.length} প্রস্তুত।`);
     }else{
-      await send(jid,'âœ… à¦¡à¦•à§ à§§ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤à¥¤');
+      await send(jid,'✅ ডকু ১ প্রস্তুত।');
     }
     if(session.preReviewDocuments){
       // react-format is parsed before documents so 2013+ missing parent certificates can
       // be requested first. Reuse that exact result here; do not erase Gemini Vision parent fields.
       if(!session.parserResult){
         const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
-        if(parsed.fallback) await send(jid,'âš ï¸ API à¦¨à§‡à¦‡ â€¢ Local Rules');
+        if(parsed.fallback) await send(jid,'⚠️ API নেই • Local Rules');
         session.parserResult=parsed.result;session.parserOrigin=parsed.origin;session.parserCookie=parsed.cookie;
       }
       for(const [role,fields] of Object.entries(session.pendingParentCertificates||{})){
@@ -1178,7 +1178,7 @@ async function finishFormatCollage(jid) {
       console.log('[V153 CERTIFICATE] generation skipped by // command');
     }else if(year>=2000){
       if(!session.generatedDocumentPath||!fs.existsSync(session.generatedDocumentPath))
-        throw new Error('Bot-à¦à¦° à¦ªà§à¦°à¦¤à§à¦¯à§Ÿà¦¨/à¦Ÿà¦¿à¦•à¦¾ à¦•à¦¾à¦°à§à¦¡ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿');
+        throw new Error('Bot-এর প্রত্যয়ন/টিকা কার্ড তৈরি হয়নি');
       uploads=[primaryPath,session.generatedDocumentPath];
     }else if(queue.buffers.length===1){
       uploads=[primaryPath,primaryPath];
@@ -1203,7 +1203,7 @@ async function finishFormatCollage(jid) {
           session.state='foreign-country-confirmation';
           session.pendingForeignCountryCandidate=foreign;
           sessions.set(jid,session);persistState();
-          const prompt=await send(jid,`ðŸŒ à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨ à¦¶à¦¨à¦¾à¦•à§à¦¤: ${foreign.label.replace(' â€” à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨','')} (à¦®à¦¿à¦² ${foreign.matchScore}%)à¥¤ à¦¦à§‡à¦¶à¦Ÿà¦¿ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à¦¤à§‡ à¦à¦‡ à¦®à§‡à¦¸à§‡à¦œà§‡ à¦¯à§‡à¦•à§‹à¦¨à§‹ à¦‡à¦®à§‹à¦œà¦¿ Reaction à¦¦à¦¿à¦¨à¥¤`);
+          const prompt=await send(jid,`🌍 বিদেশি জন্মস্থান শনাক্ত: ${foreign.label.replace(' â€” à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨','')} (মিল ${foreign.matchScore}%)। দেশটি নির্বাচন করতে এই মেসেজে যেকোনো ইমোজি Reaction দিন।`);
           session.pendingForeignCountryMessageId=String(prompt?.key?.id||'');
           sessions.set(jid,session);persistState();
           console.log('[V153 FOREIGN COUNTRY PROMPT]',JSON.stringify({jid,countryId:foreign.address.country,label:foreign.label,score:foreign.matchScore,target:session.pendingForeignCountryMessageId}));
@@ -1212,12 +1212,12 @@ async function finishFormatCollage(jid) {
       }
       if(session.reviewCommand?.mode!=='all'&&!candidates.length&&!session.data?.birthPlace?.district){
         session.state='birthplace-district-required';sessions.set(jid,session);persistState();
-        await send(jid,'âš ï¸ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦œà§‡à¦²à¦¾/à¦¦à§‡à¦¶ à¦²à¦¿à¦–à§à¦¨à¥¤ Review-à¦¤à§‡ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤');
+        await send(jid,'⚠️ জন্মস্থানের জেলা/দেশ লিখুন। Review-তে ঠিকানা যাচাই করুন।');
         return;
       }
       if(session.reviewCommand?.mode!=='all'&&candidates.length>1){
         session.state='choose-district';sessions.set(jid,session);persistState();
-        await send(jid,'à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦•à§‹à¦¨ à¦œà§‡à¦²à¦¾ à¦¨à§‡à¦¬?\n'+candidates.map((c,i)=>`${i+1}. ${c.label||c.address?.district}`).join('\n')+'\nà¦¶à§à¦§à§ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨à¥¤');
+        await send(jid,'জন্মস্থানের কোন জেলা নেব?\n'+candidates.map((c,i)=>`${i+1}. ${c.label||c.address?.district}`).join('\n')+'\nশুধু নম্বর লিখুন।');
       }else{
         session.candidateIndex=session.reviewCommand?.mode==='all'?null:candidates.length===1?0:null;
         await finishReactReview(jid,session);
@@ -1229,11 +1229,11 @@ async function finishFormatCollage(jid) {
       session.state='address';
       sessions.set(jid,session);
       persistState();
-      await send(jid,'à¦†à¦¬à§‡à¦¦à¦¨à¦Ÿà¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨ à¦¨à¦¾à¦•à¦¿ à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦¦à¦¿à§Ÿà§‡ à¦•à¦°à¦¬à§‡à¦¨?');
+      await send(jid,'আবেদনটি জন্মস্থান নাকি স্থায়ী ঠিকানা দিয়ে করবেন?');
     }
   } catch(error) {
     console.error('Document/React review failed:',error);
-    await send(jid,(session?.preReviewDocuments?'Document-à¦à¦° à¦ªà¦° React à¦¯à¦¾à¦šà¦¾à¦‡ à¦¹à§Ÿà¦¨à¦¿: ':'Document collage à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: ')+error.message);
+    await send(jid,(session?.preReviewDocuments?'Document-এর পর React যাচাই হয়নি: ':'Document collage তৈরি হয়নি: ')+error.message);
   }
 }
 
@@ -1269,7 +1269,7 @@ function findTesseract() {
   return candidates.find(candidate => fs.existsSync(candidate)) || '';
 }
 function normalizeOcrDigits(value) {
-  const bn={'à§¦':'0','à§§':'1','à§¨':'2','à§©':'3','à§ª':'4','à§«':'5','à§¬':'6','à§­':'7','à§®':'8','à§¯':'9'};
+  const bn={'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'};
   return String(value||'').replace(/[à§¦-à§¯]/g,d=>bn[d]);
 }
 function normalizeOcrText(value) {
@@ -1438,7 +1438,7 @@ function pickVerificationFields(text) {
 function runTesseract(imagePath,outputBase,extraArgs=[]) {
   return new Promise((resolve,reject)=>{
     const executable=findTesseract();
-    if(!executable)return reject(new Error('Tesseract OCR à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ TESSERACT_PATH à¦¸à§‡à¦Ÿ à¦•à¦°à§à¦¨ à¦¬à¦¾ Tesseract-OCR install à¦•à¦°à§à¦¨à¥¤'));
+    if(!executable)return reject(new Error('Tesseract OCR পাওয়া যায়নি। TESSERACT_PATH সেট করুন বা Tesseract-OCR install করুন।'));
 
     // First pass keeps normal English field labels. The previous numeric-only
     // whitelist removed "Birth Registration Number" and "Date of Birth", which
@@ -1446,7 +1446,7 @@ function runTesseract(imagePath,outputBase,extraArgs=[]) {
     const args=[imagePath,outputBase,'-l','eng','--psm','6',...extraArgs];
     const child=spawn(executable,args,{windowsHide:true,stdio:['ignore','ignore','pipe']});
     let stderr='';
-    const timer=setTimeout(()=>{child.kill('SIGKILL');reject(new Error('OCR timeout à¦¹à§Ÿà§‡à¦›à§‡'));},VERIFY_OCR_TIMEOUT_MS);
+    const timer=setTimeout(()=>{child.kill('SIGKILL');reject(new Error('OCR timeout হয়েছে'));},VERIFY_OCR_TIMEOUT_MS);
     child.stderr.on('data',d=>stderr+=d.toString());
     child.on('error',err=>{clearTimeout(timer);reject(err);});
     child.on('close',code=>{
@@ -1547,7 +1547,7 @@ async function openVerifyTabs(){
     if(!finalPages.length) verifyError('TABS','No verification tab available. API verification will still be attempted.');
     return finalPages;
   }catch(error){
-    verifyError('TABS','Verify tabs à¦–à§‹à¦²à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿',error?.message||String(error));
+    verifyError('TABS','Verify tabs খোলা যায়নি',error?.message||String(error));
     return [];
   }finally{
     if(browser)await browser.disconnect().catch(()=>{});
@@ -1562,14 +1562,14 @@ async function verifyOneImage(filePath,originalName,jid,index,verifyPages=[]){
   verifyTerm('IMAGE',`#${index} START`,safeName);
   try{
     const key=`jid-${crypto.createHash('sha1').update(jid).digest('hex').slice(0,10)}-${index}`;
-    verifyTerm('OCR',`#${index} OCR à¦¶à§à¦°à§`);
+    verifyTerm('OCR',`#${index} OCR শুরু`);
     const extracted=await ocrVerificationImageFile(filePath,key);
     record.ocrCandidates={brn:extracted.brnCandidates||[],dob:extracted.dobCandidates||[]};
     const pairs=Array.isArray(extracted.pairs)?extracted.pairs:[];
-    verifyTerm('OCR',`#${index} OCR à¦¶à§‡à¦·`,`BRN candidates=${record.ocrCandidates.brn.length}; DOB candidates=${record.ocrCandidates.dob.length}; valid pairs=${pairs.length}`);
+    verifyTerm('OCR',`#${index} OCR শেষ`,`BRN candidates=${record.ocrCandidates.brn.length}; DOB candidates=${record.ocrCandidates.dob.length}; valid pairs=${pairs.length}`);
     if(record.ocrCandidates.brn.length) verifyTerm('OCR',`#${index} BRN candidates`,record.ocrCandidates.brn.join(', '));
     if(record.ocrCandidates.dob.length) verifyTerm('OCR',`#${index} DOB candidates`,record.ocrCandidates.dob.join(', '));
-    if(!pairs.length)throw new Error('OCR à¦¥à§‡à¦•à§‡ BRN + DOB-à¦à¦° à¦¸à¦ à¦¿à¦• pair à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+    if(!pairs.length)throw new Error('OCR থেকে BRN + DOB-এর সঠিক pair পাওয়া যায়নি');
     const headers={'Accept':'application/json','Content-Type':'application/json','User-Agent':'BDRIS-WhatsApp-Verify-Bot/3.0'};
     if(VERIFY_SERVER_TOKEN)headers['X-HRF-TOKEN']=VERIFY_SERVER_TOKEN;
     let lastError='Verification failed';
@@ -1609,7 +1609,7 @@ async function verifyOneImage(filePath,originalName,jid,index,verifyPages=[]){
           verifyError('RESULT',`#${index} mismatch`,lastError); continue;
         }
         if(!hasPerson){
-          lastError='HTTP 200 à¦¹à¦²à§‡à¦“ person data à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿';
+          lastError='HTTP 200 হলেও person data পাওয়া যায়নি';
           verifyError('RESULT',`#${index} rejected`,lastError); continue;
         }
         record.status='VERIFIED';
@@ -1623,7 +1623,7 @@ async function verifyOneImage(filePath,originalName,jid,index,verifyPages=[]){
         verifyError('HTTP',`#${index} request failed`,lastError);
       }
     }
-    if(record.status!=='VERIFIED')throw new Error(lastError||'à¦•à§‹à¦¨à§‹ BRN + DOB pair verify à¦¹à§Ÿà¦¨à¦¿');
+    if(record.status!=='VERIFIED')throw new Error(lastError||'কোনো BRN + DOB pair verify হয়নি');
   }catch(error){
     record.error=error?.message||String(error);
     verifyError('FAILED',`#${index} ${safeName}`,record.error);
@@ -1670,7 +1670,7 @@ async function finishVerifyBatch(jid){
   const lock=(verifyLocks.get(jid)||Promise.resolve()).then(async()=>{
     const items=queue.items.slice();
     verifyTerm('BATCH',`Verify batch START`, `jid=${jid}; images=${items.length}; server=${VERIFY_SERVER_URL}; workers=${Math.min(VERIFY_CONCURRENCY,items.length,6)}`);
-    await send(jid,`ðŸ”Ž ${items.length}à¦Ÿà¦¿ Image verify à¦¶à§à¦°à§ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ ${VERIFY_CONCURRENCY}à¦Ÿà¦¿ worker à¦à¦•à¦¸à¦¾à¦¥à§‡ OCR/Verification à¦•à¦°à¦›à§‡à¥¤ Terminal-à¦ à¦ªà§à¦°à¦¤à¦¿à¦Ÿà¦¿ à¦§à¦¾à¦ª à¦¦à§‡à¦–à¦¾ à¦¯à¦¾à¦¬à§‡à¥¤`);
+    await send(jid,`🔎 ${items.length}টি Image verify শুরু হয়েছে। ${VERIFY_CONCURRENCY}টি worker একসাথে OCR/Verification করছে। Terminal-এ প্রতিটি ধাপ দেখা যাবে।`);
     const results=await runVerifyWorkers(items,jid);
     const ok=results.filter(x=>x?.status==='VERIFIED').length;
     const failed=results.length-ok;
@@ -1680,14 +1680,14 @@ async function finishVerifyBatch(jid){
     // and send only periodic progress plus a final summary.
     for(let i=VERIFY_PROGRESS_EVERY;i<=results.length;i+=VERIFY_PROGRESS_EVERY){
       const done=results.slice(0,i),doneOk=done.filter(x=>x?.status==='VERIFIED').length;
-      await send(jid,`â³ Verify progress: ${i}/${results.length}\nà¦¸à¦«à¦²: ${doneOk}\nà¦¬à§à¦¯à¦°à§à¦¥: ${i-doneOk}`);
+      await send(jid,`⏳ Verify progress: ${i}/${results.length}\nসফল: ${doneOk}\nব্যর্থ: ${i-doneOk}`);
     }
     const batchFile=path.join(VERIFY_RESULTS_DIR,`batch-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`);
     fs.writeFileSync(batchFile,JSON.stringify({jid,createdAt:new Date().toISOString(),count:results.length,success:ok,failed,results},null,2),'utf8');
     // Also write a compact CSV-like JSONL index for very large batches.
     const jsonlFile=path.join(VERIFY_RESULTS_DIR,`batch-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.jsonl`);
     fs.writeFileSync(jsonlFile,results.map(x=>JSON.stringify(x)).join('\n')+'\n','utf8');
-    await send(jid,`ðŸ Verify batch à¦¶à§‡à¦·à¥¤\nà¦®à§‹à¦Ÿ: ${results.length}\nà¦¸à¦«à¦²: ${ok}\nà¦¬à§à¦¯à¦°à§à¦¥: ${failed}\nJSON: ${path.basename(batchFile)}\nJSONL: ${path.basename(jsonlFile)}`);
+    await send(jid,`🏁 Verify batch শেষ।\nমোট: ${results.length}\nসফল: ${ok}\nব্যর্থ: ${failed}\nJSON: ${path.basename(batchFile)}\nJSONL: ${path.basename(jsonlFile)}`);
     return results;
   }).catch(async error=>{await send(jid,'Verify batch error: '+error.message).catch(()=>{});});
   verifyLocks.set(jid,lock);
@@ -1700,7 +1700,7 @@ function scheduleVerifyBatch(jid){
 async function queueVerifyImage(message,jid){
   const buffer=await downloadMediaMessage(message,'buffer',{}, {logger:P({level:'silent'}),reuploadRequest:socket.updateMediaMessage});
   let queue=verifyImageQueues.get(jid);if(!queue)queue={items:[]};
-  if(queue.items.length>=VERIFY_MAX_IMAGES){await send(jid,`à¦à¦• batch-à¦ à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š ${VERIFY_MAX_IMAGES}à¦Ÿà¦¿ image à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à¦¬à§‡à¥¤`);return;}
+  if(queue.items.length>=VERIFY_MAX_IMAGES){await send(jid,`এক batch-এ সর্বোচ্চ ${VERIFY_MAX_IMAGES}টি image নেওয়া যাবে।`);return;}
   const name=message.message?.imageMessage?.fileName||message.message?.documentMessage?.fileName||`image-${queue.items.length+1}.jpg`;
   const incomingDir=path.join(VERIFY_RESULTS_DIR,'incoming');fs.mkdirSync(incomingDir,{recursive:true});
   const safe=String(name).replace(/[^a-zA-Z0-9._-]+/g,'_')||`image-${queue.items.length+1}.jpg`;
@@ -1712,7 +1712,7 @@ async function queueVerifyImage(message,jid){
   // For large batches, acknowledge every 100 images instead of generating
   // thousands of WhatsApp messages.
   const count=queue.items.length;
-  if(count===1 || count%VERIFY_PROGRESS_EVERY===0) await send(jid,`ðŸ“¥ Verify Image ${count}/${VERIFY_MAX_IMAGES} à¦¨à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦°à¦“ image à¦ªà¦¾à¦ à¦¾à¦¤à§‡ à¦ªà¦¾à¦°à§‡à¦¨à¥¤`);
+  if(count===1 || count%VERIFY_PROGRESS_EVERY===0) await send(jid,`📥 Verify Image ${count}/${VERIFY_MAX_IMAGES} নেওয়া হয়েছে। আরও image পাঠাতে পারেন।`);
 }
 
 function scheduleFormatCollage(jid, quietMs=8000) {
@@ -1737,11 +1737,11 @@ async function queueFormatCollageImage(message,jid,deferUntilFormat=false,quietM
   const mediaId=String(message?.key?.id||'');
   const activeFormatSession=sessions.get(jid);
   if(mediaId&&activeFormatSession?.preReviewDocuments&&Array.isArray(activeFormatSession.officeFormatDocumentMessageIds)&&activeFormatSession.officeFormatDocumentMessageIds.includes(mediaId)){
-    await send(jid,'à¦à¦‡ Document à¦†à¦—à§‡ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡â€”duplicate à¦¬à¦¾à¦¦ à¦¦à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡.');return;
+    await send(jid,'এই Document আগে নেওয়া হয়েছে—duplicate বাদ দেওয়া হয়েছে.');return;
   }
-  if(mediaId&&queue.mediaIds.includes(mediaId)){await send(jid,'à¦à¦‡ Document à¦†à¦—à§‡ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡â€”duplicate à¦¬à¦¾à¦¦ à¦¦à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤');return;}
+  if(mediaId&&queue.mediaIds.includes(mediaId)){await send(jid,'এই Document আগে নেওয়া হয়েছে—duplicate বাদ দেওয়া হয়েছে।');return;}
   if(queue.buffers.length>=6){
-    await send(jid,'à¦à¦•à¦Ÿà¦¿ collage-à¦ à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š à§¬à¦Ÿà¦¿ à¦›à¦¬à¦¿ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à¦¬à§‡à¥¤');
+    await send(jid,'একটি collage-এ সর্বোচ্চ ৬টি ছবি নেওয়া যাবে।');
     return;
   }
   queue.buffers.push(buffer);
@@ -1761,8 +1761,8 @@ async function queueFormatCollageImage(message,jid,deferUntilFormat=false,quietM
   formatCollageQueues.set(jid,queue);
   const fastQuoted=Number(quietMs)<8000;
   await send(jid,fastQuoted
-    ? `ðŸ“Ž à¦¡à¦•à§ ${queue.buffers.length}/6 âœ“`
-    : `ðŸ“Ž à¦¡à¦•à§ ${queue.buffers.length}/6 âœ“`);
+    ? `📎 ডকু ${queue.buffers.length}/6 ✓`
+    : `📎 ডকু ${queue.buffers.length}/6 ✓`);
   const caption=message.message?.imageMessage?.caption||message.message?.documentMessage?.caption||'';
   const role=parentRoleFromCaption(caption);
   if(role){
@@ -1770,7 +1770,7 @@ async function queueFormatCollageImage(message,jid,deferUntilFormat=false,quietM
       const extracted=await ocrVerificationImageFile(imagePath,`parent-${role}`);
       const fields=parseParentCertificateText(extracted.text);
       if(!fields){
-        await send(jid,`âš ï¸ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦›à¦¬à¦¿à¦¤à§‡ à¦¨à¦¿à¦°à§à¦­à¦°à¦¯à§‹à¦—à§à¦¯ à§§à§­ à¦¸à¦‚à¦–à§à¦¯à¦¾à¦° BRN à¦“ à¦œà¦¨à§à¦®à¦¤à¦¾à¦°à¦¿à¦– à¦à¦•à¦¸à¦™à§à¦—à§‡ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ JSON à¦¬à¦¦à¦²à¦¾à¦¨à§‹ à¦¹à§Ÿà¦¨à¦¿à¥¤ à¦ªà¦°à¦¿à¦·à§à¦•à¦¾à¦° à¦›à¦¬à¦¿ à¦ªà¦¾à¦ à¦¾à¦¨, à¦…à¦¥à¦¬à¦¾ à¦®à§‚à¦² JSON-à¦ à¦¤à¦¥à§à¦¯ à¦¸à¦‚à¦¶à§‹à¦§à¦¨ à¦•à¦°à§à¦¨à¥¤`);
+        await send(jid,`⚠️ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} ছবিতে নির্ভরযোগ্য ১৭ সংখ্যার BRN ও জন্মতারিখ একসঙ্গে পাওয়া যায়নি। JSON বদলানো হয়নি। পরিষ্কার ছবি পাঠান, অথবা মূল JSON-এ তথ্য সংশোধন করুন।`);
       }else{
         const session=sessions.get(jid);
         if(session?.state==='collecting-documents'){
@@ -1779,11 +1779,11 @@ async function queueFormatCollageImage(message,jid,deferUntilFormat=false,quietM
           else session.pendingParentCertificates[role]=fields;
           sessions.set(jid,session);
           persistState();
-          await send(jid,`âœ… ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨ ${session.data?'JSON-à¦ à¦¬à¦¸à§‡à¦›à§‡':'React à¦¯à¦¾à¦šà¦¾à¦‡à§Ÿà§‡à¦° à¦œà¦¨à§à¦¯ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡'}: ${role}.brn = ${fields.brn}, ${role}.birthDate = ${fields.birthDate}à¥¤ à¦®à§‚à¦² à¦›à¦¬à¦¿à¦° à¦¸à¦™à§à¦—à§‡ à¦®à¦¿à¦²à¦¿à§Ÿà§‡ à¦¨à¦¿à¦¨à¥¤`);
+          await send(jid,`✅ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} নিবন্ধন ${session.data?'JSON-à¦ à¦¬à¦¸à§‡à¦›à§‡':'React à¦¯à¦¾à¦šà¦¾à¦‡à§Ÿà§‡à¦° à¦œà¦¨à§à¦¯ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡'}: ${role}.brn = ${fields.brn}, ${role}.birthDate = ${fields.birthDate}। মূল ছবির সঙ্গে মিলিয়ে নিন।`);
         }
       }
     }catch(error){
-      await send(jid,`âš ï¸ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦›à¦¬à¦¿à¦° OCR à¦¹à§Ÿà¦¨à¦¿: ${error.message}à¥¤ JSON à¦¬à¦¦à¦²à¦¾à¦¨à§‹ à¦¹à§Ÿà¦¨à¦¿à¥¤`);
+      await send(jid,`⚠️ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} ছবির OCR হয়নি: ${error.message}। JSON বদলানো হয়নি।`);
     }
   }
   queue.pendingOcr--;
@@ -1821,32 +1821,32 @@ function completeBdrisAddressEnglish(addresses){
   };
   for(const key of ['birthEn','permanentEn','presentEn'])out[key]=canonicalizeEnglish(out[key]);
   const dictionary=[
-    ['à¦¢à¦¾à¦•à¦¾ à¦¦à¦•à§à¦·à¦¿à¦£ à¦¸à¦¿à¦Ÿà¦¿ à¦•à¦°à§à¦ªà§‹à¦°à§‡à¦¶à¦¨','Dhaka South City Corporation'],
-    ['à¦¢à¦¾à¦•à¦¾ à¦‰à¦¤à§à¦¤à¦° à¦¸à¦¿à¦Ÿà¦¿ à¦•à¦°à§à¦ªà§‹à¦°à§‡à¦¶à¦¨','Dhaka North City Corporation'],
-    ['à¦¬à¦°à¦¿à¦¶à¦¾à¦² à¦¬à¦¿à¦­à¦¾à¦—','Barishal Division'],['à¦¢à¦¾à¦•à¦¾ à¦¬à¦¿à¦­à¦¾à¦—','Dhaka Division'],
-    ['à¦šà¦Ÿà§à¦Ÿà¦—à§à¦°à¦¾à¦® à¦¬à¦¿à¦­à¦¾à¦—','Chattogram Division'],['à¦–à§à¦²à¦¨à¦¾ à¦¬à¦¿à¦­à¦¾à¦—','Khulna Division'],
-    ['à¦°à¦¾à¦œà¦¶à¦¾à¦¹à§€ à¦¬à¦¿à¦­à¦¾à¦—','Rajshahi Division'],['à¦°à¦‚à¦ªà§à¦° à¦¬à¦¿à¦­à¦¾à¦—','Rangpur Division'],
-    ['à¦¸à¦¿à¦²à§‡à¦Ÿ à¦¬à¦¿à¦­à¦¾à¦—','Sylhet Division'],['à¦®à§Ÿà¦®à¦¨à¦¸à¦¿à¦‚à¦¹ à¦¬à¦¿à¦­à¦¾à¦—','Mymensingh Division'],
-    ['à¦ªà¦Ÿà§à§Ÿà¦¾à¦–à¦¾à¦²à§€','Patuakhali'],['à¦®à¦¿à¦°à§à¦œà¦¾à¦—à¦žà§à¦œ','Mirzaganj'],
-    ['à¦¨à§Ÿà¦¾à¦ªà¦¾à§œà¦¾','Nayapara'],['à¦¦à¦¨à¦¿à§Ÿà¦¾','Dania'],['à¦¢à¦¾à¦•à¦¾','Dhaka'],
-    ['à¦¬à¦°à¦¿à¦¶à¦¾à¦²','Barishal'],['à¦…à¦žà§à¦šà¦²','Zone'],['à¦“à§Ÿà¦¾à¦°à§à¦¡','Ward'],
-    ['à¦¬à¦¿à¦­à¦¾à¦—','Division'],['à¦œà§‡à¦²à¦¾','District'],['à¦‰à¦ªà¦œà§‡à¦²à¦¾','Upazila'],
-    ['à¦¸à¦¿à¦Ÿà¦¿ à¦•à¦°à§à¦ªà§‹à¦°à§‡à¦¶à¦¨','City Corporation']
+    ['ঢাকা দক্ষিণ সিটি কর্পোরেশন','Dhaka South City Corporation'],
+    ['ঢাকা উত্তর সিটি কর্পোরেশন','Dhaka North City Corporation'],
+    ['বরিশাল বিভাগ','Barishal Division'],['ঢাকা বিভাগ','Dhaka Division'],
+    ['চট্টগ্রাম বিভাগ','Chattogram Division'],['খুলনা বিভাগ','Khulna Division'],
+    ['রাজশাহী বিভাগ','Rajshahi Division'],['রংপুর বিভাগ','Rangpur Division'],
+    ['সিলেট বিভাগ','Sylhet Division'],['ময়মনসিংহ বিভাগ','Mymensingh Division'],
+    ['পটুয়াখালী','Patuakhali'],['মির্জাগঞ্জ','Mirzaganj'],
+    ['নয়াপাড়া','Nayapara'],['দনিয়া','Dania'],['ঢাকা','Dhaka'],
+    ['বরিশাল','Barishal'],['অঞ্চল','Zone'],['ওয়ার্ড','Ward'],
+    ['বিভাগ','Division'],['জেলা','District'],['উপজেলা','Upazila'],
+    ['সিটি কর্পোরেশন','City Corporation']
   ];
-  const digit=s=>String(s).replace(/[à§¦-à§¯]/g,c=>String('à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(c)));
+  const digit=s=>String(s).replace(/[à§¦-à§¯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
   // Transliteration fallback for place names absent from the dictionary. It is
   // approximate; never use it to overwrite an official English spelling.
-  const vowels={'à¦¾':'a','à¦¿':'i','à§€':'i','à§':'u','à§‚':'u','à§ƒ':'ri','à§‡':'e','à§ˆ':'oi','à§‹':'o','à§Œ':'ou'};
-  const letters={'à¦…':'O','à¦†':'A','à¦‡':'I','à¦ˆ':'I','à¦‰':'U','à¦Š':'U','à¦':'E','à¦':'Oi','à¦“':'O','à¦”':'Ou','à¦•':'k','à¦–':'kh','à¦—':'g','à¦˜':'gh','à¦™':'ng','à¦š':'ch','à¦›':'chh','à¦œ':'j','à¦':'jh','à¦ž':'n','à¦Ÿ':'t','à¦ ':'th','à¦¡':'d','à¦¢':'dh','à¦£':'n','à¦¤':'t','à¦¥':'th','à¦¦':'d','à¦§':'dh','à¦¨':'n','à¦ª':'p','à¦«':'f','à¦¬':'b','à¦­':'bh','à¦®':'m','à¦¯':'j','à§Ÿ':'y','à¦°':'r','à¦²':'l','à¦¶':'sh','à¦·':'sh','à¦¸':'s','à¦¹':'h','à§œ':'r','à§':'rh','à¦‚':'ng','à¦ƒ':'h','à¦':'n'};
+  const vowels={'া':'a','ি':'i','৬':'i','ু':'u','ূ':'u','৒':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou'};
+  const letters={'অ':'O','আ':'A','ই':'I','ঈ':'I','উ':'U','ঊ':'U','এ':'E','ঐ':'Oi','ও':'O','ঔ':'Ou','ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'f','ব':'b','ভ':'bh','ম':'m','য':'j','য়':'y','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','ং':'ng','঒':'h','ঁ':'n'};
   function transliterate(value){
     let v=digit(value).trim();
     for(const [bn,en] of dictionary)v=v.split(bn).join(en);
     let result='';
     for(let i=0;i<v.length;i++){
       const c=v[i];
-      if(c==='à§'){continue;}
+      if(c==='্'){continue;}
       if(vowels[c]){result=result.replace(/a$/,'')+vowels[c];continue;}
-      if(letters[c]){result+=letters[c]+(v[i+1]==='à§'||vowels[v[i+1]]?'':'a');continue;}
+      if(letters[c]){result+=letters[c]+(v[i+1]==='্'||vowels[v[i+1]]?'':'a');continue;}
       result+=c;
     }
     return result.replace(/\s+/g,' ').trim();
@@ -1883,7 +1883,7 @@ function formatBirthplaceForDelivery(addresses, session){
   const a=addresses||{};
   const birth=session?.data?.birthPlace||session?.data?.birthplace||{};
   const split=v=>String(v||'').split(/[,ØŒï¼Œ]/).map(x=>x.trim()).filter(Boolean);
-  const bnDigits=v=>String(v).replace(/[0-9]/g,c=>'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'[Number(c)]);
+  const bnDigits=v=>String(v).replace(/[0-9]/g,c=>'০১২৩৪৫৬৭৮৯'[Number(c)]);
   const bnParts=split(a.birthBn).filter(x=>!/(?:^|\s)à¦¬à¦¿à¦­à¦¾à¦—\s*$/.test(x));
   // Source JSON may contain the Bangla post office omitted from BDRIS's
   // flattened address text. Only use it if it was actually provided.
@@ -1908,9 +1908,9 @@ function formatBirthplaceForDelivery(addresses, session){
 function birthPlaceMessage(addresses,session){
   const a=formatBirthplaceForDelivery(addresses,session);
   const lines=[];
-  if(a.bn)lines.push('à¦¬à¦¾à¦‚à¦²à¦¾: '+a.bn);
+  if(a.bn)lines.push('বাংলা: '+a.bn);
   if(a.en)lines.push('English: '+a.en);
-  return lines.length?lines.join('\n'):'ðŸ“ BDRIS submit page-à¦ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤';
+  return lines.length?lines.join('\n'):'📍 BDRIS submit page-এ জন্মস্থানের ঠিকানা পাওয়া যায়নি।';
 }
 
 function localGeminiKey(){
@@ -1932,9 +1932,9 @@ async function geminiParentImage(message,role){
 async function askMissingParentOrDocuments(jid,session){
   const role=nextMissingParent(session.data);
   if(role){session.state='waiting-parent-certificate';session.pendingParentRole=role;sessions.set(jid,session);persistState();
-    await send(jid,`${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à§§à§­ à¦¸à¦‚à¦–à§à¦¯à¦¾à¦° à¦œà¦¨à§à¦® à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨ à¦¨à¦®à§à¦¬à¦°/à¦œà¦¨à§à¦®à¦¤à¦¾à¦°à¦¿à¦– à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡ à¦¨à§‡à¦‡à¥¤ à¦à¦–à¦¨ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦œà¦¨à§à¦® à¦¨à¦¿à¦¬à¦¨à§à¦§à¦¨à§‡à¦° à¦ªà¦°à¦¿à¦·à§à¦•à¦¾à¦° à¦›à¦¬à¦¿ à¦ªà¦¾à¦ à¦¾à¦¨à¥¤ Gemini à¦¶à§à¦§à§ BRN + DOB à¦ªà§œà¦¬à§‡; à¦…à¦¨à§à¦®à¦¾à¦¨ à¦•à¦°à¦¬à§‡ à¦¨à¦¾à¥¤`);return true;}
+    await send(jid,`${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} ১৭ সংখ্যার জন্ম নিবন্ধন নম্বর/জন্মতারিখ ফরম্যাটে নেই। এখন ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} জন্ম নিবন্ধনের পরিষ্কার ছবি পাঠান। Gemini শুধু BRN + DOB পড়বে; অনুমান করবে না।`);return true;}
   session.state='collecting-documents';sessions.set(jid,session);persistState();
-  await send(jid,'ðŸ“Ž à¦¡à¦•à§ (à§¬à¦Ÿà¦¿)');return false;
+  await send(jid,'📎 ডকু (৬টি)');return false;
 }
 function unwrapIncomingMessageContent(value){
   let current=value||{};
@@ -2004,25 +2004,25 @@ async function openPreviewAndSendScreenshot(jid, sessionKey, targetId) {
   const year = Number(String(session?.data?.person?.birthDate || '').split(/[\/-]/).pop());
   const relation = year && year <= 2007 ? 'SELF' : 'OTHERS';
   const result = await requestPlaywright(jid, 'FINALIZE_PREVIEW', {sessionKey, relation}, 150000);
-  if (!result?.previewOpened) throw new Error('Playwright Preview page à¦–à§‹à¦²à§‡à¦¨à¦¿');
+  if (!result?.previewOpened) throw new Error('Playwright Preview page খোলেনি');
   const shot = result.screenshot ? Buffer.from(String(result.screenshot).replace(/^data:image\/png;base64,/, ''), 'base64') : Buffer.alloc(0);
-  if (!shot.length) throw new Error('BDRIS Preview à¦–à§à¦²à§‡à¦›à§‡ à¦•à¦¿à¦¨à§à¦¤à§ final screenshot à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ' + (result.screenshotError || 'Playwright capture à¦¬à§à¦¯à¦°à§à¦¥'));
+  if (!shot.length) throw new Error('BDRIS Preview খুলেছে কিন্তু final screenshot পাওয়া যায়নি: ' + (result.screenshotError || 'Playwright capture ব্যর্থ'));
   if (result.screenshotPath && session) { session.previewScreenshotPath = result.screenshotPath; applicationSessions.set(sessionKey, session); persistState(); }
-  const sent = await sendImage(jid, shot, 'BDRIS à¦¶à§‡à¦· à¦ªà§‡à¦œ â€¢ OTP à¦ªà¦¾à¦ à¦¾à¦¨à§‹à¦° à¦†à¦—à§‡à¦° à¦ªà§‚à¦°à§à¦£ à¦†à¦¬à§‡à¦¦à¦¨ à¦¤à¦¥à§à¦¯');
-  if (!sent?.key?.id) throw new Error('BDRIS Preview screenshot WhatsApp-à¦ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦¹à§Ÿà¦¨à¦¿');
+  const sent = await sendImage(jid, shot, 'BDRIS শেষ পেজ • OTP পাঠানোর আগের পূর্ণ আবেদন তথ্য');
+  if (!sent?.key?.id) throw new Error('BDRIS Preview screenshot WhatsApp-এ পাঠানো নিশ্চিত হয়নি');
   console.log('[BDRIS PREVIEW] Playwright final screenshot sent before OTP request');
   return {targetId:'', shotSent:true};
 }
 
-const normalizeDigits = value => String(value || '').replace(/[à§¦-à§¯]/g, d => 'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(d)).replace(/\D/g, '');
+const normalizeDigits = value => String(value || '').replace(/[à§¦-à§¯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');
 
 function shortOtpError(error){
   const message=String(error?.message||'');
   console.warn('[OTP SEND ERROR]',message);
-  if(error?.code==='OTP_LIMIT'||/OTP_LIMIT|limit|exceed|à¦¸à§€à¦®à¦¾|à¦²à¦¿à¦®à¦¿à¦Ÿ|à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š|à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡à¦¨/i.test(message))return `âŒ BDRIS OTP Limit: ${message.replace(/^.*?OTP_LIMIT\s*/,'').slice(0,260)}`;
-  if(/à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à¦¯à¦¼à¦¨à¦¿|à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà¦¨à¦¿|à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà¦¨à¦¿|not expired/i.test(message))return 'ðŸ” à¦†à¦—à§‡à¦° OTP à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à§à¦¨à¥¤';
-  if(/timeout|timed out/i.test(message))return 'âš ï¸ OTP API à¦¸à¦¾à§œà¦¾ à¦ªà§‡à¦¤à§‡ à¦¦à§‡à¦°à¦¿ à¦¹à¦šà§à¦›à§‡à¥¤ SMS à¦ªà§‡à§Ÿà§‡à¦›à§‡à¦¨ à¦•à¦¿ à¦¨à¦¾ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦•à¦°à§à¦¨; à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦¨à¦¾ à¦¹à§Ÿà§‡ à¦†à¦¬à¦¾à¦° à¦ªà¦¾à¦ à¦¾à¦¬à§‡à¦¨ à¦¨à¦¾à¥¤';
-  return `âš ï¸ OTP request à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¯à¦¾à§Ÿà¦¨à¦¿: ${message.slice(0,450)}`;
+  if(error?.code==='OTP_LIMIT'||/OTP_LIMIT|limit|exceed|à¦¸à§€à¦®à¦¾|à¦²à¦¿à¦®à¦¿à¦Ÿ|à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š|à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡à¦¨/i.test(message))return `❌ BDRIS OTP Limit: ${message.replace(/^.*?OTP_LIMIT\s*/,'').slice(0,260)}`;
+  if(/à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à¦¯à¦¼à¦¨à¦¿|à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà¦¨à¦¿|à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à§Ÿà¦¨à¦¿|not expired/i.test(message))return '🔐 আগের OTP ব্যবহার করুন।';
+  if(/timeout|timed out/i.test(message))return '⚠️ OTP API সাড়া পেতে দেরি হচ্ছে। SMS পেয়েছেন কি না নিশ্চিত করুন; নিশ্চিত না হয়ে আবার পাঠাবেন না।';
+  return `⚠️ OTP request পাঠানো যায়নি: ${message.slice(0,450)}`;
 }
 
 async function sendOtpForSession(session, phone) {
@@ -2042,7 +2042,7 @@ async function sendOtpForSession(session, phone) {
     csrfTokenMode:session.manualOtpKeeperActive===true
   },45000);
   if(!result?.ok){
-    const detail=String(result?.message||result?.responseText||'OTP response à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿').slice(0,500);
+    const detail=String(result?.message||result?.responseText||'OTP response পাওয়া যায়নি').slice(0,500);
     const error=new Error(session.manualOtpKeeperActive?`[BDRIS_CSRF_OTP] ${detail}`:`[UDC_OTP_RESPONSE] ${detail}`);
     if(result?.httpStatus)error.httpStatus=result.httpStatus;
     if(result?.code)error.code=result.code;
@@ -2063,7 +2063,7 @@ async function submitOtpAndReadResult(session, otp, beforeSubmit) {
   }
   const result = await requestPlaywright(session.jid, 'SUBMIT_OTP', {sessionKey:session.sessionKey, otp, phone:session.phone}, 45000);
   const screenshot = result.screenshot ? Buffer.from(String(result.screenshot).replace(/^data:image\/png;base64,/,''), 'base64') : Buffer.alloc(0);
-  return {applicationNumber:result.applicationNumber||'', serverMessage:result.serverMessage||'BDRIS à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦•à¦°à§‡à¦›à§‡', status:result.status||'success', addresses:result.addresses||{}, screenshot, screenshotPath:result.screenshotPath||'', screenshotError:result.screenshotError||'', preSubmitSent, targetId:''};
+  return {applicationNumber:result.applicationNumber||'', serverMessage:result.serverMessage||'BDRIS আবেদন গ্রহণ করেছে', status:result.status||'success', addresses:result.addresses||{}, screenshot, screenshotPath:result.screenshotPath||'', screenshotError:result.screenshotError||'', preSubmitSent, targetId:''};
 }
 
 function officeType(text) {
@@ -2078,7 +2078,7 @@ async function startManualOtpKeeper(jid){
     .filter(x=>x&&x.jid===jid&&!['completed','cancelled','abandoned-on-restart'].includes(x.state))
     .sort((a,b)=>(b.otpReadyAt||b.createdAt||0)-(a.otpReadyAt||a.createdAt||0));
   const session=candidates.find(x=>x.state==='preview-error')||candidates[0];
-  if(!session){await send(jid,'/Otp Keper à¦šà¦¾à¦²à¦¾à¦¨à§‹à¦° à¦®à¦¤à§‹ à¦•à§‹à¦¨à§‹ pending à¦†à¦¬à§‡à¦¦à¦¨ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤');return;}
+  if(!session){await send(jid,'/Otp Keper চালানোর মতো কোনো pending আবেদন পাওয়া যায়নি।');return;}
   await requestPlaywright(jid,'CREATE_MANUAL_OTP_KEEPER',{sessionKey:session.sessionKey},60000);
   delete session.otpKeeperData;
   session.manualOtpKeeperActive=true;
@@ -2088,7 +2088,7 @@ async function startManualOtpKeeper(jid){
   activeOtpSessions.set(jid,session);
   applicationSessions.set(session.sessionKey,session);
   persistState();
-  await send(jid,'ðŸ” à¦•à§‹à¦¡ à¦ªà¦¾à¦ à¦¾à¦¤à§‡ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');
+  await send(jid,'🔐 কোড পাঠাতে মোবাইল নম্বর দিন।');
 }
 
 function applyDefaultApplicant(data) {
@@ -2108,7 +2108,7 @@ function applyDefaultApplicant(data) {
 }
 
 async function uploadDocumentBuffer(buffer, name, session, jid, automatic=false) {
-  if ((session.doc || 0) >= 2) throw new Error('à§¨à¦Ÿà¦¿ Document à¦‡à¦¤à§‹à¦®à¦§à§à¦¯à§‡ upload à¦¹à§Ÿà§‡à¦›à§‡à¥¤');
+  if ((session.doc || 0) >= 2) throw new Error('২টি Document ইতোমধ্যে upload হয়েছে।');
   const no = (session.doc || 0) + 1;
   // Upload is Playwright-owned for every user, with the sessionKey selecting
   // that user's exact tab. The old CDP branch hard-coded 41/40 and bypassed
@@ -2128,9 +2128,9 @@ async function uploadDocumentBuffer(buffer, name, session, jid, automatic=false)
   persistState();
   if (no === 1) {
     if(automatic) console.log(`[DOCUMENT UPLOAD] ${session.shortId}: parent document uploaded; uploading medical document`);
-    else await send(jid, `ðŸ“Ž à¦†à¦¬à§‡à¦¦à¦¨ ${session.shortId}: à¦šà¦¿à¦•à¦¿à§Žà¦¸à¦¾ Document à¦ªà¦¾à¦ à¦¾à¦¨à¥¤`);
+    else await send(jid, `📎 আবেদন ${session.shortId}: চিকিৎসা Document পাঠান।`);
   } else {
-    console.log(`[DOCUMENT UPLOAD] ${session.shortId}: à¦šà¦¿à¦•à¦¿à§Žà¦¸à¦¾ Document uploaded; opening Preview`);
+    console.log(`[DOCUMENT UPLOAD] ${session.shortId}: চিকিৎসা Document uploaded; opening Preview`);
     activeDocuments.delete(jid);
     persistState();
     try {
@@ -2146,10 +2146,10 @@ async function uploadDocumentBuffer(buffer, name, session, jid, automatic=false)
       applicationSessions.set(session.sessionKey, session);
       sessions.set(jid, session);
       persistState();
-      console.log(`[OTP READY] ${session.shortId || session.sessionKey} â†’ ${jid} â†’ awaiting-phone`);
+      console.log(`[OTP READY] ${session.shortId || session.sessionKey} → ${jid} → awaiting-phone`);
       try{
-        await send(jid, `ðŸ” OTP à¦—à§‡à¦›à§‡à¥¤ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨à¥¤`);
-        console.log(`[OTP PROMPT SENT] ${session.shortId || session.sessionKey} â†’ ${jid}`);
+        await send(jid, `🔐 OTP গেছে। নম্বর লিখুন।`);
+        console.log(`[OTP PROMPT SENT] ${session.shortId || session.sessionKey} → ${jid}`);
       }catch(promptError){
         console.warn(`[OTP PROMPT SEND FAILED] ${session.shortId || session.sessionKey}: ${promptError.message}`);
       }
@@ -2157,13 +2157,13 @@ async function uploadDocumentBuffer(buffer, name, session, jid, automatic=false)
       session.state = 'preview-error';session.retryReady=true;session.lastSubmitError=String(e?.message||e);
       applicationSessions.set(session.sessionKey, session);
       persistState();
-      await send(jid, 'Preview/OTP page à¦–à§‹à¦²à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ' + e.message);
+      await send(jid, 'Preview/OTP page খোলা যায়নি: ' + e.message);
     }
   }
 }
 
 async function queueDocument(message, session, jid) {
-  if (uploadLocks.get(jid)) throw new Error('à¦†à¦—à§‡à¦° Document à¦à¦–à¦¨à§‹ upload à¦¹à¦šà§à¦›à§‡à¥¤ à¦•à¦¿à¦›à§à¦•à§à¦·à¦£ à¦…à¦ªà§‡à¦•à§à¦·à¦¾ à¦•à¦°à§à¦¨à¥¤');
+  if (uploadLocks.get(jid)) throw new Error('আগের Document এখনো upload হচ্ছে। কিছুক্ষণ অপেক্ষা করুন।');
   uploadLocks.set(jid, true);
   try {
     const buffer = await downloadMediaMessage(message, 'buffer', {}, {
@@ -2184,7 +2184,7 @@ async function queueDocument(message, session, jid) {
 async function uploadPreparedDocuments(session,jid) {
   if(uploadLocks.get(jid)) return;
   const documents=session.preparedDocuments||[];
-  if(!documents.length||documents.length>2) throw new Error('Retry/Auto upload-à¦à¦° à¦œà¦¨à§à¦¯ à§§â€“à§¨à¦Ÿà¦¿ prepared Document à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨');
+  if(!documents.length||documents.length>2) throw new Error('Retry/Auto upload-এর জন্য ১–২টি prepared Document প্রয়োজন');
   uploadLocks.set(jid,true);
   session.preparedUploadStarted=true;
   applicationSessions.set(session.sessionKey,session);
@@ -2192,11 +2192,11 @@ async function uploadPreparedDocuments(session,jid) {
   try{
     for(let index=session.doc||0;index<documents.length;index++){
       const item=documents[index];
-      if(!item?.file||!fs.existsSync(item.file)) throw new Error(`Prepared Document ${index+1} file à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿`);
+      if(!item?.file||!fs.existsSync(item.file)) throw new Error(`Prepared Document ${index+1} file পাওয়া যায়নি`);
       await uploadDocumentBuffer(fs.readFileSync(item.file),item.name||`prepared-document-${index+1}.jpg`,session,jid,true);
     }
     session.reactionDocumentFiles=[...new Set(documents.map(item=>item.file).filter(Boolean))];
-    if(documents.length===1) await send(jid,'ðŸ“Ž à¦¦à§à¦¬à¦¿à¦¤à§€à§Ÿ à¦¡à¦•à§ à¦¦à¦¿à¦¨');
+    if(documents.length===1) await send(jid,'📎 দ্বিতীয় ডকু দিন');
   }catch(error){
     session.preparedUploadStarted=false;session.retryReady=true;session.lastSubmitError=String(error?.message||error);
     applicationSessions.set(session.sessionKey,session);
@@ -2222,10 +2222,10 @@ async function activateNextDocumentSession(jid) {
     if(Array.isArray(session.preparedDocuments)&&session.preparedDocuments.length>=1&&session.preparedDocuments.length<=2){
       console.log(`[DOCUMENT UPLOAD] ${session.shortId}: auto uploading two prepared documents`);
       uploadPreparedDocuments(session,jid).catch(async error=>{
-        await send(jid, session.lastStageError?.detail && Date.now()-session.lastStageError.at<120000 ? `BDRIS ${session.lastStageError.stage} à¦§à¦¾à¦ªà§‡ à¦¥à§‡à¦®à§‡à¦›à§‡: ${session.lastStageError.detail}` : 'Document upload à¦¬à§à¦¯à¦°à§à¦¥: '+error.message);
+        await send(jid, session.lastStageError?.detail && Date.now()-session.lastStageError.at<120000 ? `BDRIS ${session.lastStageError.stage} ধাপে থেমেছে: ${session.lastStageError.detail}` : 'Document upload ব্যর্থ: '+error.message);
       });
     }else{
-      await send(jid, `à¦†à¦¬à§‡à¦¦à¦¨ ${session.shortId}: à¦¸à¦¬ à¦¤à¦¥à§à¦¯ à¦ªà§‚à¦°à¦£ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦ªà¦¿à¦¤à¦¾/à¦®à¦¾à¦¤à¦¾ Document à¦ªà¦¾à¦ à¦¾à¦¨à¥¤`);
+      await send(jid, `আবেদন ${session.shortId}: সব তথ্য পূরণ হয়েছে। পিতা/মাতা Document পাঠান।`);
     }
     return;
   }
@@ -2234,7 +2234,7 @@ async function activateNextDocumentSession(jid) {
 }
 
 async function startReviewedApplication(jid,session) {
-  if(!session.reviewApproved){await send(jid,'à¦†à¦—à§‡ WhatsApp review à¦›à¦¬à¦¿à¦¤à§‡ reaction à¦¦à¦¿à¦¨ à¦…à¦¥à¦¬à¦¾ React à¦²à¦¿à¦‚à¦•à§‡ à¦¤à¦¥à§à¦¯ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§‡ à¦¸à¦®à§à¦®à¦¤à¦¿ à¦¦à¦¿à¦¨à¥¤');return;}
+  if(!session.reviewApproved){await send(jid,'আগে WhatsApp review ছবিতে reaction দিন অথবা React লিংকে তথ্য যাচাই করে সম্মতি দিন।');return;}
   const type=reactApplication.officeTypeForCommand(session.reviewCommand);
   // V100 STRICT PROFILE LEASE: every application must reserve one FREE
   // Playwright session before START_APPLICATION is sent. Never put an unbound
@@ -2250,9 +2250,9 @@ async function startReviewedApplication(jid,session) {
     const ids=connectedProfileIds(), occupied=occupiedProfileIds();
     const assigned=userProfileAssignments.get(jid)||'';
     await send(jid,(assigned
-      ? `à¦†à¦ªà¦¨à¦¾à¦° à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦¿à¦¤ ${profileDisplay(assigned)} à¦à¦–à¦¨ ${ids.includes(assigned)?'à¦¬à§à¦¯à¦¸à§à¦¤':'offline'}à¥¤`
-      : `â³ à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦–à¦¾à¦²à¦¿ à¦¨à§‡à¦‡ (à¦¸à¦‚à¦¯à§à¦•à§à¦¤ ${ids.length}, à¦¬à§à¦¯à¦¸à§à¦¤ ${ids.filter(id=>occupied.has(id)).length})à¥¤`)
-      +' à¦†à¦¬à§‡à¦¦à¦¨ à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿà¥¤ /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦¦à¦¿à¦¨; à¦¤à¦¾à¦°à¦ªà¦° Review-à¦¤à§‡ à¦¨à¦¤à§à¦¨ Reaction à¦¦à¦¿à¦¨à¥¤');
+      ? `আপনার নির্ধারিত ${profileDisplay(assigned)} এখন ${ids.includes(assigned)?'à¦¬à§à¦¯à¦¸à§à¦¤':'offline'}।`
+      : `⏳ প্রোফাইল খালি নেই (সংযুক্ত ${ids.length}, ব্যস্ত ${ids.filter(id=>occupied.has(id)).length})।`)
+      +' আবেদন অপেক্ষায়। /প্রোফাইল দিন; তারপর Review-তে নতুন Reaction দিন।');
     return;
   }
   // V126 FINAL NAME MODIFIER GUARD: React review/edit/approve may round-trip the JSON
@@ -2290,13 +2290,13 @@ async function startReviewedApplication(jid,session) {
     const started = await requestPlaywright(jid,'START_APPLICATION',{sessionKey:session.sessionKey,officeType:type,json:finalJsonForPlaywright,raw:session.raw||'',tileSlot:session.data.__tileSlot,tileCount:session.data.__tileCount},180000);
     console.log(`[V153 START REVIEWED] Playwright returned id=${session.shortId} result=${JSON.stringify(started)}`);
     if (started?.queued) {
-      await send(jid, `â³ à¦†à¦¬à§‡à¦¦à¦¨ Queue-à¦¤à§‡ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦ªà¦¨à¦¾à¦° à¦…à¦¬à¦¸à§à¦¥à¦¾à¦¨ ${bnNumber(started.queuePosition)}à¥¤ à¦†à¦—à§‡à¦° à¦†à¦¬à§‡à¦¦à¦¨à¦—à§à¦²à§‹à¦° à¦œà¦¾à§Ÿà¦—à¦¾ à¦–à¦¾à¦²à¦¿ à¦¹à¦²à§‡à¦‡ à¦¸à§à¦¬à§Ÿà¦‚à¦•à§à¦°à¦¿à§Ÿà¦­à¦¾à¦¬à§‡ à¦¶à§à¦°à§ à¦¹à¦¬à§‡à¥¤`);
+      await send(jid, `⏳ আবেদন Queue-তে রাখা হয়েছে। আপনার অবস্থান ${bnNumber(started.queuePosition)}। আগের আবেদনগুলোর জায়গা খালি হলেই স্বয়ংক্রিয়ভাবে শুরু হবে।`);
     }
   }catch(error){
     console.error(`[V153 START REVIEWED] failed id=${session.shortId||'n/a'}:`, error?.stack || error?.message || error);
     applicationSessions.delete(session.sessionKey);
     session.state='address';session.profileLeaseActive=false;session.profileId='';session.sessionKey='';session.retryReady=true;session.lastSubmitError=String(error?.message||error);sessions.set(jid,session);persistState();
-    await send(jid,'à¦†à¦¬à§‡à¦¦à¦¨ à¦«à¦¿à¦² à¦¶à§à¦°à§ à¦¹à§Ÿà¦¨à¦¿: '+error.message+'à¥¤ à¦†à¦¬à¦¾à¦° /start-reviewed à¦²à¦¿à¦–à§à¦¨à¥¤');
+    await send(jid,'আবেদন ফিল শুরু হয়নি: '+error.message+'। আবার /start-reviewed লিখুন।');
   }
 }
 
@@ -2305,9 +2305,9 @@ async function finishReactReview(jid,session){
   // The reaction emoji itself is irrelevant; the reacted message ID selects the gender.
   const currentGender=String(session.parserResult?.data?.person?.gender||'').trim().toUpperCase();
   if(!['MALE','FEMALE','THIRD_GENDER'].includes(currentGender)){
-    const maleMessage=await send(jid,'ðŸ‘¨ à¦ªà§à¦°à§à¦·');
-    const femaleMessage=await send(jid,'ðŸ‘© à¦®à¦¹à¦¿à¦²à¦¾');
-    if(!maleMessage?.key?.id || !femaleMessage?.key?.id) throw new Error('à¦²à¦¿à¦™à§à¦— à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ message ID à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+    const maleMessage=await send(jid,'👨 পুরুষ');
+    const femaleMessage=await send(jid,'👩 মহিলা');
+    if(!maleMessage?.key?.id || !femaleMessage?.key?.id) throw new Error('লিঙ্গ নির্বাচন message ID পাওয়া যায়নি');
     session.genderReactionMessageIds={MALE:maleMessage.key.id,FEMALE:femaleMessage.key.id};
     delete session.genderReactionMessageId;
     session.state='gender-await-reaction';
@@ -2320,8 +2320,8 @@ async function finishReactReview(jid,session){
   session.reviewToken=review.token;
   const image=await renderReactReview(session,review.token);
 
-  const sent=await sendImage(jid,image,`ðŸ“‹ ${session.reviewCommand.office.name} â€¢ ðŸ‘`);
-  if(!sent?.key?.id) throw new Error('Review à¦›à¦¬à¦¿à¦° WhatsApp message ID à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+  const sent=await sendImage(jid,image,`📋 ${session.reviewCommand.office.name} • 👍`);
+  if(!sent?.key?.id) throw new Error('Review ছবির WhatsApp message ID পাওয়া যায়নি');
   delete session.parserCookie;
   session.reviewImageId=sent.key.id;session.state='review-await-reaction';sessions.set(jid,session);persistState();
 
@@ -2348,7 +2348,7 @@ async function finishReactReview(jid,session){
 }
 
 async function restartReviewedApplication(jid,session,reason='retry'){
-  if(!session?.data?.person)throw new Error('à¦†à¦¬à§‡à¦¦à¦¨à§‡à¦° JSON à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+  if(!session?.data?.person)throw new Error('আবেদনের JSON পাওয়া যায়নি');
   const oldKey=session.sessionKey;
   // Stop the old browser tab but deliberately retain the JSON and cached documents.
   if(oldKey)await requestPlaywright(jid,'CLEANUP_SESSION',{sessionKey:oldKey,closeApplication:true},15000).catch(error=>console.warn('[RETRY] old tab cleanup:',error.message));
@@ -2368,7 +2368,7 @@ async function restartReviewedApplication(jid,session,reason='retry'){
   }
   session.preReviewDocuments=Array.isArray(session.preparedDocuments)&&session.preparedDocuments.length>0;
   sessions.set(jid,session);persistState();
-  await send(jid,reason==='retry-no-edit'?'ðŸ”„ à¦•à§‹à¦¨à§‹ à¦¸à¦‚à¦¶à§‹à¦§à¦¨ à¦•à¦°à¦¾ à¦¹à§Ÿà¦¨à¦¿à¥¤ à¦†à¦—à§‡à¦° à¦šà¦²à¦®à¦¾à¦¨ à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦¬à¦¨à§à¦§ à¦•à¦°à§‡ à¦à¦•à¦‡ JSON à¦“ Documents à¦¦à¦¿à§Ÿà§‡ à¦¨à¦¤à§à¦¨ à¦•à¦°à§‡ à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡à¥¤':'ðŸ” à¦†à¦—à§‡à¦° Verified JSON à¦“ Documents à¦¦à¦¿à§Ÿà§‡ à¦†à¦¬à¦¾à¦° à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡à¥¤').catch(()=>{});
+  await send(jid,reason==='retry-no-edit'?'🔄 কোনো সংশোধন করা হয়নি। আগের চলমান চেষ্টা বন্ধ করে একই JSON ও Documents দিয়ে নতুন করে আবেদন শুরু হচ্ছে।':'🔁 আগের Verified JSON ও Documents দিয়ে আবার শুরু হচ্ছে।').catch(()=>{});
   await startReviewedApplication(jid,session);
 }
 
@@ -2400,7 +2400,7 @@ async function handleGenderReaction(jid,targetId,reactionText){
   delete session.genderReactionMessageIds;
   delete session.genderReactionMessageId;
   sessions.set(jid,session);persistState();
-  await send(jid,`âœ… à¦²à¦¿à¦™à§à¦—: ${gender==='MALE'?'à¦ªà§à¦°à§à¦·':'à¦®à¦¹à¦¿à¦²à¦¾'}`).catch(()=>{});
+  await send(jid,`✅ লিঙ্গ: ${gender==='MALE'?'à¦ªà§à¦°à§à¦·':'à¦®à¦¹à¦¿à¦²à¦¾'}`).catch(()=>{});
   session.state='react-format';
   sessions.set(jid,session);persistState();
   await finishReactReview(jid,session);
@@ -2427,9 +2427,9 @@ async function handleReviewReaction(jid,targetId,reactionText){
     session.profileRetryInFlight=true;sessions.set(jid,session);
     try{
       if(!availableApplicationProfile(jid)){
-        await send(jid,'âš ï¸ à¦à¦–à¦¨à¦“ à¦•à§‹à¦¨à§‹ à¦–à¦¾à¦²à¦¿ à¦“ à¦¸à¦‚à¦¯à§à¦•à§à¦¤ Profile à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦¦à¦¿à§Ÿà§‡ Profile à¦¸à§‡à¦Ÿ à¦•à¦°à§‡ à¦†à¦¬à¦¾à¦° à¦¨à¦¤à§à¦¨ Reaction à¦¦à¦¿à¦¨à¥¤');
+        await send(jid,'⚠️ এখনও কোনো খালি ও সংযুক্ত Profile পাওয়া যায়নি। /প্রোফাইল দিয়ে Profile সেট করে আবার নতুন Reaction দিন।');
       }else{
-        await send(jid,'âœ… à¦¨à¦¤à§à¦¨ Reaction à¦ªà¦¾à¦“à§Ÿà¦¾ à¦—à§‡à¦›à§‡à¥¤ à¦‰à¦ªà¦²à¦¬à§à¦§ Profile-à¦ à¦†à¦¬à§‡à¦¦à¦¨ à¦ªà¦¾à¦ à¦¾à¦¨à§‹à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦¹à¦šà§à¦›à§‡â€¦');
+        await send(jid,'✅ নতুন Reaction পাওয়া গেছে। উপলব্ধ Profile-এ আবেদন পাঠানোর চেষ্টা হচ্ছে…');
         await startReviewedApplication(jid,session);
       }
     }finally{session.profileRetryInFlight=false;sessions.set(jid,session);persistState();}
@@ -2451,7 +2451,7 @@ async function handleReviewReaction(jid,targetId,reactionText){
         const current=await reactApplication.getReview(session.reviewToken);
         if(current?.status==='approved') approved=current;
         else if(current?.status==='pending') approved=await reactApplication.autoApproveReview(session.reviewToken);
-        else throw new Error('Review status à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+String(current?.status||'unknown'));
+        else throw new Error('Review status পাওয়া যায়নি: '+String(current?.status||'unknown'));
       }catch(approvalError){
         // Approval can race with the dashboard/poller. Re-read once: if the
         // server committed approval, use that JSON instead of showing a false error.
@@ -2466,7 +2466,7 @@ async function handleReviewReaction(jid,targetId,reactionText){
       }
       if(!approved?.data?.person || !approved?.data?.birthPlace ||
          !approved?.data?.permanentAddress || !approved?.data?.presentAddress){
-        throw new Error('Approved Review à¦¥à§‡à¦•à§‡ à¦¸à¦®à§à¦ªà§‚à¦°à§à¦£ JSON à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+        throw new Error('Approved Review থেকে সম্পূর্ণ JSON পাওয়া যায়নি');
       }
       if(typeof approved.raw==='string'&&approved.raw.trim()) session.raw=approved.raw;
       if(approved.result&&typeof approved.result==='object') session.parserResult=approved.result;
@@ -2476,12 +2476,12 @@ async function handleReviewReaction(jid,targetId,reactionText){
     session.reviewApproved=true;
     session.reviewConsentInFlight=false;
     sessions.set(jid,session);persistState();
-    await send(jid,'âœ… à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡â€¦').catch(()=>{});
+    await send(jid,'✅ আবেদন শুরু হচ্ছে…').catch(()=>{});
     await beginReviewDocuments(jid,session);
   }catch(error){
     session.reviewConsentInFlight=false;
     sessions.set(jid,session);persistState();
-    await send(jid,'Reaction à¦¸à¦®à§à¦®à¦¤à¦¿ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message).catch(()=>{});
+    await send(jid,'Reaction সম্মতি নেওয়া যায়নি: '+error.message).catch(()=>{});
   }
   return true;
 }
@@ -2507,7 +2507,7 @@ async function beginReviewDocuments(jid,session){
   // rendering. That renderer is optional and can be slow or unavailable on a
   // headless server. Ask for the required documents first, then generate the
   // year certificate independently in the background.
-  await send(jid,'ðŸ“Ž à¦¡à¦•à§ (à§¬à¦Ÿà¦¿)');
+  await send(jid,'📎 ডকু (৬টি)');
 
   const year=birthYearFromData(session.data);
   if(year>=2000&&!session.generatedDocumentPath&&!session.suppressCertificate){
@@ -2544,7 +2544,7 @@ setInterval(async()=>{
     if(!retryMode && session.reviewConsentInFlight) continue;
     if(review.status!=='approved'||session.state!==(retryMode?'retry-await-choice':'review-await-reaction'))continue;
     const data=review.data;
-    if(!data?.person||!data?.birthPlace||!data?.permanentAddress||!data?.presentAddress)throw new Error('React à¦¥à§‡à¦•à§‡ à¦¸à¦®à§à¦ªà§‚à¦°à§à¦£ JSON à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+    if(!data?.person||!data?.birthPlace||!data?.permanentAddress||!data?.presentAddress)throw new Error('React থেকে সম্পূর্ণ JSON পাওয়া যায়নি');
     if(typeof review.raw==='string'&&review.raw.trim())session.raw=review.raw;
     if(review.result&&typeof review.result==='object')session.parserResult=review.result;
     session.data=restoreThreeAddressOfficeSelection(session,data,'review-consent');
@@ -2555,10 +2555,10 @@ setInterval(async()=>{
     sessions.set(jid,session);persistState();
     console.log(`[V218 REVIEW APPROVED] jid=${jid} token=${String(token).slice(0,10)} mode=${session.reviewCommand?.mode||'plain'} retry=${retryMode}`);
     if(retryMode){
-      await send(jid,'âœ… à¦¸à¦‚à¦¶à§‹à¦§à¦¿à¦¤ à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦—à§‡à¦›à§‡à¥¤ à¦†à¦—à§‡à¦° Documents à¦°à§‡à¦–à§‡ à¦¸à¦‚à¦¶à§‹à¦§à¦¿à¦¤ JSON à¦¦à¦¿à§Ÿà§‡ à¦à¦•à¦‡ à¦†à¦¬à§‡à¦¦à¦¨ à¦†à¦¬à¦¾à¦° à¦ªà§‚à¦°à¦£ à¦¹à¦šà§à¦›à§‡à¥¤');
+      await send(jid,'✅ সংশোধিত তথ্য পাওয়া গেছে। আগের Documents রেখে সংশোধিত JSON দিয়ে একই আবেদন আবার পূরণ হচ্ছে।');
       await restartReviewedApplication(jid,session,'retry-edited');
     }else{
-      await send(jid,'âœ… à¦¸à¦‚à¦¶à§‹à¦§à¦¿à¦¤ à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡à¥¤');
+      await send(jid,'✅ সংশোধিত আবেদন শুরু হচ্ছে।');
       await beginReviewDocuments(jid,session);
     }
    }catch(error){
@@ -2569,7 +2569,7 @@ setInterval(async()=>{
         // Keep the rest of the session data intact; a new review can create a new token.
         if(session.reviewToken||session.retryReviewToken){
           const expiredToken=session.retryReviewToken||session.reviewToken;
-          console.log('ðŸ§¹ EXPIRED REACT REVIEW TOKEN CLEARED â†’', String(expiredToken).slice(0,10)+'â€¦');
+          console.log('🧹 EXPIRED REACT REVIEW TOKEN CLEARED →', String(expiredToken).slice(0,10)+'…');
           delete session.reviewToken;delete session.retryReviewToken;
           delete session.reviewUrl;
           sessions.set(jid,session);
@@ -2605,7 +2605,7 @@ function availableApplicationProfile(jid) {
   }
   return ids.find(id=>!profileOwner(id)&&!occupied.has(id)) || '';
 }
-function bnNumber(n){return String(n).replace(/\d/g,d=>'à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'[Number(d)]);}
+function bnNumber(n){return String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);}
 function normalizeProfileEmail(value){
   const email=String(value||'').trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:'';
@@ -2678,23 +2678,23 @@ async function handleProfileCommand(jid,command){
       ...[...userProfileAssignments.values()],
       ...[...applicationSessions.values()].filter(x=>x?.profileLeaseActive===true||!['cancelled','completed'].includes(String(x?.state||''))).map(x=>x?.profileId).filter(Boolean)
     ])].filter(Boolean);
-    if(!candidates.length){await send(jid,'à¦¬à¦¾à¦¦ à¦¦à§‡à¦“à§Ÿà¦¾à¦° à¦®à¦¤à§‹ à¦•à§‹à¦¨à§‹ Profile lock/assignment à¦¨à§‡à¦‡à¥¤');return;}
+    if(!candidates.length){await send(jid,'বাদ দেওয়ার মতো কোনো Profile lock/assignment নেই।');return;}
     const st=sessions.get(jid)||{state:'idle'};
     st.state='profile-release-choice';st.profileReleaseChoices=candidates;st.profileReleaseRequestedAt=Date.now();
     sessions.set(jid,st);persistState();
     const lines=candidates.map((id,i)=>{
       const owner=profileOwner(id);
       const busy=occupiedProfileIds().has(id);
-      const status=busy?'à¦†à¦¬à§‡à¦¦à¦¨ à¦šà¦²à¦›à§‡':owner?(owner===jid?'à¦†à¦ªà¦¨à¦¾à¦° à¦œà¦¨à§à¦¯ à¦¸à§‡à¦Ÿ':'à¦…à¦¨à§à¦¯ user-à¦à¦° à¦œà¦¨à§à¦¯ à¦¸à§‡à¦Ÿ'):'lock/assignment à¦†à¦›à§‡';
+      const status=busy?'আবেদন চলছে':owner?(owner===jid?'আপনার জন্য সেট':'অন্য user-এর জন্য সেট'):'lock/assignment আছে';
       return `${i+1}. ${profileDisplay(id)}`;
     }).join('\n');
-    await send(jid,`ðŸ§¹ à¦•à§‹à¦¨ Profile-à¦à¦° lock/à¦†à¦¬à§‡à¦¦à¦¨ à¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à¦¬à§‡à¦¨?\n\n${lines}\n\nà¦¬à¦¾à¦¦ à¦¦à¦¿à¦¤à§‡ à¦¶à§à¦§à§ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨ (à¦¯à§‡à¦®à¦¨ 1)à¥¤\nà¦¸à¦¬à¦—à§à¦²à§‹ à¦›à¦¾à§œà¦¤à§‡: à¦¸à¦¬\nà¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à¦¤à§‡: cancel`);return;
+    await send(jid,`🧹 কোন Profile-এর lock/আবেদন বাতিল করবেন?\n\n${lines}\n\nবাদ দিতে শুধু নম্বর লিখুন (যেমন 1)।\nসবগুলো ছাড়তে: সব\nবাতিল করতে: cancel`);return;
   }
-  if(!ids.length){await send(jid,'Playwright Browser session pool à¦šà¦¾à¦²à§ à¦¨à§‡à¦‡à¥¤ PLAYWRIGHT_MAX_SESSIONS à¦¸à§‡à¦Ÿà¦¿à¦‚ à¦ªà¦°à§€à¦•à§à¦·à¦¾ à¦•à¦°à§à¦¨à¥¤');return;}
+  if(!ids.length){await send(jid,'Playwright Browser session pool চালু নেই। PLAYWRIGHT_MAX_SESSIONS সেটিং পরীক্ষা করুন।');return;}
   const listing=()=>ids.map((id,i)=>`${i+1}. ${profileDisplay(id)}`).join('\n');
   if(!arg){
     const st=sessions.get(jid)||{state:'idle'}; if(st.state!=='profile-await-new-reaction')st.state='profile-choice'; sessions.set(jid,st); persistState();
-    await send(jid,(current?`à¦†à¦ªà¦¨à¦¾à¦° profile: ${profileDisplay(current)}à¥¤ ${ids.includes(current)?'à¦¸à¦‚à¦¯à§à¦•à§à¦¤ à¦†à¦›à§‡à¥¤':'à¦à¦–à¦¨ à¦¸à¦‚à¦¯à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤'}\n\n`:'')+`${listing()}\nà¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨ à¦•à¦°à¦¤à§‡ à¦¶à§à¦§à§ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨ (à¦¯à§‡à¦®à¦¨ 3)à¥¤ à¦–à§à¦²à§‡ à¦¦à¦¿à¦¤à§‡: /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦¬à¦¾à¦¦à¥¤`);return;
+    await send(jid,(current?`আপনার profile: ${profileDisplay(current)}। ${ids.includes(current)?'à¦¸à¦‚à¦¯à§à¦•à§à¦¤ à¦†à¦›à§‡à¥¤':'à¦à¦–à¦¨ à¦¸à¦‚à¦¯à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤'}\n\n`:'')+`${listing()}\nপরিবর্তন করতে শুধু নম্বর লিখুন (যেমন 3)। খুলে দিতে: /প্রোফাইল বাদ।`);return;
   }
   let selected='',label='';
   {
@@ -2702,21 +2702,21 @@ async function handleProfileCommand(jid,command){
     if(match){selected=ids[Number(match[1])-1]||'';label=(match[2]||'').trim();}
     else selected=ids.find(id=>profileDisplay(id).toLocaleLowerCase()===arg.toLocaleLowerCase())||'';
   }
-  if(!selected){await send(jid,`à¦à¦•à¦Ÿà¦¿ à¦–à¦¾à¦²à¦¿ profile à¦¬à§‡à¦›à§‡ à¦¨à¦¿à¦¨: /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² 1 à¦…à¦¥à¦¬à¦¾ à¦¨à¦¾à¦®à¦¸à¦¹ /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² 1 A\n${listing()}`);return;}
-  if(profileOwner(selected)&&profileOwner(selected)!==jid){await send(jid,'à¦à¦‡ profile à¦…à¦¨à§à¦¯ user-à¦à¦° à¦œà¦¨à§à¦¯ à¦¸à§‡à¦Ÿ à¦•à¦°à¦¾ à¦†à¦›à§‡à¥¤ à¦…à¦¨à§à¦¯ à¦¨à¦®à§à¦¬à¦° à¦¬à¦¾à¦›à§à¦¨à¥¤');return;}
-  if(occupied.has(selected)&&current!==selected){await send(jid,'à¦à¦‡ profile-à¦ à¦†à¦¬à§‡à¦¦à¦¨ à¦šà¦²à¦®à¦¾à¦¨à¥¤ à¦–à¦¾à¦²à¦¿ profile à¦¬à¦¾à¦›à§à¦¨à¥¤');return;}
+  if(!selected){await send(jid,`একটি খালি profile বেছে নিন: /প্রোফাইল 1 অথবা নামসহ /প্রোফাইল 1 A\n${listing()}`);return;}
+  if(profileOwner(selected)&&profileOwner(selected)!==jid){await send(jid,'এই profile অন্য user-এর জন্য সেট করা আছে। অন্য নম্বর বাছুন।');return;}
+  if(occupied.has(selected)&&current!==selected){await send(jid,'এই profile-এ আবেদন চলমান। খালি profile বাছুন।');return;}
   if(current&&current!==selected&&[...applicationSessions.values()].some(item=>item.jid===jid&&item.profileId===current&&!['cancelled','completed'].includes(item.state))){
-    await send(jid,'à¦†à¦ªà¦¨à¦¾à¦° à¦¬à¦°à§à¦¤à¦®à¦¾à¦¨ à¦†à¦¬à§‡à¦¦à¦¨ à¦šà¦²à¦®à¦¾à¦¨à¥¤ à¦¸à§‡à¦Ÿà¦¿ à¦¶à§‡à¦· à¦¹à¦“à§Ÿà¦¾à¦° à¦ªà¦°à§‡ profile à¦¬à¦¦à¦²à¦¾à¦¨à¥¤');return;
+    await send(jid,'আপনার বর্তমান আবেদন চলমান। সেটি শেষ হওয়ার পরে profile বদলান।');return;
   }
   if(label){
-    if([...label].length>32||/[^\p{L}\p{N} _.-]/u.test(label)){await send(jid,'Profile à¦¨à¦¾à¦® à§§â€“à§©à§¨ à¦…à¦•à§à¦·à¦°à§‡à¦° à¦¸à¦¾à¦§à¦¾à¦°à¦£ à¦¨à¦¾à¦® à¦¦à¦¿à¦¨à¥¤');return;}
-    if(ids.some(id=>id!==selected&&profileDisplayNames.get(id)?.toLocaleLowerCase()===label.toLocaleLowerCase())){await send(jid,'à¦à¦‡ à¦¨à¦¾à¦®à§‡ à¦…à¦¨à§à¦¯ profile à¦†à¦›à§‡à¥¤ à¦†à¦²à¦¾à¦¦à¦¾ à¦¨à¦¾à¦® à¦¦à¦¿à¦¨à¥¤');return;}
+    if([...label].length>32||/[^\p{L}\p{N} _.-]/u.test(label)){await send(jid,'Profile নাম ১–৩২ অক্ষরের সাধারণ নাম দিন।');return;}
+    if(ids.some(id=>id!==selected&&profileDisplayNames.get(id)?.toLocaleLowerCase()===label.toLocaleLowerCase())){await send(jid,'এই নামে অন্য profile আছে। আলাদা নাম দিন।');return;}
     profileDisplayNames.set(selected,label);
   }
   userProfileAssignments.set(jid,selected);
   const st=sessions.get(jid); if(st?.state==='profile-choice'){st.state='idle';sessions.set(jid,st);}
   persistState();
-  await send(jid,`à¦†à¦ªà¦¨à¦¾à¦° à¦œà¦¨à§à¦¯ ${profileDisplay(selected)} à¦¸à§à¦¥à¦¾à§Ÿà§€à¦­à¦¾à¦¬à§‡ à¦¸à§‡à¦Ÿ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦ªà¦°à§‡à¦° /à¦†à¦¬à§‡à¦¦à¦¨ à¦à¦‡ Playwright session-à¦ à¦šà¦²à¦¬à§‡à¥¤`);
+  await send(jid,`আপনার জন্য ${profileDisplay(selected)} স্থায়ীভাবে সেট হয়েছে। পরের /আবেদন এই Playwright session-এ চলবে।`);
 }
 
 async function requestPlaywright(target, action, data = {}, timeout = 60000) {
@@ -2724,7 +2724,7 @@ async function requestPlaywright(target, action, data = {}, timeout = 60000) {
   const run = async () => {
     switch (action) {
       case 'START_APPLICATION': return playwrightManager.startApplication({sessionKey:data.sessionKey, json:data.json, raw:data.raw||'', officeType:data.officeType || 'BIRTHPLACE'});
-      case 'CHILD_ORDER_REPLY': { const result = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_CHILD_ORDER_REPLY', sessionKey:data.sessionKey, value:data.value}); if (!result?.ok) throw new Error(result?.error || 'à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦® à¦—à§à¦°à¦¹à¦£ à¦¹à§Ÿà¦¨à¦¿'); return result; }
+      case 'CHILD_ORDER_REPLY': { const result = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_CHILD_ORDER_REPLY', sessionKey:data.sessionKey, value:data.value}); if (!result?.ok) throw new Error(result?.error || 'সন্তান ক্রম গ্রহণ হয়নি'); return result; }
       case 'CREATE_MANUAL_OTP_KEEPER': return playwrightManager.createManualOtpKeeper({sessionKey:data.sessionKey});
       case 'UPLOAD_FILE': return playwrightManager.uploadFile({sessionKey:data.sessionKey, base64:data.base64, fileName:data.fileName, mimeType:data.mimeType, index:data.index});
       case 'FINALIZE_PREVIEW': return playwrightManager.finalizePreview({sessionKey:data.sessionKey, relation:data.relation || 'SELF'});
@@ -2732,7 +2732,7 @@ async function requestPlaywright(target, action, data = {}, timeout = 60000) {
       case 'SEND_OTP': return playwrightManager.sendOtp({sessionKey:data.sessionKey, phone:data.phone, otpContext:data.otpContext||{}, csrfTokenMode:data.csrfTokenMode===true});
       case 'PREPARE_OTP_SCREENSHOT': {
         const filled = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_ACTION', action:'SUBMIT_OTP', value:data.otp, otp:data.otp, phone:data.phone});
-        if (!filled?.ok) throw new Error(filled?.error || 'OTP à¦¬à¦¸à¦¾à¦¨à§‹ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+        if (!filled?.ok) throw new Error(filled?.error || 'OTP বসানো যায়নি');
         const snap = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_ACTION', action:'GET_PAGE_SNAPSHOT'}).catch(error=>({ok:false,error:error.message}));
         const shot = await playwrightManager.screenshot({sessionKey:data.sessionKey, fullPage:true});
         return {ok:true, snapshot:snap?.ok?snap:null, screenshot:shot.dataUrl, screenshotError:snap?.ok?'':snap?.error||''};
@@ -2773,7 +2773,7 @@ function otpControlHtml() {
 <div class="meta">à¦à¦‡ page à¦¶à§à¦§à§ mobile/OTP à¦—à§à¦°à¦¹à¦£à§‡à¦° boxà¥¤ OTP-à¦à¦° à¦•à¦¾à¦œ à¦®à§‚à¦² isolated Playwright session-à¦à¦‡ à¦šà¦²à¦¬à§‡; à¦†à¦²à¦¾à¦¦à¦¾ Keeper tab à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿ à¦¨à¦¾à¥¤</div></div></div>
 <script>
 const $=id=>document.getElementById(id), status=(text,ok)=>{const n=$('status');n.textContent=text;n.className='status '+(ok===true?'ok':ok===false?'bad':'')};
-async function loadCurrent(){try{const r=await fetch('/api/otp/current');const j=await r.json();if(!j.session){$('current').textContent='à¦à¦–à¦¨ OTP-à¦à¦° à¦•à¦¾à¦œ à¦šà¦²à¦›à§‡ à¦¨à¦¾à¥¤';$('phone').textContent='â€”';$('otp').textContent='â€”';status('à¦¦à§à¦‡à¦Ÿà¦¿ Document upload à¦¶à§‡à¦· à¦¹à¦²à§‡ Bot à¦à¦‡ box à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦¬à§‡à¥¤');return}const s=j.session;$('current').textContent='à¦†à¦¬à§‡à¦¦à¦¨ '+s.shortId+' â€” '+(s.name||'à¦¨à¦¾à¦® à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');$('phone').textContent=s.phone||'User-à¦à¦° à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°à§‡à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ';$('otp').textContent=s.receivedOtp||'User-à¦à¦° OTP-à¦à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ';if(s.state==='submitting-otp')status('OTP à¦ªà¦¾à¦“à§Ÿà¦¾ à¦—à§‡à¦›à§‡à¥¤ Bot à¦†à¦—à§‡à¦° BDRIS last page-à¦ Submit à¦•à¦°à¦›à§‡â€¦',true);else if(s.state==='awaiting-otp')status('OTP à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Bot WhatsApp-à¦ User-à¦à¦° OTP-à¦à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ à¦†à¦›à§‡à¥¤');else status('Bot WhatsApp-à¦ User-à¦à¦° à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°à§‡à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ à¦†à¦›à§‡à¥¤')}catch(e){status('Bot-à¦à¦° à¦¸à¦™à§à¦—à§‡ à¦¸à¦‚à¦¯à§‹à¦— à¦¹à§Ÿà¦¨à¦¿: '+e.message,false)}}
+async function loadCurrent(){try{const r=await fetch('/api/otp/current');const j=await r.json();if(!j.session){$('current').textContent='এখন OTP-এর কাজ চলছে না।';$('phone').textContent='—';$('otp').textContent='—';status('দুইটি Document upload শেষ হলে Bot এই box ব্যবহার করবে।');return}const s=j.session;$('current').textContent='আবেদন '+s.shortId+' — '+(s.name||'নাম পাওয়া যায়নি');$('phone').textContent=s.phone||'User-এর মোবাইল নম্বরের অপেক্ষায়';$('otp').textContent=s.receivedOtp||'User-এর OTP-এর অপেক্ষায়';if(s.state==='submitting-otp')status('OTP পাওয়া গেছে। Bot আগের BDRIS last page-এ Submit করছে…',true);else if(s.state==='awaiting-otp')status('OTP পাঠানো হয়েছে। Bot WhatsApp-এ User-এর OTP-এর অপেক্ষায় আছে।');else status('Bot WhatsApp-এ User-এর মোবাইল নম্বরের অপেক্ষায় আছে।')}catch(e){status('Bot-এর সঙ্গে সংযোগ হয়নি: '+e.message,false)}}
 loadCurrent();setInterval(loadCurrent,3000);setTimeout(()=>location.reload(),20*60*1000);
 </script></body></html>`;
 }
@@ -2798,7 +2798,7 @@ function applicationMappingRows(){
   }).filter(row=>row.id||row.dob||row.brn).sort((a,b)=>b.createdAt-a.createdAt);
 }
 
-function applicationMappingsHtml(){return `<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DOB / ID Mapping</title><style>body{font-family:system-ui,sans-serif;margin:18px;background:#f5f7fb;color:#172033}h1{font-size:22px}.card{background:white;padding:14px;border-radius:12px;box-shadow:0 2px 12px #0001}button,input{padding:9px;border:1px solid #ccd4df;border-radius:7px}input{width:min(340px,90%)}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere}th{background:#f1f5f9;position:sticky;top:0}.wrap{overflow:auto;max-height:75vh}.muted{color:#64748b;font-size:12px}</style><h1>ðŸ“š DOB / ID Mapping List</h1><p class="muted">à¦²à§‹à¦•à¦¾à¦² à¦¬à¦Ÿ à¦¡à¦¾à¦Ÿà¦¾à¦¬à§‡à¦¸à§‡à¦° à¦†à¦¬à§‡à¦¦à¦¨, DOB, BRN/ID, Customer ID à¦à¦¬à¦‚ stateà¥¤</p><div class="card"><div class="bar"><input id="q" placeholder="ID / DOB / customer à¦–à§à¦à¦œà§à¦¨"><button onclick="loadRows()">Refresh</button><span id="count"></span></div><div class="wrap"><table><thead><tr><th>à¦†à¦¬à§‡à¦¦à¦¨/Session ID</th><th>BRN/ID</th><th>DOB</th><th>Customer WhatsApp ID</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div><script>let all=[];function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function loadRows(){try{const r=await fetch('/api/application-mappings',{cache:'no-store'});const j=await r.json();all=j.rows||[];render()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="5">à¦²à§‹à¦¡ à¦¹à§Ÿà¦¨à¦¿: '+esc(e.message)+'</td></tr>'}}function render(){const q=document.getElementById('q').value.toLowerCase();const rows=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));document.getElementById('count').textContent='à¦®à§‹à¦Ÿ '+rows.length+'à¦Ÿà¦¿';document.getElementById('rows').innerHTML=rows.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.brn||'-')+'</td><td>'+esc(x.dob||'-')+'</td><td>'+esc(x.customer||'-')+'</td><td>'+esc(x.state||'-')+'</td></tr>').join('')||'<tr><td colspan="5">à¦•à§‹à¦¨à§‹ à¦°à§‡à¦•à¦°à§à¦¡ à¦¨à§‡à¦‡</td></tr>'}document.getElementById('q').addEventListener('input',render);loadRows();setInterval(loadRows,15000)</script></html>`}
+function applicationMappingsHtml(){return `<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DOB / ID Mapping</title><style>body{font-family:system-ui,sans-serif;margin:18px;background:#f5f7fb;color:#172033}h1{font-size:22px}.card{background:white;padding:14px;border-radius:12px;box-shadow:0 2px 12px #0001}button,input{padding:9px;border:1px solid #ccd4df;border-radius:7px}input{width:min(340px,90%)}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere}th{background:#f1f5f9;position:sticky;top:0}.wrap{overflow:auto;max-height:75vh}.muted{color:#64748b;font-size:12px}</style><h1>📚 DOB / ID Mapping List</h1><p class="muted">লোকাল বট ডাটাবেসের আবেদন, DOB, BRN/ID, Customer ID এবং state।</p><div class="card"><div class="bar"><input id="q" placeholder="ID / DOB / customer খুঁজুন"><button onclick="loadRows()">Refresh</button><span id="count"></span></div><div class="wrap"><table><thead><tr><th>আবেদন/Session ID</th><th>BRN/ID</th><th>DOB</th><th>Customer WhatsApp ID</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div><script>let all=[];function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function loadRows(){try{const r=await fetch('/api/application-mappings',{cache:'no-store'});const j=await r.json();all=j.rows||[];render()}catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="5">লোড হয়নি: '+esc(e.message)+'</td></tr>'}}function render(){const q=document.getElementById('q').value.toLowerCase();const rows=all.filter(x=>JSON.stringify(x).toLowerCase().includes(q));document.getElementById('count').textContent='মোট '+rows.length+'টি';document.getElementById('rows').innerHTML=rows.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.brn||'-')+'</td><td>'+esc(x.dob||'-')+'</td><td>'+esc(x.customer||'-')+'</td><td>'+esc(x.state||'-')+'</td></tr>').join('')||'<tr><td colspan="5">কোনো রেকর্ড নেই</td></tr>'}document.getElementById('q').addEventListener('input',render);loadRows();setInterval(loadRows,15000)</script></html>`}
 
 async function route(req, res) {
   if (req.method === 'GET' && req.url === '/health') return res.end(JSON.stringify({ ok: true, name: 'v154-playwright-bdris-bot' }));
@@ -2823,7 +2823,7 @@ async function route(req, res) {
     res.setHeader('Content-Type','application/json; charset=utf-8');
     const query = new URL(req.url, `http://${HOST}:${PORT}`).searchParams;
     const token = String(query.get('token') || '');
-    if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) return res.end(JSON.stringify({ok:false,error:'Review token à¦¸à¦ à¦¿à¦• à¦¨à§Ÿ'}));
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) return res.end(JSON.stringify({ok:false,error:'Review token সঠিক নয়'}));
     const application = [...applicationSessions.values()].find(item => String(item?.reviewToken || '') === token);
     const draft = [...sessions.values()].find(item => String(item?.reviewToken || '') === token);
     const current = application || draft;
@@ -2855,11 +2855,11 @@ async function route(req, res) {
       if (alreadyActive) {
         if(Array.isArray(session.preparedDocuments)&&session.preparedDocuments.length===2){
           if(!session.preparedUploadStarted&&!uploadLocks.get(jid)) uploadPreparedDocuments(session,jid).catch(async error=>{
-            await send(jid, session.lastStageError?.detail && Date.now()-session.lastStageError.at<120000 ? `BDRIS ${session.lastStageError.stage} à¦§à¦¾à¦ªà§‡ à¦¥à§‡à¦®à§‡à¦›à§‡: ${session.lastStageError.detail}` : 'Document upload à¦¬à§à¦¯à¦°à§à¦¥: '+error.message);
+            await send(jid, session.lastStageError?.detail && Date.now()-session.lastStageError.at<120000 ? `BDRIS ${session.lastStageError.stage} ধাপে থেমেছে: ${session.lastStageError.detail}` : 'Document upload ব্যর্থ: '+error.message);
           });
         }else{
           const nextNo = (session.doc || 0) + 1;
-          send(jid, `à¦†à¦¬à§‡à¦¦à¦¨ ${session.shortId}: Document page readyà¥¤ ${nextNo === 1 ? 'à¦ªà¦¿à¦¤à¦¾/à¦®à¦¾à¦¤à¦¾' : 'à¦šà¦¿à¦•à¦¿à§Žà¦¸à¦¾'} Document à¦ªà¦¾à¦ à¦¾à¦¨à¥¤`);
+          send(jid, `আবেদন ${session.shortId}: Document page ready। ${nextNo === 1 ? 'à¦ªà¦¿à¦¤à¦¾/à¦®à¦¾à¦¤à¦¾' : 'à¦šà¦¿à¦•à¦¿à§Žà¦¸à¦¾'} Document পাঠান।`);
         }
       }
     }
@@ -2874,7 +2874,7 @@ const server = http.createServer((req, res) => {
 });
 server.on('error', error => {
   if (error.code === 'EADDRINUSE') {
-    console.error(`Port ${PORT} à¦…à¦¨à§à¦¯ program à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦›à§‡à¥¤ à¦¸à§‡à¦Ÿà¦¿ à¦¬à¦¨à§à¦§ à¦•à¦°à§‡ Bot à¦†à¦¬à¦¾à¦° à¦šà¦¾à¦²à¦¾à¦¨à¥¤`);
+    console.error(`Port ${PORT} অন্য program ব্যবহার করছে। সেটি বন্ধ করে Bot আবার চালান।`);
     process.exitCode = 1;
   }
   else console.error('Bridge server error:', error);
@@ -2970,14 +2970,14 @@ function acquireWhatsAppProcessLock() {
     }
 
     if (alive) {
-      console.error(`à¦à¦‡ Baileys auth session à¦‡à¦¤à¦¿à¦®à¦§à§à¦¯à§‡ à¦…à¦¨à§à¦¯ Bot process à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦›à§‡ (PID ${pid})à¥¤`);
-      console.error('à¦¦à§à¦¬à¦¿à¦¤à§€à§Ÿ Bot à¦šà¦¾à¦²à¦¾à¦¨à§‹ à¦¹à§Ÿà¦¨à¦¿, à¦•à¦¾à¦°à¦£ à¦à¦¤à§‡ WhatsApp connection closed â†’ 440 (connectionReplaced) à¦¹à¦¤à§‡ à¦ªà¦¾à¦°à§‡à¥¤');
+      console.error(`এই Baileys auth session ইতিমধ্যে অন্য Bot process ব্যবহার করছে (PID ${pid})।`);
+      console.error('দ্বিতীয় Bot চালানো হয়নি, কারণ এতে WhatsApp connection closed → 440 (connectionReplaced) হতে পারে।');
       return false;
     }
 
     try { fs.unlinkSync(AUTH_LOCK_FILE); }
     catch (removeError) {
-      console.error('à¦ªà§à¦°à§‹à¦¨à§‹ WhatsApp lock à¦«à¦¾à¦‡à¦² à¦¸à¦°à¦¾à¦¨à§‹ à¦¯à¦¾à§Ÿà¦¨à¦¿:', removeError.message);
+      console.error('পুরোনো WhatsApp lock ফাইল সরানো যায়নি:', removeError.message);
       return false;
     }
     whatsappLockFd = fs.openSync(AUTH_LOCK_FILE, 'wx');
@@ -3042,7 +3042,7 @@ async function startWhatsApp(externalSocket = null) {
       if (socket !== currentSocket || generation !== whatsappGeneration) return;
 
       if (update.qr) {
-        console.log('WhatsApp QR scan à¦•à¦°à§à¦¨:');
+        console.log('WhatsApp QR scan করুন:');
         qrcode.generate(update.qr, { small: true });
       }
 
@@ -3063,17 +3063,17 @@ async function startWhatsApp(externalSocket = null) {
           // 440 means another WhatsApp connection replaced this socket.
           // Reconnecting immediately would create another competing socket
           // and can produce an endless 440 loop.
-          console.error('WhatsApp connection closed â†’ 440 (connectionReplaced).');
-          console.error('à¦à¦‡ auth session à¦…à¦¨à§à¦¯ Baileys socket/process à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦›à§‡ à¦•à¦¿ à¦¨à¦¾ à¦ªà¦°à§€à¦•à§à¦·à¦¾ à¦•à¦°à§à¦¨à¥¤ Bot auto-reconnect à¦•à¦°à¦¬à§‡ à¦¨à¦¾à¥¤');
+          console.error('WhatsApp connection closed → 440 (connectionReplaced).');
+          console.error('এই auth session অন্য Baileys socket/process ব্যবহার করছে কি না পরীক্ষা করুন। Bot auto-reconnect করবে না।');
           return;
         }
 
         if (isLoggedOut) {
-          console.error('WhatsApp logged out. à¦†à¦¬à¦¾à¦° QR scan à¦•à¦°à¦¤à§‡ à¦¹à¦¬à§‡à¥¤');
+          console.error('WhatsApp logged out. আবার QR scan করতে হবে।');
           return;
         }
 
-        console.warn(`WhatsApp connection closed (code ${statusCode || 'unknown'}). 3s à¦ªà¦°à§‡ reconnect à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦¹à¦¬à§‡à¥¤`);
+        console.warn(`WhatsApp connection closed (code ${statusCode || 'unknown'}). 3s পরে reconnect চেষ্টা হবে।`);
         scheduleWhatsAppReconnect(generation, 3000);
       }
     });
@@ -3116,17 +3116,17 @@ async function startWhatsApp(externalSocket = null) {
         }
       }
       // V258: a numeric reply resumes only this sender's pinned BDRIS session.
-      const childNumber=text.replace(/[à§¦-à§¯]/g,d=>String('à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(d))).trim();
+      const childNumber=text.replace(/[à§¦-à§¯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim();
       const pendingChild=[...applicationSessions.values()].filter(a=>a?.jid===jid&&a.pendingChildOrder===true&&!['cancelled','completed'].includes(a.state));
       if(!reacted && pendingChild.length && /^(?:[1-9]|10|11)$/.test(childNumber)){
-        if(pendingChild.length!==1){await send(jid,'à¦à¦•à¦¾à¦§à¦¿à¦• à¦†à¦¬à§‡à¦¦à¦¨ à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦®à§‡à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ à¦†à¦›à§‡à¥¤ à¦¸à¦ à¦¿à¦• à¦†à¦¬à§‡à¦¦à¦¨à¦Ÿà¦¿ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à¦¾ à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨à¥¤');continue;}
+        if(pendingChild.length!==1){await send(jid,'একাধিক আবেদন সন্তান ক্রমের অপেক্ষায় আছে। সঠিক আবেদনটি নির্বাচন করা প্রয়োজন।');continue;}
         const app=pendingChild[0];
         try{
           const result=await requestPlaywright(jid,'CHILD_ORDER_REPLY',{sessionKey:app.sessionKey,value:childNumber},20000);
-          if(result?.ok===false)throw new Error(result.error||'BDRIS à¦¸à¦‚à¦–à§à¦¯à¦¾ à¦¨à§‡à§Ÿà¦¨à¦¿');
+          if(result?.ok===false)throw new Error(result.error||'BDRIS সংখ্যা নেয়নি');
           app.pendingChildOrder=false;applicationSessions.set(app.sessionKey,app);persistState();
-          await send(jid,`âœ… à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦® ${childNumber} BDRIS-à¦ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦§à¦¾à¦ª à¦¯à¦¾à¦šà¦¾à¦‡ à¦¹à¦šà§à¦›à§‡à¥¤`);
-        }catch(error){await send(jid,'à¦¸à¦¨à§à¦¤à¦¾à¦¨ à¦•à§à¦°à¦® à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message);}
+          await send(jid,`✅ সন্তান ক্রম ${childNumber} BDRIS-এ পাঠানো হয়েছে। পরবর্তী ধাপ যাচাই হচ্ছে।`);
+        }catch(error){await send(jid,'সন্তান ক্রম পাঠানো যায়নি: '+error.message);}
         continue;
       }
       // V290: the inner V153 authorization gate must recognize the same office
@@ -3147,7 +3147,7 @@ async function startWhatsApp(externalSocket = null) {
         !['idle','completed','cancelled','failed','error','preview-error'].includes(String(session.state||'idle'));
       // Non-command traffic must never revive/continue a legacy or another-ID session.
       // Reactions are handled below because office/review reaction is itself an explicit user action.
-      // V171: bare replies such as `3` after `/à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦¬à¦¾à¦¦` or `/à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦²`
+      // V171: bare replies such as `3` after `/প্রোফাইল বাদ` or `/প্রোফাইল`
       // are explicit continuations of the profile menu. They must pass this gate
       // even though they are not slash commands and do not carry application authority.
       // V214: /Cancel must always be accepted, including idle /à¦†à¦¬à§‡à¦¦à¦¨ and pending office menus.
@@ -3161,7 +3161,7 @@ async function startWhatsApp(externalSocket = null) {
         revokeSessionAuthority(jid,current,'user-cancel');
         sessions.set(jid,current);
         persistState();
-        await send(jid,hadPending?'â›” /à¦†à¦¬à§‡à¦¦à¦¨ à¦¬à¦¾à¦¤à¦¿à¦² à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦—à§‡à¦° à¦•à¦®à¦¾à¦¨à§à¦¡, Review à¦“ Reaction à¦†à¦° à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦•à¦°à¦¬à§‡ à¦¨à¦¾à¥¤':'âœ… /Cancel à¦—à§à¦°à¦¹à¦£ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦•à§‹à¦¨à§‹ à¦†à¦¬à§‡à¦¦à¦¨ à¦šà¦¾à¦²à§ à¦¨à§‡à¦‡à¥¤');
+        await send(jid,hadPending?'⛔ /আবেদন বাতিল হয়েছে। আগের কমান্ড, Review ও Reaction আর আবেদন শুরু করবে না।':'✅ /Cancel গ্রহণ করা হয়েছে। কোনো আবেদন চালু নেই।');
         // Do not make the cancellation acknowledgement wait for Chrome/CDP timeouts.
         cancelCurrentWorkflow(jid).catch(error=>console.warn('[V214 CANCEL CLEANUP]',error?.stack||error));
         continue;
@@ -3191,7 +3191,7 @@ async function startWhatsApp(externalSocket = null) {
            String(reacted.key?.id||'')===String(countrySession.pendingForeignCountryMessageId||'') &&
            String(reacted.text||'').trim()){
           const foreign=countrySession.pendingForeignCountryCandidate;
-          if(!foreign){countrySession.state='birthplace-district-required';sessions.set(jid,countrySession);persistState();await send(jid,'âš ï¸ à¦¦à§‡à¦¶à§‡à¦° à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦¦à§‡à¦¶ à¦†à¦¬à¦¾à¦° à¦²à¦¿à¦–à§à¦¨à¥¤');continue;}
+          if(!foreign){countrySession.state='birthplace-district-required';sessions.set(jid,countrySession);persistState();await send(jid,'⚠️ দেশের প্রস্তাব পাওয়া যায়নি। জন্মস্থানের দেশ আবার লিখুন।');continue;}
           countrySession.parserResult=countrySession.parserResult||{data:countrySession.data||{},addressCandidates:[]};
           countrySession.parserResult.addressCandidates=[foreign];
           countrySession.candidateIndex=0;
@@ -3199,17 +3199,17 @@ async function startWhatsApp(externalSocket = null) {
           delete countrySession.pendingForeignCountryCandidate;
           delete countrySession.pendingForeignCountryMessageId;
           sessions.set(jid,countrySession);persistState();
-          await send(jid,`âœ… ${foreign.label.replace(' â€” à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨','')} à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Review-à¦¤à§‡ à¦¬à¦¾à¦•à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤`);
+          await send(jid,`✅ ${foreign.label.replace(' â€” à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨','')} নির্বাচন করা হয়েছে। Review-তে বাকি জন্মস্থানের ঠিকানা যাচাই করুন।`);
           await finishReactReview(jid,countrySession);
           continue;
         }
         if(!submittedApplicationReactionMap.has(String(reacted.key?.id||'')))console.log('[REACTION APPLICATION ID NOT REGISTERED]',String(reacted.key?.id||''));
-        if(await handleSubmittedApplicationReaction(jid,[reacted.key?.id].filter(Boolean),reacted.text).catch(error=>{send(jid,'Application Office reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message);return false;})) continue;
-        if(await handleOfficeCommandReaction(jid,[reacted.key?.id],reacted.text).catch(error=>{send(jid,'Office command reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message);return false;})) continue;
-        if(await handleOfficeFormatDocumentReaction(jid,[reacted.key?.id],reacted.text,reacted.key?.remoteJid||jid).catch(error=>{send(jid,'Document reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message);return false;})) continue;
-        if(await handleGenderReaction(jid,reacted.key?.id,reacted.text).catch(error=>{send(jid,'à¦²à¦¿à¦™à§à¦— reaction à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message);return false;})) continue;
+        if(await handleSubmittedApplicationReaction(jid,[reacted.key?.id].filter(Boolean),reacted.text).catch(error=>{send(jid,'Application Office reaction নেওয়া যায়নি: '+error.message);return false;})) continue;
+        if(await handleOfficeCommandReaction(jid,[reacted.key?.id],reacted.text).catch(error=>{send(jid,'Office command reaction নেওয়া যায়নি: '+error.message);return false;})) continue;
+        if(await handleOfficeFormatDocumentReaction(jid,[reacted.key?.id],reacted.text,reacted.key?.remoteJid||jid).catch(error=>{send(jid,'Document reaction নেওয়া যায়নি: '+error.message);return false;})) continue;
+        if(await handleGenderReaction(jid,reacted.key?.id,reacted.text).catch(error=>{send(jid,'লিঙ্গ reaction নেওয়া যায়নি: '+error.message);return false;})) continue;
         await handleReviewReaction(jid,reacted.key?.id,reacted.text)
-          .catch(error=>send(jid,'Reaction-à¦à¦° à¦ªà¦°à§‡ Document à¦§à¦¾à¦ª à¦¶à§à¦°à§ à¦¹à§Ÿà¦¨à¦¿: '+error.message));
+          .catch(error=>send(jid,'Reaction-এর পরে Document ধাপ শুরু হয়নি: '+error.message));
         continue;
       }
       // V254: a configured group behaves as if the owner had typed its office command.
@@ -3226,7 +3226,7 @@ async function startWhatsApp(externalSocket = null) {
       }
       if (/^\/otp\s*keper$/iu.test(text) || /^\/otp\s*keeper$/iu.test(text)) {
         try{await startManualOtpKeeper(jid);}
-        catch(error){await send(jid,'OTP Keeper à¦šà¦¾à¦²à§ à¦¹à§Ÿà¦¨à¦¿: '+error.message);}
+        catch(error){await send(jid,'OTP Keeper চালু হয়নি: '+error.message);}
         continue;
       }
       if (/^\/à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦²(?:\s|$)/u.test(text)) {
@@ -3238,23 +3238,23 @@ async function startWhatsApp(externalSocket = null) {
         const choiceText=String(text||'').trim();
         if(/^cancel$/i.test(choiceText)){
           session.state='idle';delete session.profileReleaseChoices;delete session.profileReleaseRequestedAt;sessions.set(jid,session);persistState();
-          await send(jid,'Profile lock à¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à¦¾ à¦¹à§Ÿà¦¨à¦¿à¥¤');continue;
+          await send(jid,'Profile lock বাতিল করা হয়নি।');continue;
         }
         const choices=Array.isArray(session.profileReleaseChoices)?session.profileReleaseChoices:[];
         if(/^à¦¸à¦¬$/u.test(choiceText)){
           let apps=0,assigns=0;
           for(const id of choices){const r=releaseProfileState(id);apps+=r.applications;assigns+=r.assignments;}
           const refreshed=sessions.get(jid)||session;refreshed.state='idle';delete refreshed.profileReleaseChoices;delete refreshed.profileReleaseRequestedAt;sessions.set(jid,refreshed);persistState();
-          await send(jid,`âœ… ${choices.length}à¦Ÿà¦¿ Profile-à¦à¦° lock/assignment à¦›à¦¾à§œà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Application lock: ${apps}, assignment: ${assigns}à¥¤ Playwright session à¦¬à¦¨à§à¦§ à¦¹à§Ÿà§‡à¦›à§‡à¥¤`);continue;
+          await send(jid,`✅ ${choices.length}টি Profile-এর lock/assignment ছাড়া হয়েছে। Application lock: ${apps}, assignment: ${assigns}। Playwright session বন্ধ হয়েছে।`);continue;
         }
         if(/^[1-9][0-9]*$/u.test(choiceText)){
           const id=choices[Number(choiceText)-1]||'';
-          if(!id){await send(jid,'à¦²à¦¿à¦¸à§à¦Ÿà§‡à¦° à¦¸à¦ à¦¿à¦• à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');continue;}
+          if(!id){await send(jid,'লিস্টের সঠিক নম্বর দিন।');continue;}
           const label=profileDisplay(id),r=releaseProfileState(id);
           const refreshed=sessions.get(jid)||session;refreshed.state='idle';delete refreshed.profileReleaseChoices;delete refreshed.profileReleaseRequestedAt;sessions.set(jid,refreshed);persistState();
-          await send(jid,`âœ… ${label} à¦›à¦¾à§œà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Application lock: ${r.applications}, assignment: ${r.assignments}à¥¤ Playwright session à¦¬à¦¨à§à¦§ à¦¹à§Ÿà§‡à¦›à§‡à¥¤`);continue;
+          await send(jid,`✅ ${label} ছাড়া হয়েছে। Application lock: ${r.applications}, assignment: ${r.assignments}। Playwright session বন্ধ হয়েছে।`);continue;
         }
-        await send(jid,'Profile à¦¬à¦¾à¦¦ à¦¦à¦¿à¦¤à§‡ à¦²à¦¿à¦¸à§à¦Ÿà§‡à¦° à¦¨à¦®à§à¦¬à¦°, à¦¸à¦¬, à¦…à¦¥à¦¬à¦¾ cancel à¦²à¦¿à¦–à§à¦¨à¥¤');continue;
+        await send(jid,'Profile বাদ দিতে লিস্টের নম্বর, সব, অথবা cancel লিখুন।');continue;
       }
       // V149: after /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦², a bare list number selects that live profile.
       if (/^[1-9][0-9]*$/u.test(text) && session.state === 'profile-choice') {
@@ -3267,17 +3267,17 @@ async function startWhatsApp(externalSocket = null) {
         const occupied=new Set([...applicationSessions.values()]
           .filter(item=>!['cancelled','completed'].includes(item.state))
           .map(item=>item.profileId).filter(Boolean));
-        await send(jid, `Playwright Browser session: ${ids.length}; à¦–à¦¾à¦²à¦¿: ${ids.filter(id=>!occupied.has(id)).length}; à¦†à¦ªà¦¨à¦¾à¦° à¦œà¦¨à§à¦¯ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à¦¬à§‡: ${availableApplicationProfile(jid)?'à¦¹à§à¦¯à¦¾à¦':'à¦¨à¦¾'}à¥¤ à¦¸à§‡à¦Ÿ à¦•à¦°à¦¤à§‡ /à¦ªà§à¦°à§‹à¦«à¦¾à¦‡à¦² à¦²à¦¿à¦–à§à¦¨à¥¤`);
+        await send(jid, `Playwright Browser session: ${ids.length}; খালি: ${ids.filter(id=>!occupied.has(id)).length}; আপনার জন্য পাওয়া যাবে: ${availableApplicationProfile(jid)?'à¦¹à§à¦¯à¦¾à¦':'à¦¨à¦¾'}। সেট করতে /প্রোফাইল লিখুন।`);
         continue;
       }
       if (/^\/(verify|brc-verify|à¦­à§‡à¦°à¦¿à¦«à¦¾à¦‡)$/i.test(text)) {
         sessions.set(jid, { state: 'verify-images', commandAuthorized:true, authorizedJid:jid, commandStartedAt:Date.now() });
         persistState();
-        await send(jid, `ðŸ“· à¦à¦–à¦¨ à¦¯à¦¤à¦—à§à¦²à§‹ BRC Image à¦ªà¦¾à¦ à¦¾à¦¤à§‡ à¦šà¦¾à¦¨ à¦ªà¦¾à¦ à¦¾à¦¨à¥¤ à§§à§¦/à§§à§¦à§¦ à¦¨à§Ÿ, à¦¬à§œ batch-à¦“ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à¦¬à§‡ (à¦¸à¦°à§à¦¬à§‹à¦šà§à¦š ${VERIFY_MAX_IMAGES})à¥¤ BRN + DOB OCR à¦¹à§Ÿà§‡ Verification Server-à¦ à¦¯à¦¾à¦¬à§‡à¥¤ à¦¶à§‡à¦·à§‡ /verify-done à¦ªà¦¾à¦ à¦¾à¦²à§‡ à¦¸à¦™à§à¦—à§‡ à¦¸à¦™à§à¦—à§‡ batch à¦¶à§à¦°à§ à¦¹à¦¬à§‡à¥¤`);
+        await send(jid, `📷 এখন যতগুলো BRC Image পাঠাতে চান পাঠান। ১০/১০০ নয়, বড় batch-ও নেওয়া যাবে (সর্বোচ্চ ${VERIFY_MAX_IMAGES})। BRN + DOB OCR হয়ে Verification Server-এ যাবে। শেষে /verify-done পাঠালে সঙ্গে সঙ্গে batch শুরু হবে।`);
         continue;
       }
       if (/^\/verify-done$/i.test(text)) {
-        if (sessions.get(jid)?.state !== 'verify-images') { await send(jid, 'à¦†à¦—à§‡ /verify à¦ªà¦¾à¦ à¦¾à¦¨à¥¤'); continue; }
+        if (sessions.get(jid)?.state !== 'verify-images') { await send(jid, 'আগে /verify পাঠান।'); continue; }
         const timer=verifyBatchTimers.get(jid); if(timer) clearTimeout(timer);
         await finishVerifyBatch(jid);
         sessions.set(jid, { state: 'idle', commandAuthorized:false, authorizedJid:'' });
@@ -3286,7 +3286,7 @@ async function startWhatsApp(externalSocket = null) {
       }
       if(hasImageMedia(message)&&session.state==='verify-images'){
         try { await queueVerifyImage(message,jid); }
-        catch(error){ await send(jid,'Verify Image à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message); }
+        catch(error){ await send(jid,'Verify Image নেওয়া যায়নি: '+error.message); }
         continue;
       }
       if(/^\/start-reviewed$/i.test(text)&&session.reviewCommand&&session.state==='address'){
@@ -3300,7 +3300,7 @@ async function startWhatsApp(externalSocket = null) {
       const commandText = suppressCertificatePrefix ? text.slice(1) : text;
       const numericOfficeShortcut = commandText.match(/^\/\s*([à§¦-à§¯0-9]{1,2})(?=\s*(?:\/|$))(.*)$/u);
       if (numericOfficeShortcut) {
-        const number = numericOfficeShortcut[1].replace(/[à§¦-à§¯]/g,c=>String('à§¦à§§à§¨à§©à§ªà§«à§¬à§­à§®à§¯'.indexOf(c)));
+        const number = numericOfficeShortcut[1].replace(/[à§¦-à§¯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c)));
         const tail = numericOfficeShortcut[2].trim();
         const expanded = (suppressCertificatePrefix?'//':'/') + '\u0986\u09ac\u09c7\u09a6\u09a8 \u099c\u09cb\u09a8-' + number.padStart(2,'0') + tail;
         const started = await beginOfficeApplicationCommand(jid,expanded);
@@ -3319,7 +3319,7 @@ async function startWhatsApp(externalSocket = null) {
         let knownOffice = false;
         try { reactApplication.findOffice(officeName); knownOffice=true; } catch (_) {}
         if (knownOffice) {
-          const started=await beginOfficeApplicationCommand(jid,`${suppressCertificatePrefix?'//':'/'}à¦†à¦¬à§‡à¦¦à¦¨ ${officeName}${suffix}`);
+          const started=await beginOfficeApplicationCommand(jid,`${suppressCertificatePrefix?'//':'/'}আবেদন ${officeName}${suffix}`);
           if (started) {
             const quoted=quotedTextOf(message);
             if(quoted) await ingestQuotedFormatAfterCommand(jid,quoted);
@@ -3337,27 +3337,27 @@ async function startWhatsApp(externalSocket = null) {
         const current=sessions.get(jid);
         const active=current?.state==='retry-await-choice'?current:(activeOtpSessions.get(jid) || [...applicationSessions.values()].find(item=>item?.jid===jid&&!['completed','cancelled','abandoned-on-restart','retry-paused'].includes(String(item.state||''))) || current);
         if(!active || !active.data?.person){
-          await send(jid,'â„¹ï¸ Retry à¦•à¦°à¦¾à¦° à¦®à¦¤à§‹ Verified JSON-à¦¸à¦¹ à¦†à¦¬à§‡à¦¦à¦¨ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+          await send(jid,'ℹ️ Retry করার মতো Verified JSON-সহ আবেদন পাওয়া যায়নি');
           continue;
         }
         // Never restart an application after BDRIS has accepted the OTP submit.
         if(active.state==='completed' || active.applicationNumber || ['clicking','clicked','confirmed'].includes(String(active.submitPhase||'')) || active.state==='submitting-otp'){
-          await send(jid,'âš ï¸ à¦à¦‡ à¦†à¦¬à§‡à¦¦à¦¨à§‡à¦° Submit à¦‡à¦¤à¦¿à¦®à¦§à§à¦¯à§‡ à¦¶à§à¦°à§/à¦¸à¦®à§à¦ªà¦¨à§à¦¨ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Duplicate à¦†à¦¬à§‡à¦¦à¦¨ à¦à§œà¦¾à¦¤à§‡ /retry à¦¬à¦¨à§à¦§ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦—à§‡ BDRIS-à¦à¦° à¦«à¦²à¦¾à¦«à¦² à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤');
+          await send(jid,'⚠️ এই আবেদনের Submit ইতিমধ্যে শুরু/সম্পন্ন হয়েছে। Duplicate আবেদন এড়াতে /retry বন্ধ রাখা হয়েছে। আগে BDRIS-এর ফলাফল যাচাই করুন।');
           continue;
         }
         if(active.retryReviewInFlight || active.state==='retry-await-choice'){
-          await send(jid,'â„¹ï¸ /retry Review link à¦‡à¦¤à¦¿à¦®à¦§à§à¦¯à§‡ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ React Review-à¦¤à§‡ à¦¤à¦¥à§à¦¯ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§‡ Approve à¦•à¦°à§à¦¨à¥¤');
+          await send(jid,'ℹ️ /retry Review link ইতিমধ্যে তৈরি হয়েছে। React Review-তে তথ্য যাচাই করে Approve করুন।');
           continue;
         }
         if(!active.retryReady && !active.sessionKey && !active.retryDocuments?.length && !active.preparedDocuments?.length){
-          await send(jid,'â„¹ï¸ Retry à¦•à¦°à¦¾à¦° à¦®à¦¤à§‹ à¦¬à§à¦¯à¦°à§à¦¥/à¦šà¦²à¦®à¦¾à¦¨ à¦†à¦¬à§‡à¦¦à¦¨ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿');
+          await send(jid,'ℹ️ Retry করার মতো ব্যর্থ/চলমান আবেদন পাওয়া যায়নি');
           continue;
         }
         try{
           // Build Review from the existing verified JSON/source text. No BDRIS
           // page or screenshot is needed; pause the old tab before waiting for consent.
           const reviewSource={...active,parserResult:active.parserResult||{data:active.data,addressCandidates:[]},raw:String(active.raw||'')};
-          if(!reviewSource.raw.trim())throw new Error('à¦†à¦¬à§‡à¦¦à¦¨à§‡à¦° à¦®à§‚à¦² Format à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿; à¦®à§‚à¦² à¦²à§‡à¦–à¦¾ à¦›à¦¾à§œà¦¾ à¦¨à¦¿à¦°à¦¾à¦ªà¦¦ Review à¦¤à§ˆà¦°à¦¿ à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡ à¦¨à¦¾');
+          if(!reviewSource.raw.trim())throw new Error('আবেদনের মূল Format পাওয়া যায়নি; মূল লেখা ছাড়া নিরাপদ Review তৈরি করা যাবে না');
           const review=await reactApplication.createReview(reviewSource);
           active.retryReviewToken=review.token;
           active.retryReviewInFlight=true;
@@ -3373,7 +3373,7 @@ async function startWhatsApp(externalSocket = null) {
           active.profileLeaseActive=false;active.profileId='';
           active.state='retry-await-choice';
           sessions.set(jid,active);persistState();
-          await send(jid,'â¸ï¸ à¦¬à¦°à§à¦¤à¦®à¦¾à¦¨ à¦†à¦¬à§‡à¦¦à¦¨ à¦¥à¦¾à¦®à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦•à§‹à¦¨à§‹ screenshot à¦²à¦¾à¦—à¦¬à§‡ à¦¨à¦¾à¥¤ à¦¨à¦¿à¦šà§‡à¦° React Review-à¦¤à§‡ à¦®à§‚à¦² à¦²à§‡à¦–à¦¾, à¦¨à¦¾à¦®, à¦œà¦¨à§à¦®à¦¤à¦¾à¦°à¦¿à¦– à¦“ Geo Data à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§‡ Approve à¦•à¦°à§à¦¨à¥¤ Approve à¦¨à¦¾ à¦•à¦°à¦¾ à¦ªà¦°à§à¦¯à¦¨à§à¦¤ à¦†à¦¬à§‡à¦¦à¦¨ à¦†à¦¬à¦¾à¦° à¦¶à§à¦°à§ à¦¹à¦¬à§‡ à¦¨à¦¾à¥¤');
+          await send(jid,'⏸️ বর্তমান আবেদন থামানো হয়েছে। কোনো screenshot লাগবে না। নিচের React Review-তে মূল লেখা, নাম, জন্মতারিখ ও Geo Data যাচাই করে Approve করুন। Approve না করা পর্যন্ত আবেদন আবার শুরু হবে না।');
           void (async()=>{
             const deadline=Date.now()+300000;let base='';
             while(Date.now()<deadline&&!base){
@@ -3381,14 +3381,14 @@ async function startWhatsApp(externalSocket = null) {
               catch(error){console.warn('[RETRY REVIEW] link readiness:',error.message);}
               if(!base)await new Promise(resolve=>setTimeout(resolve,2000));
             }
-            if(base)await send(jid,`ðŸ”— à¦†à¦¬à§‡à¦¦à¦¨ à¦¯à¦¾à¦šà¦¾à¦‡/à¦¸à¦‚à¦¶à§‹à¦§à¦¨ à¦•à¦°à§à¦¨: ${base}/?review=${encodeURIComponent(review.token)}${active.reviewCommand?.mode==='birthPresent'?'&copyPermanent=1':''}\n\nReact Review-à¦à¦° Approve à¦šà¦¾à¦ªà¦²à§‡ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à¦¾ JSON à¦¸à§‡à¦­ à¦¹à¦¬à§‡ à¦à¦¬à¦‚ à¦†à¦—à§‡à¦° Documents à¦°à§‡à¦–à§‡ à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦¹à¦¬à§‡à¥¤ à¦•à§‹à¦¨à§‹ à¦¤à¦¥à§à¦¯ à¦¨à¦¾ à¦¬à¦¦à¦²à¦¾à¦²à§‡à¦“ Approve à¦•à¦°à¦²à§‡à¦‡ à¦†à¦—à§‡à¦° JSON à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦¹à¦¬à§‡à¥¤`).catch(()=>{});
+            if(base)await send(jid,`🔗 আবেদন যাচাই/সংশোধন করুন: ${base}/?review=${encodeURIComponent(review.token)}${active.reviewCommand?.mode==='birthPresent'?'&copyPermanent=1':''}\n\nReact Review-এর Approve চাপলে যাচাই করা JSON সেভ হবে এবং আগের Documents রেখে আবেদন শুরু হবে। কোনো তথ্য না বদলালেও Approve করলেই আগের JSON ব্যবহার হবে।`).catch(()=>{});
             else console.warn('[RETRY REVIEW] Review URL was not ready within 5 minutes.');
           })();
         }catch(error){
           active.retryReviewInFlight=false;
           if(active.state==='retry-await-choice')active.state=active.sessionKey?'waiting-playwright':'address';
           sessions.set(jid,active);persistState();
-          await send(jid,'âš ï¸ /retry Review à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: '+error.message);
+          await send(jid,'⚠️ /retry Review তৈরি হয়নি: '+error.message);
         }
         continue;
       }
@@ -3397,12 +3397,12 @@ async function startWhatsApp(externalSocket = null) {
         sessions.set(jid, { state: 'json', commandAuthorized:true, authorizedJid:jid, commandStartedAt:Date.now() });
         persistState();
         await send(jid, cancelledCount
-          ? 'à¦†à¦—à§‡à¦° à¦…à¦¸à¦®à§à¦ªà§‚à¦°à§à¦£ à¦†à¦¬à§‡à¦¦à¦¨ à¦¬à¦¾à¦¤à¦¿à¦² à¦“ à¦¤à¦¾à¦° BDRIS tab à¦¬à¦¨à§à¦§ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦à¦–à¦¨ JSON à¦…à¦¥à¦¬à¦¾ à¦¯à§‡à¦•à§‹à¦¨à§‹ format-à¦ à¦†à¦¬à§‡à¦¦à¦¨à¦•à¦¾à¦°à§€à¦° à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦ à¦¾à¦¨à¥¤'
-          : 'JSON à¦…à¦¥à¦¬à¦¾ à¦¯à§‡à¦•à§‹à¦¨à§‹ format-à¦ à¦†à¦¬à§‡à¦¦à¦¨à¦•à¦¾à¦°à§€à¦° à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦ à¦¾à¦¨à¥¤');
+          ? 'আগের অসম্পূর্ণ আবেদন বাতিল ও তার BDRIS tab বন্ধ হয়েছে। এখন JSON অথবা যেকোনো format-এ আবেদনকারীর তথ্য পাঠান।'
+          : 'JSON অথবা যেকোনো format-এ আবেদনকারীর তথ্য পাঠান।');
         continue;
       }
       if(hasImageMedia(message)&&session.state==='json'&&!text){
-        await send(jid,'à¦†à¦—à§‡ JSON à¦…à¦¥à¦¬à¦¾ format à¦ªà¦¾à¦ à¦¾à¦¨à¥¤ à¦¤à¦¥à§à¦¯ à¦¨à§‡à¦“à§Ÿà¦¾à¦° à¦ªà¦°à§‡ Bot Document à¦šà¦¾à¦‡à¦¬à§‡à¥¤');
+        await send(jid,'আগে JSON অথবা format পাঠান। তথ্য নেওয়ার পরে Bot Document চাইবে।');
         continue;
       }
       if(session.state==='react-format'&&text){
@@ -3418,7 +3418,7 @@ async function startWhatsApp(externalSocket = null) {
         const botJids=[socket?.user?.id,socket?.user?.lid].filter(Boolean).map(value=>String(value).split(':')[0]);
         const botMentioned=mentionedJids.some(value=>botJids.includes(String(value).split(':')[0]));
         const formatMessageText=botMentioned?clean(text.replace(/@[\p{L}\p{M}\p{N}._-]+/gu,'')):text;
-        if(!formatMessageText){await send(jid,'à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿà§‡à¦° à¦²à§‡à¦–à¦¾ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ Format message-à¦ Reply/Quote à¦•à¦°à§‡ à¦¶à§à¦§à§ à¦à¦•à¦Ÿà¦¿ à¦¬à¦¾à¦‚à¦²à¦¾ à¦¬à¦¾ English à¦…à¦•à§à¦·à¦° à¦²à¦¿à¦–à§‡ Send à¦•à¦°à§à¦¨; @Bot mention à¦²à¦¾à¦—à¦¬à§‡ à¦¨à¦¾à¥¤');continue;}
+        if(!formatMessageText){await send(jid,'ফরম্যাটের লেখা পাওয়া যায়নি। Format message-এ Reply/Quote করে শুধু একটি বাংলা বা English অক্ষর লিখে Send করুন; @Bot mention লাগবে না।');continue;}
         // FORMAT FLOW RULES 1â€“3:
         // Keep the original WhatsApp text in session.raw, open document intake immediately,
         // and mark parserPending while requestParser works. Do not delay document reception.
@@ -3426,14 +3426,14 @@ async function startWhatsApp(externalSocket = null) {
         // Parsing may continue, but images sent immediately afterwards belong to this application.
         session.raw=formatMessageText;session.preReviewDocuments=true;session.collageEligible=true;
         session.state='collecting-documents';session.parserPending=true;sessions.set(jid,session);persistState();
-        await send(jid,'ðŸ“‹ à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ âœ“');
+        await send(jid,'📋 ফরম্যাট ✓');
         try{
           const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
-          if(parsed.fallback) await send(jid,'âš ï¸ API à¦¨à§‡à¦‡ â€¢ Local Rules');
+          if(parsed.fallback) await send(jid,'⚠️ API নেই • Local Rules');
           session.parserResult=parsed.result;session.parserOrigin=parsed.origin;session.parserCookie=parsed.cookie;session.data=parsed.result.data;session.parserPending=false;sessions.set(jid,session);persistState();
           await persistParsedFormatMapping(jid,session);
           await askMissingParentOrDocuments(jid,session);
-        }catch(error){session.parserPending=false;sessions.set(jid,session);persistState();await send(jid,'à¦«à¦°à¦®à§à¦¯à¦¾à¦Ÿ parse à¦¹à§Ÿà¦¨à¦¿: '+error.message);}
+        }catch(error){session.parserPending=false;sessions.set(jid,session);persistState();await send(jid,'ফরম্যাট parse হয়নি: '+error.message);}
         continue;
       }
       if(session.state==='waiting-parent-certificate'&&hasImageMedia(message)){
@@ -3445,12 +3445,12 @@ async function startWhatsApp(externalSocket = null) {
           if(session.parserResult?.data)session.parserResult.data[role]={...(session.parserResult.data[role]||{}),...accepted};
           delete session.pendingParentRole;sessions.set(jid,session);persistState();
           if(fields.brn && fields.birthDate){
-            await send(jid,`âœ… ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} BRN + DOB Gemini image à¦¥à§‡à¦•à§‡ à¦¨à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡: ${fields.brn} | ${fields.birthDate}`);
+            await send(jid,`✅ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} BRN + DOB Gemini image থেকে নেওয়া হয়েছে: ${fields.brn} | ${fields.birthDate}`);
             await askMissingParentOrDocuments(jid,session);
           }else{
             session.parentVisionManualRole=role; sessions.set(jid,session);persistState();
             const missing=[!fields.brn?'BRN':'',!fields.birthDate?'DOB':''].filter(Boolean).join(' + ');
-            await send(jid,`âš ï¸ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦›à¦¬à¦¿à¦¤à§‡ ${missing} à¦¨à¦¿à¦°à§à¦­à¦°à¦¯à§‹à¦—à§à¦¯à¦­à¦¾à¦¬à§‡ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦…à¦‚à¦¶ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡; à¦†à¦¬à¦¾à¦° à¦›à¦¬à¦¿ à¦²à¦¾à¦—à¦¬à§‡ à¦¨à¦¾à¥¤ Public Review link-à¦ à¦¶à§à¦§à§ missing à¦…à¦‚à¦¶ manually à¦ªà§‚à¦°à¦£ à¦•à¦°à§à¦¨à¥¤`);
+            await send(jid,`⚠️ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} ছবিতে ${missing} নির্ভরযোগ্যভাবে পাওয়া যায়নি। পাওয়া অংশ রাখা হয়েছে; আবার ছবি লাগবে না। Public Review link-এ শুধু missing অংশ manually পূরণ করুন।`);
             await finishReactReview(jid,session);
           }
         }catch(error){
@@ -3461,35 +3461,35 @@ async function startWhatsApp(externalSocket = null) {
           session.parentVisionManualRole=role;
           if(session.parserResult?.data) session.parserResult.data=session.data;
           sessions.set(jid,session);persistState();
-          await send(jid,`âš ï¸ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} à¦›à¦¬à¦¿à¦° BRN/DOB à¦¨à¦¿à¦°à§à¦­à¦°à¦¯à§‹à¦—à§à¦¯à¦­à¦¾à¦¬à§‡ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦†à¦¬à¦¾à¦° à¦›à¦¬à¦¿ à¦²à¦¾à¦—à¦¬à§‡ à¦¨à¦¾à¥¤ Public Review link-à¦ missing BRN/DOB manually à¦ªà§‚à¦°à¦£ à¦•à¦°à§à¦¨à¥¤`);
+          await send(jid,`⚠️ ${role==='father'?'à¦ªà¦¿à¦¤à¦¾à¦°':'à¦®à¦¾à¦¤à¦¾à¦°'} ছবির BRN/DOB নির্ভরযোগ্যভাবে পাওয়া যায়নি। আবার ছবি লাগবে না। Public Review link-এ missing BRN/DOB manually পূরণ করুন।`);
           try{ await finishReactReview(jid,session); }
-          catch(reviewError){ await send(jid,'Public Review à¦–à§‹à¦²à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+reviewError.message); }
+          catch(reviewError){ await send(jid,'Public Review খোলা যায়নি: '+reviewError.message); }
         }
         continue;
       }
       if(session.state==='birthplace-district-required'&&text){
         try{
           const candidate=reactApplication.districtFallbackCandidate(text)||reactApplication.countryFallbackCandidate(text);
-          if(!candidate){await send(jid,'à¦œà§‡à¦²à¦¾ à¦¬à¦¾ à¦¦à§‡à¦¶ à¦¶à¦¨à¦¾à¦•à§à¦¤ à¦¹à§Ÿà¦¨à¦¿à¥¤ à¦¬à¦¾à¦‚à¦²à¦¾à¦¦à§‡à¦¶à§‡à¦° à¦œà§‡à¦²à¦¾à¦° à¦¨à¦¾à¦® à¦…à¦¥à¦¬à¦¾ à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦¦à§‡à¦¶à§‡à¦° à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨ (à¦¯à§‡à¦®à¦¨: à¦Ÿà¦¾à¦™à§à¦—à¦¾à¦‡à¦² / à¦‡à¦Ÿà¦¾à¦²à¦¿)à¥¤');continue;}
+          if(!candidate){await send(jid,'জেলা বা দেশ শনাক্ত হয়নি। বাংলাদেশের জেলার নাম অথবা বিদেশি দেশের নাম লিখুন (যেমন: টাঙ্গাইল / ইটালি)।');continue;}
           session.parserResult.addressCandidates=[candidate];
           session.candidateIndex=0;
           session.state='react-format';sessions.set(jid,session);persistState();
-          await send(jid,candidate.address.country!=='1'?`ðŸŒ ${candidate.label} à¦¶à¦¨à¦¾à¦•à§à¦¤ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦¬à¦¿à¦¦à§‡à¦¶à¦¿ à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨à§‡à¦° à¦¬à¦¾à¦•à¦¿ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ Review-à¦¤à§‡ à¦ªà§‚à¦°à¦£/à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§‡ à¦¸à¦®à§à¦®à¦¤à¦¿ à¦¦à¦¿à¦¨à¥¤`:`ðŸ“ ${candidate.address.district} à¦œà§‡à¦²à¦¾à¦° Geo hierarchy à¦¥à§‡à¦•à§‡ à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬à¦¿à¦¤ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ Review-à¦¤à§‡ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§‡ à¦¸à¦®à§à¦®à¦¤à¦¿ à¦¦à¦¿à¦¨à¥¤`);
+          await send(jid,candidate.address.country!=='1'?`🌍 ${candidate.label} শনাক্ত হয়েছে। বিদেশি জন্মস্থানের বাকি ঠিকানা Review-তে পূরণ/যাচাই করে সম্মতি দিন।`:`📍 ${candidate.address.district} জেলার Geo hierarchy থেকে প্রস্তাবিত ঠিকানা তৈরি হয়েছে। Review-তে যাচাই করে সম্মতি দিন।`);
           await finishReactReview(jid,session);
-        }catch(error){session.state='birthplace-district-required';sessions.set(jid,session);persistState();await send(jid,'à¦œà§‡à¦²à¦¾à¦° Review à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: '+error.message+'à¥¤ à¦†à¦¬à¦¾à¦° à¦œà§‡à¦²à¦¾à¦° à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨à¥¤');}
+        }catch(error){session.state='birthplace-district-required';sessions.set(jid,session);persistState();await send(jid,'জেলার Review তৈরি হয়নি: '+error.message+'। আবার জেলার নাম লিখুন।');}
         continue;
       }
       if(session.state==='choose-district'&&text){
         const candidates=session.parserResult?.addressCandidates||[];
         const number=Number(normalizeDigits(text));
-        if(!Number.isInteger(number)||number<1||number>candidates.length){await send(jid,`à§§ à¦¥à§‡à¦•à§‡ ${candidates.length} à¦ªà¦°à§à¦¯à¦¨à§à¦¤ à¦à¦•à¦Ÿà¦¿ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨à¥¤`);continue;}
+        if(!Number.isInteger(number)||number<1||number>candidates.length){await send(jid,`১ থেকে ${candidates.length} পর্যন্ত একটি নম্বর লিখুন।`);continue;}
         try{
           session.candidateIndex=number-1;
           const login=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
-          if(login.fallback) await send(jid,'âš ï¸ API à¦¨à§‡à¦‡ â€¢ Local Rules');
+          if(login.fallback) await send(jid,'⚠️ API নেই • Local Rules');
           session.parserCookie=login.cookie;
           await finishReactReview(jid,session);
-        }catch(error){delete session.parserCookie;await send(jid,'React à¦›à¦¬à¦¿ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: '+error.message+'à¥¤ à¦œà§‡à¦²à¦¾à¦° à¦¨à¦®à§à¦¬à¦° à¦†à¦¬à¦¾à¦° à¦²à¦¿à¦–à§à¦¨à¥¤');}
+        }catch(error){delete session.parserCookie;await send(jid,'React ছবি তৈরি হয়নি: '+error.message+'। জেলার নম্বর আবার লিখুন।');}
         continue;
       }
       const otpSession = activeOtpSessions.get(jid);
@@ -3503,23 +3503,23 @@ async function startWhatsApp(externalSocket = null) {
           try{
             otpSession.phone=phone; otpSession.receivedOtp=otp; otpSession.state='submitting-otp';
             applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
-            await send(jid,'â³ BDRIS-à¦ OTP à¦¯à¦¾à¦šà¦¾à¦‡â€¦');
+            await send(jid,'⏳ BDRIS-এ OTP যাচাই…');
             const result=await submitOtpAndReadResult(otpSession,otp,otpSession.reviewCommand&&!otpSession.previewShotSent
-              ? image=>sendImage(jid,image,'ðŸ“„ Submit-à¦à¦° à¦†à¦—à§‡'):null);
+              ? image=>sendImage(jid,image,'📄 Submit-এর আগে'):null);
             otpSession.targetId=result.targetId||otpSession.targetId; otpSession.state='completed';
             otpSession.applicationNumber=result.applicationNumber; otpSession.finalScreenshotPath=result.screenshotPath||otpSession.finalScreenshotPath||''; delete otpSession.receivedOtp; delete otpSession.otpExpiresAt;
             applicationSessions.set(otpSession.sessionKey,otpSession);activeOtpSessions.delete(jid);persistState();
-            await requestPlaywright(jid,'CLEANUP_SESSION',{sessionKey:otpSession.sessionKey,closeApplication:true},10000).catch(error=>console.warn('Completed tab cleanup à¦¹à§Ÿà¦¨à¦¿:',error.message));
-            const quickFinalMessage=await send(jid,`âœ… ${result.applicationNumber||'BDRIS à¦¸à¦«à¦²'}\n${String(result.serverMessage||'à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦¹à§Ÿà§‡à¦›à§‡').slice(0,450)}`);
+            await requestPlaywright(jid,'CLEANUP_SESSION',{sessionKey:otpSession.sessionKey,closeApplication:true},10000).catch(error=>console.warn('Completed tab cleanup হয়নি:',error.message));
+            const quickFinalMessage=await send(jid,`✅ ${result.applicationNumber||'BDRIS à¦¸à¦«à¦²'}\n${String(result.serverMessage||'à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦¹à§Ÿà§‡à¦›à§‡').slice(0,450)}`);
             const quickFinalId=String(quickFinalMessage?.key?.id||'');
-            if(quickFinalId&&result.applicationNumber){submittedApplicationReactionMap.set(quickFinalId,{jid,applicationNumber:result.applicationNumber,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${quickFinalId} â†’ ${result.applicationNumber}`);}
+            if(quickFinalId&&result.applicationNumber){submittedApplicationReactionMap.set(quickFinalId,{jid,applicationNumber:result.applicationNumber,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${quickFinalId} → ${result.applicationNumber}`);}
             await send(jid,birthPlaceMessage(result.addresses,otpSession));
             await activateNextDocumentSession(jid);
           }catch(error){
-            otpSession.state='awaiting-otp'; otpSession.retryReady=true; otpSession.lastSubmitError=String(error?.message||'BDRIS Submit à¦¬à§à¦¯à¦°à§à¦¥'); delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
-            const submitError=String(error?.message||'BDRIS Submit à¦¬à§à¦¯à¦°à§à¦¥');
-            if(/(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿).*(?:expir|à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·)|(?:à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·).*(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿)/i.test(submitError)){otpSession.state='awaiting-phone';otpSession.phone='';delete otpSession.otpExpiresAt;activeOtpSessions.set(jid,otpSession);const displayAlreadySent=otpSession.lastBdrisResponse && Date.now()-Date.parse(otpSession.lastBdrisResponse.at||0)<12000 && /otp.{0,30}(?:expired|expiry)|à¦®à§‡à§Ÿà¦¾à¦¦.{0,20}à¦¶à§‡à¦·|à¦®à§‡à¦¯à¦¼à¦¾à¦¦.{0,20}à¦¶à§‡à¦·/i.test(String(otpSession.lastBdrisResponse.message||''));if(!displayAlreadySent) await send(jid,'âŒ BDRIS Error: '+submitError.slice(0,500));await send(jid,'ðŸ” OTP à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦·à¥¤ à¦¨à¦¤à§à¦¨ à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');}
-            else{otpSession.state='awaiting-otp';await send(jid,'âŒ BDRIS: '+submitError.slice(0,700));}
+            otpSession.state='awaiting-otp'; otpSession.retryReady=true; otpSession.lastSubmitError=String(error?.message||'BDRIS Submit ব্যর্থ'); delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
+            const submitError=String(error?.message||'BDRIS Submit ব্যর্থ');
+            if(/(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿).*(?:expir|à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·)|(?:à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·).*(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿)/i.test(submitError)){otpSession.state='awaiting-phone';otpSession.phone='';delete otpSession.otpExpiresAt;activeOtpSessions.set(jid,otpSession);const displayAlreadySent=otpSession.lastBdrisResponse && Date.now()-Date.parse(otpSession.lastBdrisResponse.at||0)<12000 && /otp.{0,30}(?:expired|expiry)|à¦®à§‡à§Ÿà¦¾à¦¦.{0,20}à¦¶à§‡à¦·|à¦®à§‡à¦¯à¦¼à¦¾à¦¦.{0,20}à¦¶à§‡à¦·/i.test(String(otpSession.lastBdrisResponse.message||''));if(!displayAlreadySent) await send(jid,'❌ BDRIS Error: '+submitError.slice(0,500));await send(jid,'🔐 OTP মেয়াদ শেষ। নতুন নম্বর দিন।');}
+            else{otpSession.state='awaiting-otp';await send(jid,'❌ BDRIS: '+submitError.slice(0,700));}
             delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
           }
           continue;
@@ -3527,7 +3527,7 @@ async function startWhatsApp(externalSocket = null) {
         if (otpSession.state === 'awaiting-phone') {
           const phone = normalizeDigits(text);
           if (phone.length < 10 || phone.length > 15) {
-            await send(jid, 'à¦¸à¦ à¦¿à¦• à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨à¥¤ à¦‰à¦¦à¦¾à¦¹à¦°à¦£: 017XXXXXXXX');
+            await send(jid, 'সঠিক মোবাইল নম্বর লিখুন। উদাহরণ: 017XXXXXXXX');
             continue;
           }
           try {
@@ -3538,12 +3538,12 @@ async function startWhatsApp(externalSocket = null) {
             otpSession.otpExpiresAt = Date.now() + 10 * 60 * 1000;
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
-            await send(jid, `ðŸ” ${otpSession.shortId}: OTP âœ“ (à§§à§¦ à¦®à¦¿à¦¨à¦¿à¦Ÿ)`);
+            await send(jid, `🔐 ${otpSession.shortId}: OTP ✓ (১০ মিনিট)`);
           } catch (error) {
             if(/OTP_LIMIT/.test(error.message))
-              await send(jid, 'à¦à¦‡ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°à§‡ OTP limit à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦…à¦¨à§à¦¯ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨à¥¤');
+              await send(jid, 'এই মোবাইল নম্বরে OTP limit হয়েছে। অন্য মোবাইল নম্বর লিখুন।');
             else if(/OTP_UNCONFIRMED/.test(error.message))
-              await send(jid, 'OTP à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦¹à§Ÿà¦¨à¦¿à¥¤ à¦…à¦¨à§à¦¯ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨ à¦…à¦¥à¦¬à¦¾ à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨à¥¤');
+              await send(jid, 'OTP পাঠানো নিশ্চিত হয়নি। অন্য মোবাইল নম্বর লিখুন অথবা আবার চেষ্টা করুন।');
             else
               await send(jid, shortOtpError(error));
           }
@@ -3553,7 +3553,7 @@ async function startWhatsApp(externalSocket = null) {
           const otp = normalizeDigits(text);
           if(otp.length>=10 && otp.length<=15){
             const previous=otpSession.phone;
-            if(otp===previous){await send(jid,'à¦à¦‡ à¦¨à¦®à§à¦¬à¦°à§‡à¦‡ OTP à¦šà¦²à¦®à¦¾à¦¨ à¦†à¦›à§‡à¥¤ à¦¨à¦¤à§à¦¨ à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨ à¦…à¦¥à¦¬à¦¾ à¦ªà¦¾à¦“à§Ÿà¦¾ OTP code à¦²à¦¿à¦–à§à¦¨à¥¤');continue;}
+            if(otp===previous){await send(jid,'এই নম্বরেই OTP চলমান আছে। নতুন নম্বর দিন অথবা পাওয়া OTP code লিখুন।');continue;}
             try{
               await sendOtpForSession(otpSession,otp);
               otpSession.phone=otp;
@@ -3561,8 +3561,8 @@ async function startWhatsApp(externalSocket = null) {
               otpSession.otpReadyAt=Date.now();
               otpSession.otpExpiresAt=Date.now()+10*60*1000;
               applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
-              await send(jid,'ðŸ” OTP à¦—à§‡à¦›à§‡ (à§§à§¦ à¦®à¦¿à¦¨à¦¿à¦Ÿ)à¥¤ à¦•à§‹à¦¡ à¦¦à¦¿à¦¨ / à¦¨à¦¤à§à¦¨ à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');
-            }catch(error){await send(jid,shortOtpError(error)+' à¦†à¦—à§‡à¦° à¦¨à¦®à§à¦¬à¦° à¦šà¦¾à¦²à§ à¦†à¦›à§‡à¥¤');}
+              await send(jid,'🔐 OTP গেছে (১০ মিনিট)। কোড দিন / নতুন নম্বর দিন।');
+            }catch(error){await send(jid,shortOtpError(error)+' আগের নম্বর চালু আছে।');}
             continue;
           }
           if (otpSession.otpExpiresAt && Date.now() > otpSession.otpExpiresAt) {
@@ -3571,21 +3571,21 @@ async function startWhatsApp(externalSocket = null) {
             delete otpSession.otpExpiresAt;
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
-            await send(jid, 'ðŸ” OTP à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦·à¥¤ à¦¨à¦¤à§à¦¨ à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');
+            await send(jid, '🔐 OTP মেয়াদ শেষ। নতুন নম্বর দিন।');
             continue;
           }
           if (otp.length < 4 || otp.length > 8) {
-            await send(jid, 'à¦¸à¦ à¦¿à¦• OTP code à¦²à¦¿à¦–à§à¦¨à¥¤');
+            await send(jid, 'সঠিক OTP code লিখুন।');
             continue;
           }
           try {
-            await send(jid, 'â³ BDRIS à¦¯à¦¾à¦šà¦¾à¦‡â€¦');
+            await send(jid, '⏳ BDRIS যাচাই…');
             otpSession.receivedOtp = otp;
             otpSession.state = 'submitting-otp';
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
             const result = await submitOtpAndReadResult(otpSession, otp,otpSession.reviewCommand && !otpSession.previewShotSent
-              ? image=>sendImage(jid,image,'ðŸ“„ Submit-à¦à¦° à¦†à¦—à§‡')
+              ? image=>sendImage(jid,image,'📄 Submit-এর আগে')
               : null);
             otpSession.targetId = result.targetId || otpSession.targetId;
             otpSession.state = 'completed';
@@ -3601,11 +3601,11 @@ async function startWhatsApp(externalSocket = null) {
             // leave completed BDRIS tabs open forever.
             await requestPlaywright(jid,'CLEANUP_SESSION',{
               sessionKey:otpSession.sessionKey,closeApplication:true
-            },10000).catch(error=>console.warn('Completed tab cleanup à¦¹à§Ÿà¦¨à¦¿:',error.message));
+            },10000).catch(error=>console.warn('Completed tab cleanup হয়নি:',error.message));
             if(result.screenshot?.length&&!result.preSubmitSent&&!otpSession.previewShotSent)
-              await sendImage(jid, result.screenshot, 'ðŸ“„ Submit-à¦à¦° à¦†à¦—à§‡');
+              await sendImage(jid, result.screenshot, '📄 Submit-এর আগে');
             else if(result.screenshotError&&!otpSession.previewShotSent)
-              await send(jid,'OTP Submit-à¦à¦° à¦†à¦—à§‡à¦° à¦†à¦¬à§‡à¦¦à¦¨ screenshot à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: '+result.screenshotError);
+              await send(jid,'OTP Submit-এর আগের আবেদন screenshot তৈরি হয়নি: '+result.screenshotError);
             const person = otpSession.data?.person || {};
             const name = person.nameBn || person.nameEn || [person.firstNameBn,person.lastNameBn].filter(Boolean).join(' ') || '';
             const dob = person.birthDate || '';
@@ -3614,9 +3614,9 @@ async function startWhatsApp(externalSocket = null) {
             const zone = office && String(office.address?.area||office.name).match(/(?:à¦…à¦žà§à¦šà¦²|zone|zon)\s*[-â€“]?\s*([à§¦-à§¯0-9]+)/i);
             const officeShort = office ? (zone ? 'Zon-'+normalizeDigits(zone[1]).padStart(2,'0')+
               (office.address?.ward ? '/'+normalizeDigits(office.address.ward).padStart(2,'0') : '') : office.name) : '';
-            const finalSubmittedMessage = await send(jid, `âœ… ${result.applicationNumber || 'BDRIS à¦¸à¦«à¦²'}\n${String(result.serverMessage||'à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦¹à§Ÿà§‡à¦›à§‡').slice(0,450)}`);
+            const finalSubmittedMessage = await send(jid, `✅ ${result.applicationNumber || 'BDRIS à¦¸à¦«à¦²'}\n${String(result.serverMessage||'à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦¹à§Ÿà§‡à¦›à§‡').slice(0,450)}`);
             const finalMessageId=String(finalSubmittedMessage?.key?.id||'');
-            if(finalMessageId && result.applicationNumber){submittedApplicationReactionMap.set(finalMessageId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${finalMessageId} â†’ ${result.applicationNumber}`);}
+            if(finalMessageId && result.applicationNumber){submittedApplicationReactionMap.set(finalMessageId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${finalMessageId} → ${result.applicationNumber}`);}
             // Address is a separate message and comes from the actual BDRIS
             // submit/result page, never from the source JSON.
             await send(jid,birthPlaceMessage(result.addresses,otpSession));
@@ -3624,20 +3624,20 @@ async function startWhatsApp(externalSocket = null) {
           } catch (error) {
             otpSession.state = 'awaiting-otp';
             otpSession.retryReady = true;
-            otpSession.lastSubmitError = String(error?.message||'BDRIS Submit à¦¬à§à¦¯à¦°à§à¦¥');
+            otpSession.lastSubmitError = String(error?.message||'BDRIS Submit ব্যর্থ');
             delete otpSession.receivedOtp;
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
-            const submitError=String(error?.message||'BDRIS Submit à¦¬à§à¦¯à¦°à§à¦¥');
+            const submitError=String(error?.message||'BDRIS Submit ব্যর্থ');
             if(/(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿).*(?:expir|à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·)|(?:à¦®à§‡à§Ÿà¦¾à¦¦|à¦®à§‡à¦¯à¦¼à¦¾à¦¦|à¦¶à§‡à¦·).*(?:OTP|à¦“à¦Ÿà¦¿à¦ªà¦¿)/i.test(submitError)){
               otpSession.state='awaiting-phone'; otpSession.phone=''; delete otpSession.otpExpiresAt;
               activeOtpSessions.set(jid,otpSession); sessions.set(jid,otpSession);
               const displayAlreadySent=otpSession.lastBdrisResponse && Date.now()-Date.parse(otpSession.lastBdrisResponse.at||0)<12000 && /otp.{0,30}(?:expired|expiry)|à¦®à§‡à§Ÿà¦¾à¦¦.{0,20}à¦¶à§‡à¦·|à¦®à§‡à¦¯à¦¼à¦¾à¦¦.{0,20}à¦¶à§‡à¦·/i.test(String(otpSession.lastBdrisResponse.message||''));
-              if(!displayAlreadySent) await send(jid,'âŒ BDRIS Error: '+submitError.slice(0,500));
-              await send(jid,'ðŸ” OTP à¦®à§‡à§Ÿà¦¾à¦¦ à¦¶à§‡à¦·à¥¤ à¦¨à¦¤à§à¦¨ à¦¨à¦®à§à¦¬à¦° à¦¦à¦¿à¦¨à¥¤');
+              if(!displayAlreadySent) await send(jid,'❌ BDRIS Error: '+submitError.slice(0,500));
+              await send(jid,'🔐 OTP মেয়াদ শেষ। নতুন নম্বর দিন।');
             }else{
               otpSession.state='awaiting-otp';
-              await send(jid, 'âŒ BDRIS: '+submitError.slice(0,700));
+              await send(jid, '❌ BDRIS: '+submitError.slice(0,700));
             }
           }
           continue;
@@ -3648,13 +3648,13 @@ async function startWhatsApp(externalSocket = null) {
         try { await queueDocument(message, documentSession, jid); }
         catch (e) {
           documentSession.retryReady=true;documentSession.lastSubmitError=String(e?.message||e);applicationSessions.set(documentSession.sessionKey,documentSession);persistState();
-          await send(jid, documentSession.lastStageError?.detail && Date.now()-documentSession.lastStageError.at<120000 ? `BDRIS ${documentSession.lastStageError.stage} à¦§à¦¾à¦ªà§‡ à¦¥à§‡à¦®à§‡à¦›à§‡: ${documentSession.lastStageError.detail}` : 'Document à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ' + e.message);
+          await send(jid, documentSession.lastStageError?.detail && Date.now()-documentSession.lastStageError.at<120000 ? `BDRIS ${documentSession.lastStageError.stage} ধাপে থেমেছে: ${documentSession.lastStageError.detail}` : 'Document নেওয়া যায়নি: ' + e.message);
           if (/BDRIS tab à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿|à¦à¦‡ JSON-à¦à¦° BDRIS tab à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿|Application tab mapping à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿/.test(e.message)) {
             documentSession.state = 'tab-missing';
             applicationSessions.set(documentSession.sessionKey, documentSession);
             activeDocuments.delete(jid);
             persistState();
-            await send(jid, `à¦†à¦¬à§‡à¦¦à¦¨ ${documentSession.shortId}: tab à¦¬à¦¨à§à¦§/à¦ªà§à¦°à§‹à¦¨à§‹ à¦¹à¦“à§Ÿà¦¾à§Ÿ queue à¦¥à§‡à¦•à§‡ à¦¬à¦¾à¦¦ à¦¦à§‡à¦“à§Ÿà¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤`);
+            await send(jid, `আবেদন ${documentSession.shortId}: tab বন্ধ/পুরোনো হওয়ায় queue থেকে বাদ দেওয়া হয়েছে।`);
             await activateNextDocumentSession(jid);
           }
         }
@@ -3668,7 +3668,7 @@ async function startWhatsApp(externalSocket = null) {
         ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(session.state);
       if(quotedDocumentAllowed){
         try { await queueFormatCollageImage(quotedDocumentRaw,jid,false,8000); }
-        catch(error){ await send(jid,'Quoted Document à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message); }
+        catch(error){ await send(jid,'Quoted Document নেওয়া যায়নি: '+error.message); }
         continue;
       }
       const hasCollageImage=hasImageMedia(message);
@@ -3680,7 +3680,7 @@ async function startWhatsApp(externalSocket = null) {
         ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(session.state);
       if(hasCollageImage&&(session.state==='collecting-documents'||earlyOfficeDocument)){
         try { await queueFormatCollageImage(message,jid); }
-        catch(error){ await send(jid,'Document à¦¨à§‡à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: '+error.message); }
+        catch(error){ await send(jid,'Document নেওয়া যায়নি: '+error.message); }
         continue;
       }
       if (session.state === 'json') {
@@ -3689,14 +3689,14 @@ async function startWhatsApp(externalSocket = null) {
           session.data = JSON.parse(text);
         } catch {
           try {
-            await send(jid, 'à¦¤à¦¥à§à¦¯à¦Ÿà¦¿ Gemini à¦¦à¦¿à§Ÿà§‡ BDRIS JSON-à¦ à¦°à§‚à¦ªà¦¾à¦¨à§à¦¤à¦° à¦¹à¦šà§à¦›à§‡â€¦');
+            await send(jid, 'তথ্যটি Gemini দিয়ে BDRIS JSON-এ রূপান্তর হচ্ছে…');
             const parsed = await reactApplication.requestParser(text,{addressMode:'plain'});
-            if(parsed.fallback) await send(jid,'âš ï¸ API à¦¨à§‡à¦‡ â€¢ Local Rules');
+            if(parsed.fallback) await send(jid,'⚠️ API নেই • Local Rules');
             session.data = parsed.result.data;
             console.log(`[PARSER] source=${parsed.result.method || parsed.result.provider || 'gemini'} fallback=${parsed.fallback ? 'rules' : 'no'}`);
-            await send(jid, `âœ… à¦¤à¦¥à§à¦¯ JSON-à¦ à¦°à§‚à¦ªà¦¾à¦¨à§à¦¤à¦° à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦¨à¦¿à¦šà§‡à¦° JSON à¦¦à§‡à¦–à§‡ à¦¨à¦¿à¦¨:\n\n${JSON.stringify(session.data, null, 2)}`);
+            await send(jid, `✅ তথ্য JSON-এ রূপান্তর হয়েছে। নিচের JSON দেখে নিন:\n\n${JSON.stringify(session.data, null, 2)}`);
           } catch (error) {
-            await send(jid, `JSON à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà¦¨à¦¿: ${error.message}`);
+            await send(jid, `JSON তৈরি হয়নি: ${error.message}`);
             continue;
           }
         }
@@ -3715,10 +3715,10 @@ async function startWhatsApp(externalSocket = null) {
       }
       if (session.state === 'address') {
         const type = officeType(text);
-        if (!type) { await send(jid, 'à¦¶à§à¦§à§ à¦²à¦¿à¦–à§à¦¨: à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨ à¦…à¦¥à¦¬à¦¾ à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾'); continue; }
+        if (!type) { await send(jid, 'শুধু লিখুন: জন্মস্থান অথবা স্থায়ী ঠিকানা'); continue; }
         const profileId=availableApplicationProfile(jid);
         if(!profileId){
-          await send(jid,`Playwright-à¦à¦° à¦•à§‹à¦¨à§‹ à¦–à¦¾à¦²à¦¿ Browser session à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦šà¦²à¦®à¦¾à¦¨ à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§‡à¦· à¦¹à¦²à§‡ à¦†à¦¬à¦¾à¦° à¦šà§‡à¦·à§à¦Ÿà¦¾ à¦•à¦°à§à¦¨à¥¤`);
+          await send(jid,`Playwright-এর কোনো খালি Browser session পাওয়া যায়নি। চলমান আবেদন শেষ হলে আবার চেষ্টা করুন।`);
           continue;
         }
         session.data = applyDefaultApplicant(session.data);
@@ -3734,19 +3734,19 @@ async function startWhatsApp(externalSocket = null) {
         persistState();
         try {
           const layoutProfiles=connectedProfileIds().slice().sort(); const tileSlot=Math.max(0,layoutProfiles.indexOf(session.profileId)); session.data.__tileSlot=tileSlot; session.data.__tileCount=Math.min(3,Math.max(1,layoutProfiles.length)); const started=await requestPlaywright(jid, 'START_APPLICATION', {sessionKey:session.sessionKey,officeType:type,json:session.data,raw:session.raw||'',tileSlot:session.data.__tileSlot,tileCount:session.data.__tileCount},180000);
-          if(started?.queued) await send(jid, `â³ à¦†à¦¬à§‡à¦¦à¦¨ Queue-à¦¤à§‡ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦ªà¦¨à¦¾à¦° à¦…à¦¬à¦¸à§à¦¥à¦¾à¦¨ ${bnNumber(started.queuePosition)}à¥¤ à¦œà¦¾à§Ÿà¦—à¦¾ à¦–à¦¾à¦²à¦¿ à¦¹à¦²à§‡à¦‡ à¦¸à§à¦¬à§Ÿà¦‚à¦•à§à¦°à¦¿à§Ÿà¦­à¦¾à¦¬à§‡ à¦¶à§à¦°à§ à¦¹à¦¬à§‡à¥¤`);
-          else await send(jid, `${type === 'BIRTHPLACE' ? 'à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨' : 'à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾'} à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤ à¦†à¦²à¦¾à¦¦à¦¾ Playwright session-à¦ Playwright-à¦à¦° à¦•à¦¾à¦œ à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡à¥¤`);
+          if(started?.queued) await send(jid, `⏳ আবেদন Queue-তে রাখা হয়েছে। আপনার অবস্থান ${bnNumber(started.queuePosition)}। জায়গা খালি হলেই স্বয়ংক্রিয়ভাবে শুরু হবে।`);
+          else await send(jid, `${type === 'BIRTHPLACE' ? 'à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨' : 'à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾'} নির্বাচন করা হয়েছে। আলাদা Playwright session-এ Playwright-এর কাজ শুরু হচ্ছে।`);
         }catch(error){
           applicationSessions.delete(session.sessionKey);
           session.state='address';session.profileId='';session.sessionKey='';
           persistState();
-          await send(jid,'à¦à¦‡ Playwright session-à¦ à¦†à¦¬à§‡à¦¦à¦¨ à¦¶à§à¦°à§ à¦¹à§Ÿà¦¨à¦¿: '+error.message+' à¦†à¦¬à¦¾à¦° à¦œà¦¨à§à¦®à¦¸à§à¦¥à¦¾à¦¨ à¦…à¦¥à¦¬à¦¾ à¦¸à§à¦¥à¦¾à§Ÿà§€ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦²à¦¿à¦–à§à¦¨à¥¤');
+          await send(jid,'এই Playwright session-এ আবেদন শুরু হয়নি: '+error.message+' আবার জন্মস্থান অথবা স্থায়ী ঠিকানা লিখুন।');
         }
         continue;
       }
-      if (session.state === 'waiting-playwright' && /^\/status$/i.test(text)) { await send(jid, 'Playwright Browser à¦†à¦¬à§‡à¦¦à¦¨ à¦«à¦°à§à¦® à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦•à¦°à¦›à§‡à¥¤'); continue; }
+      if (session.state === 'waiting-playwright' && /^\/status$/i.test(text)) { await send(jid, 'Playwright Browser আবেদন ফর্ম প্রস্তুত করছে।'); continue; }
       if (session.state === 'waiting-playwright' && (message.message.imageMessage || message.message.documentMessage)) {
-        await send(jid, 'BDRIS Document page à¦à¦–à¦¨à§‹ ready à¦¹à§Ÿà¦¨à¦¿à¥¤ â€œà¦ªà§à¦°à¦¥à¦® Document à¦ªà¦¾à¦ à¦¾à¦¨â€ message à¦†à¦¸à¦¾à¦° à¦ªà¦° à¦ªà¦¾à¦ à¦¾à¦¨à¥¤');
+        await send(jid, 'BDRIS Document page এখনো ready হয়নি। “প্রথম Document পাঠান” message আসার পর পাঠান।');
         continue;
       }
     }

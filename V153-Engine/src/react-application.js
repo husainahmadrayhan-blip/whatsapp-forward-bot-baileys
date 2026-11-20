@@ -356,7 +356,7 @@ function openParserBrowser(origin){
   }catch(e){console.warn('[REACT] Browser auto-open failed: '+e.message);}
 }
 
-async function startEmbeddedParser(options = {}) {
+async function startEmbeddedParserInternal(options = {}) {
   const shouldOpenBrowser = options.openBrowser === true;
   const root=path.join(__dirname,'..','react-parser');
   const server=path.join(root,'server.py');
@@ -391,6 +391,13 @@ async function startEmbeddedParser(options = {}) {
   }
   for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,250));if(await probe(origin)){discoveredOrigin=origin;if(shouldOpenBrowser)openParserBrowser(origin);console.log('[REACT] Verified parser endpoint: '+origin);return origin;}}
   throw new Error('Embedded React parser চালু হয়নি। Python/port পরীক্ষা করুন।');
+}
+
+let embeddedParserStartup = null;
+async function startEmbeddedParser(options = {}) {
+  if (embeddedParserStartup) return embeddedParserStartup;
+  embeddedParserStartup = startEmbeddedParserInternal(options).finally(() => { embeddedParserStartup = null; });
+  return embeddedParserStartup;
 }
 
 async function localOrigin() {

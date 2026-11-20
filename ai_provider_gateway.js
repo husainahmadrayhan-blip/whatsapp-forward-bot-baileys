@@ -76,7 +76,7 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
      try{const raw=String(await response.text()).slice(0,8192);let parsed;try{parsed=JSON.parse(raw)}catch{}
       detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:gsk_|sk-or-v1-|AIza)[A-Za-z0-9_-]+/gi,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f<>]/g,' ').trim().slice(0,350);
      }catch{}
-     const hint={401:'Key গ্রহণ হয়নি',403:'Access blocked: account/IP/VPN/proxy যাচাই করুন',404:'Endpoint/model Ã Â¦ÂªÃ Â¦Â¾Ã Â¦â€œয়া যায়নি',429:'Rate/quota limit; পরে চেষ্টা করুন',503:'Provider সাময়িক ব্যস্ত'}[response.status]||'Provider response সমস্যা';
+     const hint={401:'Key গ্রহণ হয়নি',403:'Access blocked: account/IP/VPN/proxy যাচাই করুন',404:'Endpoint/model পাওয়া যায়নি',429:'Rate/quota limit; পরে চেষ্টা করুন',503:'Provider সাময়িক ব্যস্ত'}[response.status]||'Provider response সমস্যা';
      const requestId=String(response.headers?.get?.('x-request-id')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
      detail=hint+(detail?' | '+detail:'')+(requestId?' | request ID: '+requestId:'');
     }else{try{const raw=String(await response.text()).slice(0,5000);let parsed;try{parsed=JSON.parse(raw)}catch{};detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:AIza|gsk_|sk-or-v1-)[A-Za-z0-9_-]+/g,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,350);}catch{}}

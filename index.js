@@ -352,7 +352,7 @@ function takePreApplicationDocuments(message) {
 
     if (Date.now() - Number(batch.updatedAt || batch.createdAt || 0) > maxAge) {
         preApplicationMediaBatches.delete(key);
-        console.log(`âŒ› PRE-APPLICATION DOCUMENT HOLD EXPIRED → ${key}`);
+        console.log(`⏳ PRE-APPLICATION DOCUMENT HOLD EXPIRED → ${key}`);
         return [];
     }
 
@@ -2037,7 +2037,7 @@ async function handleMakeCommand(message) {
 
     if (Date.now() - session.createdAt > 10 * 60 * 1000) {
         cancelMakeSession(key);
-        await makeReply(message,'âŒ› Make session শেষ হয়ে গেছে। আবার /make লিখুন।');
+        await makeReply(message,'⏳ Make session শেষ হয়ে গেছে। আবার /make লিখুন।');
         return true;
     }
 
@@ -2767,7 +2767,7 @@ function countMessageIdentity(message, type, extra='') {
 }
 
 function serialEmoji(count) {
-    const map = ['0ï¸âƒ£','1ï¸âƒ£','2ï¸âƒ£','3ï¸âƒ£','4ï¸âƒ£','5ï¸âƒ£','6ï¸âƒ£','7ï¸âƒ£','8ï¸âƒ£','9ï¸âƒ£'];
+    const map = ['0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣'];
     return map[count] || `🔢 ${count}`;
 }
 
@@ -3158,7 +3158,7 @@ function findOffice(text, options = {}) {
             // In this registry the Bangla label “অঞ্চল-১০” is the South City
             // office, while the other Zone-10 entry is explicitly named উত্তর.
             // Resolve that configured Bangla label locally so it does not spend
-            // a Gemini request. A bare English â€œZon-10/Zone-10” stays ambiguous.
+            // a Gemini request. A bare English “Zon-10/Zone-10” stays ambiguous.
             if (/(?:^|[^\p{L}\p{N}])অঞ্চল\s*-?\s*10(?![\p{L}\p{N}])/iu.test(t)) {
                 return officeById('ZON_10_SOUTH');
             }
@@ -3319,7 +3319,7 @@ function autoOfficeForSource(message) {
 
 function applicationOfficeForMessage(message, text) {
     // An explicit Zone/Office in the customer message always wins.  Source/group
-    // mapping is only a fallback, otherwise â€œZon-09” can be sent to Zon-03.
+    // mapping is only a fallback, otherwise “Zon-09” can be sent to Zon-03.
     return findOffice(officeRoutingText(text), { allowShort: true }) || autoOfficeForSource(message);
 }
 
@@ -5399,7 +5399,7 @@ async function handleIncomingMessage(message) {
                 const maxDocs = Number(formatSession.maxDocuments || config.MAX_DOCUMENTS || 6);
                 if (now > Number(formatSession.documentDeadlineAt || 0)) {
                     formatSessions.delete(formatSessionKey(message));
-                    console.log(`âŒ› FORMAT DOCUMENT WINDOW EXPIRED → ${formatSession.formatSerial || ''}`);
+                    console.log(`⏳ FORMAT DOCUMENT WINDOW EXPIRED → ${formatSession.formatSerial || ''}`);
                     return;
                 }
                 if (Number(formatSession.documentCount || 0) >= maxDocs) {
@@ -5734,7 +5734,7 @@ async function handleIncomingMessage(message) {
             // application. Do NOT hold it as a pre-application document, because that
             // would incorrectly attach it to a later Application Number.
             if (activeApps.some(app => String(app.status || '') === 'document_window_expired')) {
-                console.log(`âŒ› DOCUMENT IGNORED → APPLICATION DOCUMENT WINDOW EXPIRED`);
+                console.log(`⏳ DOCUMENT IGNORED → APPLICATION DOCUMENT WINDOW EXPIRED`);
                 return;
             }
 

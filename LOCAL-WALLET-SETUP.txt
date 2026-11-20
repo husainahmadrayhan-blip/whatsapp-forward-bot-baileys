@@ -1,0 +1,55 @@
+LOCAL USER BALANCE / HISTORY SETUP
+=================================
+
+Three services are used:
+1) AutoFill: port 3000
+2) Office/User website: port 3030
+3) WhatsApp Bot
+
+CMD 1 - AutoFill
+----------------
+cd autofill
+npm install
+node index.js
+
+CMD 2 - Office/User website
+---------------------------
+node office-case-dashboard/server.js
+
+CMD 3 - WhatsApp Bot
+--------------------
+set BDRIS_AUTOFILL_URL=http://localhost:3000
+set PDF_CHARGE=20
+set WALLET_ADMIN_KEY=CHANGE_THIS_TO_A_STRONG_ADMIN_KEY
+set USER_WEB_BASE_URL=https://YOUR-CLOUDFLARE-URL
+node index.js
+
+User commands in WhatsApp
+-------------------------
+/balance  -> current balance + PDF price
+/web      -> personal website link (Balance + Transaction History)
+/make     -> PDF flow; balance is checked before starting; charge occurs only after PDF is successfully sent
+
+Local website
+-------------
+http://localhost:3030/user?token=...
+
+Admin wallet page
+-----------------
+http://localhost:3030/wallet-admin
+Enter the same WALLET_ADMIN_KEY. Use a positive amount to add balance and a negative amount to deduct.
+
+Public User Link without Render
+--------------------------------
+Install cloudflared, then run:
+cloudflared tunnel --url http://localhost:3030
+
+Cloudflare will show an https://...trycloudflare.com URL. Put that URL in USER_WEB_BASE_URL and restart the Bot.
+Then send /web from WhatsApp to receive the personal link.
+
+IMPORTANT
+---------
+- wallet_data.json is created automatically in the project root.
+- Keep wallet_data.json backed up; it contains balances and transaction history.
+- PDF_CHARGE can be changed by restarting the Bot with a different value.
+- The original PDF image filenames are kept unchanged.
