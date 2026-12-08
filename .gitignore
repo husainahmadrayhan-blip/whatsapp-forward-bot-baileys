@@ -84,3 +84,9 @@ Thumbs.db
 # GitHub detected secret files
 /make-gemini-settings.json
 /runtime-overrides.json
+# Local user uploads, browser profiles and runtime-only data
+V153-Engine/prepared-documents/
+V153-Engine/react-parser/deepseek-cdp-profile/
+V153-Engine/react-parser/gemini-playwright-profile*/
+V153-Engine/runtime/
+V153-Engine/react-parser/playwright/.cache/
