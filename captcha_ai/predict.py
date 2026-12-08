@@ -134,3 +134,32 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+
+
+
+def normalize_dob_with_brn(dob_text, brn_text=""):
+    from datetime import datetime
+    bn = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+    d_str = str(brn_text or "").translate(bn)
+    digits_only = "".join(ch for ch in d_str if ch.isdigit())
+    yr_match = re.search(r"^(?:19|20)[0-9]{2}", digits_only) if len(digits_only) == 17 else None
+    raw = str(dob_text or "").translate(bn).strip()
+    m = re.search(r"([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4})", raw)
+    if not m:
+        return dob_text
+    day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if yr_match:
+        yr = int(yr_match.group(0))
+        if day == 29 and month == 2:
+            try:
+                datetime(yr, 2, 29)
+            except ValueError:
+                day = 28
+        year = yr
+    try:
+        return datetime(year, month, day).strftime("%d/%m/%Y")
+    except ValueError:
+        return dob_text

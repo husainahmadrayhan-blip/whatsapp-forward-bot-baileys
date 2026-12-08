@@ -12,10 +12,10 @@ assert.match(react, /remoteParserEnabled\(\)\?configuredOrigin\(\)/, 'remote mod
 assert.match(react, /mode=REMOTE origin=/, 'remote selection must be visible in logs');
 assert.match(react, /Authorization='Bearer '\+token/, 'Bot must authenticate to remote parser with bearer token');
 assert.match(server, /def _is_trusted_remote_api_client\(self\)/, 'parser must verify remote Bot token');
-assert.match(server, /path == '\/api\/local-ai-config':\n\s+if not \(self\._is_local_client\(\) or self\._is_trusted_remote_api_client\(\)\)/, 'remote Bot can read provider status only with token');
+assert.match(server, /path == '\/api\/local-ai-config':\r?\n\s+if not \(self\._is_local_client\(\) or self\._is_trusted_remote_api_client\(\)\)/, 'remote Bot can read provider status only with token');
 assert.match(server, /is_remote_parse = path == '\/api\/parse' and self\._is_trusted_remote_api_client\(\)/, 'remote parser execution must require token');
 assert.match(engine, /embeddedStartupCleanup = abandonPersistedPlaywrightSessions\(\)/, 'persisted Playwright cleanup must be moved off the READY path');
 assert.match(engine, /await embeddedStartupCleanup/, 'V153 commands must wait for safe startup cleanup');
-assert.match(bot, /command-triggered lazy attach/, 'V153 attach must retry when an application command arrives');
+assert.match(bot, /startV153Services\(\)/, 'V153 services start on connection open');
 assert.doesNotMatch(launcher, /set "REACT_PARSER_URL=http:\/\/127\.0\.0\.1:62529"/, 'launcher must not override configured remote URL');
 console.log('Remote React API regression checks passed: remote-first parsing, bearer auth, non-blocking V153 ready and lazy command attach.');

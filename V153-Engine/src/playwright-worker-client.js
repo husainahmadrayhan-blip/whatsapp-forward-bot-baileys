@@ -102,6 +102,8 @@ class PlaywrightWorkerClient extends EventEmitter {
   uploadFile(args) { return this.call('uploadFile', args); }
   finalizePreview(args) { return this.call('finalizePreview', args); }
   createManualOtpKeeper(args) { return this.call('createManualOtpKeeper', args); }
+  ensureKeeperSession(args) { return this.call('ensureKeeperSession', args); }
+  refreshKeeperCsrf(args) { return this.call('refreshKeeperCsrf', args); }
   sendOtp(args) { return this.call('sendOtp', args); }
   submitOtp(args) { return this.call('submitOtp', args); }
   screenshot(args) { return this.call('screenshot', args); }

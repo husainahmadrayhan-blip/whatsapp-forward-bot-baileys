@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, parse_qs
 import json
 import hashlib
 import uuid
+import threading
 import time
 import base64
 import binascii
@@ -29,9 +30,12 @@ from local_rules_assist import assist as local_rules_assist
 from address_geo import complete_addresses, DISTRICTS
 from address_choices import candidates as address_candidates, candidates_with_gemini, tree as address_tree
 from groq_bridge import GROQ_FIELDS, GROQ_CORE_FIELDS, extract as groq_extract, eligible_parent_year, supported as groq_supported, day as groq_day, api_error_detail, MODEL as GROQ_MODEL, GROQ_MODELS, is_retryable_status, model_cooldown, ENDPOINT as GROQ_ENDPOINT
-from gemini_bridge import extract as gemini_extract, GEMINI_FIELDS
+from gemini_bridge import extract as gemini_extract, GEMINI_FIELDS, payload as gemini_payload, clean_field_value as gemini_clean_field_value, source_words_match as gemini_source_words_match
 from openrouter_bridge import extract as openrouter_extract
 from compatible_bridge import extract as compatible_extract
+from deepseek_extension_bridge import extract as deepseek_ext_extract
+from opencode_bridge import extract as opencode_extract, models as opencode_models
+from deepseek_bridge_server import start_bridge_server as start_deepseek_bridge_server
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from date_utils import normalize_date, date_matches
@@ -45,6 +49,131 @@ HOST = os.environ.get('HOST', '0.0.0.0' if DEPLOY_MODE else '127.0.0.1')
 PORT = int(os.environ.get('PORT', '10000' if DEPLOY_MODE else '62529'))
 MAX_BYTES = 100_000
 VERSION='v59-playwright-live-status'
+DIRECT_APPLY_DIR=ROOT/'direct-apply-sessions'
+DIRECT_APPLY_SESSIONS={}
+DIRECT_APPLY_LOCK=__import__('threading').Lock()
+DIRECT_APPLY_MAX_FILE=15*1024*1024
+DIRECT_APPLY_TTL_MS=2*60*60*1000
+DIRECT_APPLY_NODE_PORT=62533
+_BN_DIGITS = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
+_MONTH_MAP = {
+    'january': '01', 'jan': '01', 'জানুয়ারি': '01', 'জানুয়ারি': '01',
+    'february': '02', 'feb': '02', 'ফেব্রুয়ারি': '02', 'ফেব্রুয়ারি': '02',
+    'march': '03', 'mar': '03', 'মার্চ': '03',
+    'april': '04', 'apr': '04', 'এপ্রিল': '04',
+    'may': '05', 'মে': '05',
+    'june': '06', 'jun': '06', 'জুন': '06',
+    'july': '07', 'jul': '07', 'জুলাই': '07',
+    'august': '08', 'aug': '08', 'আগস্ট': '08', 'অগাস্ট': '08',
+    'september': '09', 'sept': '09', 'sep': '09', 'সেপ্টেম্বর': '09', 'সেপ্টেম্বার': '09',
+    'october': '10', 'oct': '10', 'অক্টোবর': '10',
+    'november': '11', 'nov': '11', 'নভেম্বর': '11',
+    'december': '12', 'dec': '12', 'ডিসেম্বর': '12',
+}
+
+def extract_parent_brn_dob(raw_text):
+    txt = str(raw_text or '').translate(_BN_DIGITS)
+    brn_m = re.search(r'(?<!\d)(\d{17})(?!\d)', txt)
+    brn = brn_m.group(1) if brn_m else ''
+    dob = ''
+    m = re.search(r'(?<!\d)(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*((?:19|20)\d{2})(?!\d)', txt)
+    if m:
+        dob = f"{m.group(1).zfill(2)}/{m.group(2).zfill(2)}/{m.group(3)}"
+    if not dob:
+        m = re.search(r'(?<!\d)((?:19|20)\d{2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?!\d)', txt)
+        if m:
+            dob = f"{m.group(1)}-{m.group(2).zfill(2)}-{m.group(3).zfill(2)}"
+    if not dob:
+        m = re.search(r'(?<!\d)(\d{1,2})\s+([A-Za-z\u0980-\u09ff]+)\s+((?:19|20)\d{2})(?!\d)', txt, re.I)
+        if m:
+            mm = _MONTH_MAP.get(m.group(2).lower())
+            if mm:
+                dob = f"{m.group(1).zfill(2)}/{mm}/{m.group(3)}"
+    return brn, dob
+
+def apply_parent_text_to_data(data, body):
+    if not isinstance(data, dict) or not isinstance(body, dict):
+        return data
+    for explicit_role, key in (('father', 'fatherText'), ('mother', 'motherText')):
+        if isinstance(body.get(key), str) and body.get(key).strip():
+            brn, dob = extract_parent_brn_dob(body.get(key))
+            if brn and dob:
+                cur = dict(data.get(explicit_role) or {})
+                cur['brn'] = brn
+                cur['birthDate'] = dob
+                data[explicit_role] = cur
+    if isinstance(body.get('parentText'), str) and body.get('parentText').strip():
+        brn, dob = extract_parent_brn_dob(body.get('parentText'))
+        if brn and dob:
+            f_cur = dict(data.get('father') or {})
+            m_cur = dict(data.get('mother') or {})
+            f_missing = not (str(f_cur.get('brn') or '').strip() and str(f_cur.get('birthDate') or '').strip())
+            role = 'father' if f_missing else 'mother'
+            target = dict(data.get(role) or {})
+            target['brn'] = brn
+            target['birthDate'] = dob
+            data[role] = target
+    return data
+
+DIRECT_APPLY_NODE_PROCESS=None
+def _direct_apply_node_request(route,method='GET',body=None,timeout=60):
+    payload=None if body is None else json.dumps(body,ensure_ascii=False).encode('utf-8')
+    headers={'Content-Type':'application/json'} if payload is not None else {}
+    req=Request(f'http://127.0.0.1:{DIRECT_APPLY_NODE_PORT}{route}',data=payload,headers=headers,method=method)
+    try:
+        with urlopen(req,timeout=timeout) as response:
+            return response.status,json.loads(response.read().decode('utf-8') or '{}')
+    except HTTPError as error:
+        try:return error.code,json.loads(error.read().decode('utf-8') or '{}')
+        except Exception:return error.code,{'error':'Direct Apply engine HTTP '+str(error.code)}
+    except (URLError,TimeoutError,OSError) as error:
+        return 503,{'error':'Direct Apply Playwright/BDRIS engine unavailable: '+str(error)[:200]}
+def _direct_apply_node_health():
+    try:
+        with urlopen(f'http://127.0.0.1:{DIRECT_APPLY_NODE_PORT}/health',timeout=2) as response:
+            return response.status==200 and json.loads(response.read().decode('utf-8')).get('ok') is True
+    except Exception:return False
+def _ensure_direct_apply_node_worker():
+    global DIRECT_APPLY_NODE_PROCESS
+    if _direct_apply_node_health():return True
+    script=ROOT/'direct-apply-node.cjs'
+    if not script.is_file():return False
+    try:
+        check=subprocess.run(['node','--version'],capture_output=True,timeout=3,check=False)
+        if check.returncode!=0:return False
+        env={**os.environ,'DIRECT_APPLY_NODE_PORT':str(DIRECT_APPLY_NODE_PORT)}
+        DIRECT_APPLY_NODE_PROCESS=subprocess.Popen(['node',str(script)],cwd=str(ROOT),env=env,stdout=sys.stdout,stderr=sys.stderr)
+        deadline=time.monotonic()+8
+        while time.monotonic()<deadline:
+            if _direct_apply_node_health():return True
+            if DIRECT_APPLY_NODE_PROCESS.poll() is not None:return False
+            time.sleep(0.2)
+        return False
+    except Exception as error:
+        print('[Direct Apply engine startup]',str(error)[:300],flush=True);return False
+def _direct_apply_stage(rec,stage,status=None):
+    rec['currentStage']=stage;rec['updatedAt']=datetime.now().astimezone().isoformat()
+    if status is not None:rec['status']=status
+    rec.setdefault('stageHistory',[]).append({'stage':stage,'at':rec['updatedAt']})
+def _direct_apply_cleanup():
+    now=time.time()
+    expired=[]
+    with DIRECT_APPLY_LOCK:
+        for sid,rec in list(DIRECT_APPLY_SESSIONS.items()):
+            created=rec.get('createdAt','')
+            try:age=now-datetime.fromisoformat(created).timestamp()
+            except (ValueError,TypeError):age=now
+            if age>DIRECT_APPLY_TTL_MS/1000:
+                expired.append(rec);DIRECT_APPLY_SESSIONS.pop(sid,None)
+    base=DIRECT_APPLY_DIR.resolve()
+    for rec in expired:
+        if rec.get('browserStarted'):
+            _direct_apply_node_request('/session/close','POST',{'sessionId':rec.get('id','')},timeout=5)
+        for meta in (rec.get('files') or {}).values():
+            try:
+                target=Path(meta.get('path','')).resolve()
+                if target.is_relative_to(base):target.unlink(missing_ok=True)
+            except (OSError,ValueError):pass
 AI_USAGE_FILE=ROOT/'ai-usage-daily.json'
 AI_USAGE_LOCK=__import__('threading').Lock()
 def _load_ai_usage():
@@ -52,6 +181,241 @@ def _load_ai_usage():
         value=json.loads(AI_USAGE_FILE.read_text(encoding='utf-8'))
         return value if isinstance(value,dict) else {'days':{},'recent':[]}
     except Exception:return {'days':{},'recent':[]}
+_SPLIT_LOCK = threading.Lock()
+_SPLIT_RR_IDX = 0
+_SPLIT_LAST_TS = 0.0
+
+
+_CONFUSABLES = str.maketrans({
+    'Α': 'a', 'А': 'a', 'α': 'a', 'а': 'a',
+    'Β': 'b', 'В': 'b', 'β': 'b', 'Ь': 'b',
+    'Ε': 'e', 'Е': 'e', 'ε': 'e', 'е': 'e',
+    'Ζ': 'z', 'ζ': 'z',
+    'Η': 'h', 'Н': 'h', 'η': 'h',
+    'Ι': 'i', 'І': 'i', 'ι': 'i', 'і': 'i',
+    'Κ': 'k', 'К': 'k', 'κ': 'k', 'к': 'k',
+    'Μ': 'm', 'М': 'm', 'μ': 'm', 'м': 'm',
+    'Ν': 'n', 'П': 'n', 'ν': 'v',
+    'Ο': 'o', 'О': 'o', 'ο': 'o', 'о': 'o',
+    'Ρ': 'p', 'Р': 'p', 'ρ': 'p', 'р': 'p',
+    'Τ': 't', 'Т': 't', 'τ': 't', 'т': 't',
+    'Υ': 'y', 'У': 'y', 'υ': 'y', 'у': 'y',
+    'Χ': 'x', 'Х': 'x', 'χ': 'x', 'х': 'x',
+    'Ϲ': 'c', 'С': 'c', 'с': 'c',
+    'Ј': 'j', 'ј': 'j',
+})
+
+def _norm_tokens(text):
+    t = str(text or '').translate(BN_TO_ASCII).translate(_CONFUSABLES).casefold()
+    return set(re.findall(r'[a-z\u0980-\u09ff0-9]+', t))
+
+def _valid_child_order(val):
+    d = str(val or '').translate(BN_TO_ASCII).strip()
+    if not re.fullmatch(r'[0-9]{1,2}', d):
+        return None
+    n = int(d)
+    return str(n) if 1 <= n <= 11 else None
+
+def _common_validate_field(raw, path, value, source):
+    if not isinstance(value, str):
+        return False
+    val = value.strip()
+    if not val or len(val) > 180:
+        return False
+    role, field = path.split('.', 1)
+    raw_norm = re.sub(r'\s+', ' ', str(raw or '').translate(BN_TO_ASCII).translate(_CONFUSABLES)).strip().casefold()
+    raw_tokens = _norm_tokens(raw)
+    val_tokens = _norm_tokens(val)
+    src_tokens = _norm_tokens(source or '')
+    evidence_ok = bool(val_tokens and val_tokens.issubset(raw_tokens)) or (bool(val.casefold()) and val.casefold().translate(BN_TO_ASCII).translate(_CONFUSABLES) in raw_norm)
+    if src_tokens:
+        evidence_ok = evidence_ok or bool(src_tokens & raw_tokens)
+
+    if field == 'nameBn':
+        has_bn = bool(re.search(r'[\u0980-\u09ff]', val))
+        no_lat = not bool(re.search(r'[A-Za-z0-9]', val))
+        return bool(val_tokens) and val_tokens.issubset(raw_tokens) and has_bn and no_lat and evidence_ok
+
+    if field == 'nameEn':
+        has_en = bool(re.search(r'[A-Za-z]', val))
+        no_bn_or_dig = not bool(re.search(r'[\u0980-\u09ff0-9]', val))
+        return bool(val_tokens) and val_tokens.issubset(raw_tokens) and has_en and no_bn_or_dig and evidence_ok
+
+    if field == 'birthDate':
+        # AI owns source-format interpretation. Python accepts only its normalized
+        # DD/MM/YYYY output and validates the calendar date, not source formatting.
+        if not re.fullmatch(r'\d{2}/\d{2}/\d{4}', val):
+            return False
+        try:
+            datetime.strptime(val, '%d/%m/%Y')
+        except ValueError:
+            return False
+        src_str = str(source or '')
+        if role == 'person' and re.search(r'পিতা|বাবা|father|মাতা|মায়ের|মায়ের|mother', src_str, re.I) and not re.search(r'আবেদনকারী|শিশু(?:র)?|নিজের\s*তথ্য|ব্যক্তিগত\s*তথ্য|applicant|child', src_str, re.I):
+            return False
+        return True
+
+    if field in ('brn', 'nid', 'passport'):
+        ascii_val = re.sub(r'[^A-Za-z0-9]', '', val.translate(BN_TO_ASCII))
+        ascii_raw = re.sub(r'[^A-Za-z0-9]', '', str(raw or '').translate(BN_TO_ASCII))
+        if field == 'brn':
+            return bool(re.fullmatch(r'[0-9]{17}', ascii_val) and ascii_val in ascii_raw)
+        if field == 'nid':
+            return bool(re.fullmatch(r'[0-9]{10,17}', ascii_val) and ascii_val in ascii_raw)
+        if field == 'passport':
+            return bool(re.fullmatch(r'[A-Za-z0-9]{6,20}', ascii_val) and ascii_val.casefold() in ascii_raw.casefold())
+
+    if field == 'gender':
+        g = val.upper()
+        male_re = re.compile(r'পুরুষ|ছেলে|(?<!fe)\bmale\b', re.I)
+        female_re = re.compile(r'মেয়ে|মেয়ে|মহিলা|নারী|\bfemale\b', re.I)
+        if g == 'FEMALE':
+            return bool(female_re.search(str(raw or ''))) and not bool(male_re.search(str(raw or '')))
+        if g == 'MALE':
+            return bool(male_re.search(str(raw or ''))) and not bool(female_re.search(str(raw or '')))
+        if g == 'THIRD_GENDER':
+            return bool(re.search(r'third|তৃতীয়|তৃতীয়', str(raw or ''), re.I))
+        return False
+
+    if field == 'childOrder':
+        co = _valid_child_order(val)
+        if not co:
+            return False
+        raw_digits_all = re.findall(r'[0-9]+', str(raw or '').translate(BN_TO_ASCII))
+        return co in raw_digits_all
+
+    addr_roles = {'birthPlace', 'permanentAddress', 'presentAddress'}
+    addr_fields = {'division', 'district', 'upazila', 'union', 'ward', 'postOfficeBn', 'postOfficeEn', 'villageBn', 'villageEn', 'houseRoadBn', 'houseRoadEn'}
+    if role in addr_roles and field in addr_fields:
+        if re.search(r'\d{10,}', val):
+            return False
+        return bool(val_tokens) and val_tokens.issubset(raw_tokens)
+
+    return False
+
+def _normalize_ai_json_fields(raw_json, allowed_paths):
+    if not isinstance(raw_json, dict):
+        return {}
+    out = {}
+    allowed_set = set(allowed_paths or ())
+    addr_roles = ('birthPlace', 'permanentAddress', 'presentAddress')
+
+    def _map_path(raw_path):
+        p = str(raw_path or '').strip()
+        if not p:
+            return ''
+        if p == 'person.dob':
+            return 'person.birthDate'
+        if p == 'father.dob':
+            return 'father.birthDate'
+        if p == 'mother.dob':
+            return 'mother.birthDate'
+        if p.startswith('person.'):
+            tail = p[len('person.'):]
+            if tail in ('division', 'district', 'upazila', 'union', 'ward', 'postOfficeBn', 'postOfficeEn', 'villageBn', 'villageEn', 'houseRoadBn', 'houseRoadEn'):
+                for r in addr_roles:
+                    cand = f"{r}.{tail}"
+                    if cand in allowed_set:
+                        return cand
+            bn_en_map = {
+                'divisionBn': ('division', 'division'),
+                'divisionEn': ('division', 'division'),
+                'districtBn': ('district', 'district'),
+                'districtEn': ('district', 'district'),
+                'upazilaBn': ('upazila', 'upazila'),
+                'upazilaEn': ('upazila', 'upazila'),
+                'unionBn': ('union', 'union'),
+                'unionEn': ('union', 'union'),
+                'wardBn': ('ward', 'ward'),
+                'wardEn': ('ward', 'ward'),
+                'postOfficeBn': ('postOfficeBn', 'postOfficeBn'),
+                'postOfficeEn': ('postOfficeEn', 'postOfficeEn'),
+                'villageBn': ('villageBn', 'villageBn'),
+                'villageEn': ('villageEn', 'villageEn'),
+                'houseRoadBn': ('houseRoadBn', 'houseRoadBn'),
+                'houseRoadEn': ('houseRoadEn', 'houseRoadEn'),
+            }
+            if tail in bn_en_map:
+                target_f, _ = bn_en_map[tail]
+                for r in addr_roles:
+                    cand = f"{r}.{target_f}"
+                    if cand in allowed_set:
+                        return cand
+        return p
+
+    def _visit(node, prefix=''):
+        if not isinstance(node, dict):
+            return
+        if 'value' in node and not isinstance(node.get('value'), dict):
+            path = _map_path(prefix)
+            if path in allowed_set:
+                out[path] = {
+                    'value': node.get('value', ''),
+                    'source': node.get('source', '')
+                }
+            return
+        for k, v in node.items():
+            key_str = str(k or '').strip()
+            if not key_str:
+                continue
+            child_prefix = f"{prefix}.{key_str}" if prefix else key_str
+            mapped_prefix = _map_path(child_prefix)
+            if isinstance(v, dict):
+                if 'value' in v and not isinstance(v.get('value'), dict) and mapped_prefix in allowed_set:
+                    out[mapped_prefix] = {
+                        'value': v.get('value', ''),
+                        'source': v.get('source', '')
+                    }
+                else:
+                    _visit(v, child_prefix)
+
+    if isinstance(raw_json.get('fields'), dict):
+        _visit(raw_json.get('fields'), '')
+    for k, v in raw_json.items():
+        if k == 'fields':
+            continue
+        _visit({k: v}, '')
+    return out
+
+def _resolve_key_for_provider(provider, req_body=None):
+    if provider=='opencode':
+        try:return Path(r'C:\Users\rayhan\Desktop\OpenCodeBrowserBridge\BRIDGE-KEY.txt').read_text(encoding='utf-8').strip()
+        except OSError:return ''
+    if req_body and isinstance(req_body.get('apiKey'), str) and req_body.get('apiKey').strip():
+        return req_body.get('apiKey').strip()
+    kp = ROOT / (provider + '-key.local')
+    if kp.is_file():
+        v = kp.read_text(encoding='utf-8').strip()
+        if v:
+            return v
+    return os.environ.get(provider.upper() + '_API_KEY', '').strip()
+
+def _active_split_providers(req_body=None):
+    st = local_ai_status()
+    enabled = st.get('enabledProviders', list(AI_PROVIDERS))
+    if not isinstance(enabled, list):
+        enabled = list(AI_PROVIDERS)
+    active = []
+    for name in enabled:
+        if name in AI_PROVIDERS and _resolve_key_for_provider(name, req_body):
+            active.append(name)
+    return active
+
+def _pace_split_provider(req_body=None, gap_seconds=1.0):
+    global _SPLIT_RR_IDX, _SPLIT_LAST_TS
+    pool = _active_split_providers(req_body)
+    if len(pool) < 2:
+        return ''
+    with _SPLIT_LOCK:
+        now = time.monotonic()
+        wait_for = max(0.0, (_SPLIT_LAST_TS + gap_seconds) - now)
+        chosen = pool[_SPLIT_RR_IDX % len(pool)]
+        _SPLIT_RR_IDX += 1
+        _SPLIT_LAST_TS = now + wait_for
+    if wait_for > 0:
+        time.sleep(min(wait_for, 2.5))
+    return chosen
+
 def _record_ai_usage(provider, raw, status='started', detail=''):
     today=datetime.now().astimezone().date().isoformat()
     # Keep only a short, local diagnostic preview. Never store API keys.
@@ -92,7 +456,7 @@ def _save_custom_offices(rows):
     tmp.write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(CUSTOM_OFFICES_FILE)
 
-AI_PROVIDERS=('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi')
+AI_PROVIDERS=('gemini','groq','cloudflare','playwright-gemini','deepseek-ext','opencode')
 AI_ENABLED_FILE=ROOT/'ai-providers-enabled.local'
 def enabled_ai_providers():
     try:
@@ -109,10 +473,34 @@ def local_ai_status():
     except FileNotFoundError:provider='auto'
     providers={}
     for name in AI_PROVIDERS:
-        try:saved=(ROOT/(name+'-key.local')).read_text(encoding='utf-8').strip()
-        except FileNotFoundError:saved=''
-        env=os.environ.get(name.upper()+'_API_KEY','').strip()
-        providers[name]={'configured':bool(saved or env),'source':'saved' if saved else 'environment' if env else 'missing'}
+        if name=='opencode':
+            try:bridge_key=Path(r'C:\Users\rayhan\Desktop\OpenCodeBrowserBridge\BRIDGE-KEY.txt').read_text(encoding='utf-8').strip()
+            except OSError:bridge_key=''
+            providers[name]={'configured':bool(bridge_key),'source':'local-bridge' if bridge_key else 'missing'}
+            continue
+        if name=='playwright-gemini':
+            providers[name]={'configured':True,'source':'local-browser'}
+            continue
+        if name=='deepseek-ext':
+            try:saved=(ROOT/'deepseek-ext-key.local').read_text(encoding='utf-8').strip()
+            except FileNotFoundError:saved=''
+            providers[name]={'configured':bool(saved),'source':'saved' if saved else 'missing'}
+            continue
+        if name in ('gemini','groq'):
+            try:saved=(ROOT/(name+'-key.local')).read_text(encoding='utf-8').strip()
+            except FileNotFoundError:saved=''
+            env=os.environ.get(name.upper()+'_API_KEY','').strip()
+            providers[name]={'configured':bool(saved or env),'source':'saved' if saved else 'environment' if env else 'missing'}
+        elif name=='cloudflare':
+            try:saved=(ROOT/'cloudflare-key.local').read_text(encoding='utf-8').strip()
+            except FileNotFoundError:saved=''
+            try:saved_acct=(ROOT/'cloudflare-account.local').read_text(encoding='utf-8').strip()
+            except FileNotFoundError:saved_acct=''
+            env_key=os.environ.get('CLOUDFLARE_API_TOKEN','').strip()
+            env_acct=os.environ.get('CLOUDFLARE_ACCOUNT_ID','').strip()
+            providers[name]={'configured':bool((saved or env_key) and (saved_acct or env_acct)),'source':'saved' if (saved and saved_acct) else 'environment' if (env_key and env_acct) else 'missing'}
+        else:
+            providers[name]={'configured':False,'source':'disabled'}
     return {'provider':provider if provider in AI_PROVIDERS+('auto','rules') else 'auto','providers':providers,'enabledProviders':enabled_ai_providers(),'installationId':installation_id()}
 def save_local_key(key_path,key):
     tmp=key_path.with_name(key_path.name+'.'+uuid.uuid4().hex+'.tmp')
@@ -385,7 +773,7 @@ def validate(raw, extracted, use_rule_fallback=True):
     for role in ('father','mother'):
         result[role]['nameBn']=normalize_bn_name(result[role]['nameBn'])
     if not result['person']['childOrder']:
-        result['person']['childOrder'] = '4'
+        result['person']['childOrder'] = '8'
     return result,warnings
 
 def fill_parent_documents(raw, data):
@@ -627,16 +1015,18 @@ def apply_fixed_output_rules(data):
     person=data.get('person') if isinstance(data.get('person'),dict) else {}
     dob=str(person.get('birthDate') or '')
     ym=re.search(r'(?<!\d)((?:19|20)\d{2})(?!\d)',dob)
-    if ym and int(ym.group(1)) >= 2013:
-        person['childOrder']='8'
-    elif not person.get('childOrder'):
-        person['childOrder']='4'
+    order=str(person.get('childOrder') or '').translate(BN_TO_ASCII)
+    person['childOrder']=order if re.fullmatch(r'(?:[1-9]|1[01])',order) else '8'
+    if ym and int(ym.group(1)) <= 2012:
+        for role in ('father','mother'):
+            for field in ('brn','birthDate','nid','passport'):
+                data[role][field]=''
     data['person']=person
     return data
 
 def parse_result(raw, data, warnings, method, missing, geo_hints=None):
     # Apply the same user-approved defaults on every response path.
-    data['person']['childOrder'] = data['person'].get('childOrder') or '4'
+    data['person']['childOrder'] = data['person'].get('childOrder') or '8'
     data['father']['nationality'] = '1'
     data['mother']['nationality'] = '1'
     if (data['father'].get('nameBn') or data['father'].get('nameEn')) and not re.search(
@@ -732,6 +1122,10 @@ class Handler(BaseHTTPRequestHandler):
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             state=_load_ai_usage();today=datetime.now().astimezone().date().isoformat()
             return self.respond(200,{'today':today,'daily':state.get('days',{}).get(today,{}),'days':state.get('days',{}),'recent':state.get('recent',[])})
+        if path == '/api/opencode-models':
+            if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
+            try:return self.respond(200,opencode_models())
+            except (ValueError,TypeError,OSError) as error:return self.respond(502,{'error':str(error)})
         if path == '/api/local-freellmapi-config':
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             return self.respond(200,{**freellmapi_config.load(ROOT),'keySaved':(ROOT/'freellmapi-key.local').is_file()})
@@ -740,6 +1134,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(403,{'error':'Remote Parser API token সঠিক নয়'})
             try:return self.respond(200,local_ai_status())
             except OSError:return self.respond(500,{'error':'AI key/settings পড়া যায়নি; folder permission পরীক্ষা করুন'})
+        if path == '/api/direct-apply/session':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            sid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+            with DIRECT_APPLY_LOCK:
+                rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Direct Apply session not found'})
+                view={k:v for k,v in rec.items() if k!='files'}
+                view['files']=[{'kind':k,'filename':v['filename'],'size':v['size'],'contentType':v['contentType']} for k,v in rec['files'].items()]
+                return self.respond(200,view)
+        if path == '/api/direct-apply/browser/status':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            sid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+            with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+            if not rec:return self.respond(404,{'error':'Session not found'})
+            if not rec.get('browserStarted'):return self.respond(200,{'ok':True,'status':rec.get('status'),'currentStage':rec.get('currentStage'),'browserStarted':False})
+            status,result=_direct_apply_node_request('/session/status?id='+sid,'GET',timeout=15)
+            if status<300:
+                with DIRECT_APPLY_LOCK:rec['browser']=result.get('playwright') or result.get('session',{}).get('browser');rec['browserStatus']=result.get('session',{}).get('state')
+            return self.respond(status,{**result,'localStage':rec.get('currentStage'),'localStatus':rec.get('status')})
+        if path == '/api/direct-apply/engine-health':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            return self.respond(200,{'ok':_direct_apply_node_health(),'port':DIRECT_APPLY_NODE_PORT})
         if path == '/api/health':
             return self.respond(200, {'ok': True, 'version': VERSION, 'installationId':installation_id()})
         if path.startswith('/api/') and not self.authorized(): return
@@ -787,6 +1204,135 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.same_origin():return self.respond(403,{'error':'এই সাইট থেকেই অনুরোধ করুন'})
         path=urlsplit(self.path).path
+        if path == '/api/direct-apply/session':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>200000:return self.respond(413,{'error':'Session data size limit exceeded'})
+                body=json.loads(self.rfile.read(length))
+                if not isinstance(body,dict) or not isinstance(body.get('data'),dict):return self.respond(400,{'error':'Validated application JSON required'})
+                sid=uuid.uuid4().hex
+                apply_parent_text_to_data(body['data'],body)
+                rec={'id':sid,'createdAt':datetime.now().astimezone().isoformat(),'updatedAt':datetime.now().astimezone().isoformat(),'status':'prepared','currentStage':'data-validated','applicationNumber':'','error':'','data':body['data'],'consent':bool(body.get('consent')),'files':{},'reviewed':False,'browserStarted':False,'otpSent':False,'otpVerified':False,'officialDocs':{},'applicationResult':None,'submitIntent':False,'stageHistory':[{'stage':'data-validated','at':datetime.now().astimezone().isoformat()}]}
+                with DIRECT_APPLY_LOCK:DIRECT_APPLY_SESSIONS[sid]=rec
+                return self.respond(201,{k:v for k,v in rec.items() if k!='files'})
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/review':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>200000:return self.respond(413,{'error':'Review payload too large'})
+                body=json.loads(self.rfile.read(length));sid=str(body.get('sessionId',''))
+                data=body.get('data')
+                if not isinstance(data,dict):return self.respond(400,{'error':'Application data must be an object'})
+                consent=bool(body.get('consent'))
+                with DIRECT_APPLY_LOCK:
+                    rec=DIRECT_APPLY_SESSIONS.get(sid)
+                    if not rec:return self.respond(404,{'error':'Session not found'})
+                    if rec.get('browserStarted') or rec.get('submitIntent'):return self.respond(409,{'error':'Review locked after Playwright starts; create a new session to change data'})
+                    apply_parent_text_to_data(data,body)
+                    rec['data']=data;rec['consent']=consent;rec['reviewed']=consent
+                    rec['reviewedAt']=datetime.now().astimezone().isoformat()
+                    rec['status']='reviewed' if consent else 'review-pending'
+                    rec['currentStage']='review-approved' if consent else 'review-pending'
+                    rec['updatedAt']=rec['reviewedAt']
+                    rec.setdefault('stageHistory',[]).append({'stage':rec['currentStage'],'at':rec['reviewedAt']})
+                    view={k:v for k,v in rec.items() if k!='files'}
+                return self.respond(200,view)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/upload':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>DIRECT_APPLY_MAX_FILE+300000:return self.respond(413,{'error':'Document size limit exceeded (15 MB)'})
+                body=json.loads(self.rfile.read(length));sid=str(body.get('sessionId',''));kind=str(body.get('kind',''))
+                if kind not in ('parent','medical'):return self.respond(400,{'error':'Document type must be parent or medical'})
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Direct Apply session not found'})
+                filename=str(body.get('filename','document'))[:180];contentType=str(body.get('contentType','application/octet-stream'))[:120]
+                encoded=body.get('dataBase64','')
+                if not isinstance(encoded,str):return self.respond(400,{'error':'File data invalid'})
+                raw=base64.b64decode(encoded,validate=True)
+                if not raw or len(raw)>DIRECT_APPLY_MAX_FILE:return self.respond(413,{'error':'File empty or exceeds 15 MB'})
+                if len(raw)>1024*1024:return self.respond(413,{'error':'Document must be 1 MB or smaller'})
+                if contentType!='image/jpeg' or not raw.startswith(b'\xff\xd8\xff'):return self.respond(415,{'error':'Only JPG/JPEG image documents are allowed'})
+                DIRECT_APPLY_DIR.mkdir(parents=True,exist_ok=True)
+                safeName=re.sub(r'[^A-Za-z0-9._-]','_',filename)[:100] or 'document.bin'
+                target=DIRECT_APPLY_DIR/(sid+'-'+kind+'-'+safeName);target.write_bytes(raw)
+                with DIRECT_APPLY_LOCK:
+                    rec['files'][kind]={'filename':filename,'size':len(raw),'contentType':contentType,'path':str(target)}
+                    rec['updatedAt']=datetime.now().astimezone().isoformat();rec['currentStage']=kind+'-document-saved';rec.setdefault('stageHistory',[]).append({'stage':rec['currentStage'],'at':rec['updatedAt'],'kind':kind})
+                return self.respond(201,{'ok':True,'kind':kind,'filename':filename,'size':len(raw),'currentStage':rec['currentStage']})
+            except (ValueError,TypeError,KeyError,binascii.Error) as error:return self.respond(400,{'error':'Upload validation failed: '+str(error)[:200]})
+        if path == '/api/direct-apply/browser/start':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('reviewed') or not rec.get('consent'):return self.respond(403,{'error':'Review and consent required'})
+                files=rec.get('files') or {}
+                if 'parent' not in files or 'medical' not in files:return self.respond(400,{'error':'আগে ২টি ডকুমেন্ট (Parent ও Medical/Certificate) Queue-তে দিন'})
+                if not _ensure_direct_apply_node_worker():return self.respond(503,{'error':'Direct Apply Playwright engine could not start'})
+                docs_payload=[]
+                for kind in ('parent','medical'):
+                    meta=files[kind];raw=Path(meta['path']).read_bytes()
+                    docs_payload.append({'kind':kind,'filename':meta['filename'],'contentType':meta['contentType'],'dataBase64':base64.b64encode(raw).decode('ascii')})
+                payload={'sessionId':sid,'data':rec['data'],'consent':True,'documents':docs_payload,'officeAddressType':str(body.get('officeAddressType','BIRTHPLACE'))}
+                status,result=_direct_apply_node_request('/session/start','POST',payload,timeout=150)
+                if status>=300:
+                    with DIRECT_APPLY_LOCK:
+                        _direct_apply_stage(rec,str(result.get('stage') or 'start-failed'),'error')
+                        rec['lastError']=str(result.get('error') or 'Direct Apply start failed')
+                    return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:
+                    rec['browserStarted']=True;rec['browser']=result;rec['documentsUploaded']=bool(result.get('documentsUploaded'))
+                    rec['previewReady']=bool(result.get('previewReady'))
+                    _direct_apply_stage(rec,str(result.get('stage') or 'preview-ready'),str(result.get('state') or 'awaiting-phone'))
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError,OSError) as error:return self.respond(400,{'error':str(error)[:240]})
+        if path == '/api/direct-apply/otp/send':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('reviewed') or not rec.get('consent') or not rec.get('browserStarted') or not rec.get('documentsUploaded'):return self.respond(403,{'error':'আগে ২টি ডকুমেন্ট আপলোড ও Preview পেজ প্রস্তুত হতে হবে'})
+                status,result=_direct_apply_node_request('/otp/send','POST',{'sessionId':sid,'phone':body.get('phone')},timeout=45)
+                if status>=300:return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec['otpSent']=True;_direct_apply_stage(rec,'otp-requested','awaiting-otp')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/application/submit':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('consent') or not rec.get('documentsUploaded') or not rec.get('otpSent'):return self.respond(403,{'error':'২টি ডকুমেন্ট আপলোড ও OTP পাঠানোর পর Submit করা যাবে'})
+                if rec.get('submitIntent'):return self.respond(409,{'error':'Submit already attempted; check official result before retry'})
+                if body.get('confirmSubmit') is not True:return self.respond(403,{'error':'Explicit final submit confirmation required'})
+                with DIRECT_APPLY_LOCK:rec['submitIntent']=True;_direct_apply_stage(rec,'final-submit-started','submitting')
+                status,result=_direct_apply_node_request('/application/submit','POST',{'sessionId':sid,'otp':body.get('otp'),'confirmSubmit':True},timeout=90)
+                if status>=300:
+                    with DIRECT_APPLY_LOCK:rec['submitIntent']=False;_direct_apply_stage(rec,'otp-submit-rejected','awaiting-otp')
+                    return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec['applicationResult']=result;_direct_apply_stage(rec,'final-submit-completed','completed')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/browser/close':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                status,result=_direct_apply_node_request('/session/close','POST',{'sessionId':sid},timeout=15)
+                if status>=300:return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if rec:rec['browserClosed']=True;_direct_apply_stage(rec,'playwright-closed','closed')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
         if path == '/api/local-ai-config':
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             try:
@@ -802,7 +1348,7 @@ class Handler(BaseHTTPRequestHandler):
                     tmp.replace(AI_ENABLED_FILE)
                     return self.respond(200,{'ok':True,'enabledProviders':enabled_ai_providers()})
                 provider=body.get('provider')
-                if provider not in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','auto','rules'):raise ValueError('Invalid provider')
+                if provider not in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode','auto','rules'):raise ValueError('Invalid provider')
                 (ROOT/'ai-provider.local').write_text(provider)
                 return self.respond(200,{'ok':True,'provider':provider})
             except (ValueError,TypeError,OSError) as error:return self.respond(400,{'error':str(error)})
@@ -835,7 +1381,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows.append(office);_save_custom_offices(rows)
                 return self.respond(200,{'ok':True,'count':len(rows)})
             except Exception as error:return self.respond(400,{'error':str(error)})
-        if path in ('/api/local-gemini-key','/api/local-groq-key','/api/local-openrouter-key','/api/local-mistral-key','/api/local-cloudflare-key','/api/local-sambanova-key','/api/local-freellmapi-key'):
+        if path in ('/api/local-gemini-key','/api/local-groq-key','/api/local-openrouter-key','/api/local-mistral-key','/api/local-cloudflare-key','/api/local-sambanova-key','/api/local-freellmapi-key','/api/local-deepseek-ext-key'):
             if not self._is_local_client(): return self.respond(403, {'error':'শুধু এই PC থেকে অনুমোদিত'})
             try:
                 length=int(self.headers.get('Content-Length','0'))
@@ -884,7 +1430,7 @@ class Handler(BaseHTTPRequestHandler):
                     if provider not in (*AI_PROVIDERS,'rules'):return self.respond(400,{'error':'অনুমোদিত API Provider নির্বাচন করুন'})
                     status=local_ai_status()
                     if provider=='rules':
-                        internal_provider=''
+                        internal_provider='rules'
                     else:
                         if provider not in status.get('enabledProviders',AI_PROVIDERS):return self.respond(403,{'error':provider+' বর্তমানে System UI থেকে বন্ধ রাখা হয়েছে'})
                         if not status['providers'].get(provider,{}).get('configured'):
@@ -999,15 +1545,22 @@ class Handler(BaseHTTPRequestHandler):
             if length < 1 or length > MAX_BYTES: return self.respond(413, {'error':'ইনপুটের আকার সীমার বাইরে'})
             body = json.loads(self.rfile.read(length))
             raw, model, provider = body.get('raw'), body.get('model', ''),body.get('provider', '')
+            if not provider and body.get('useLocalSavedKey'):
+                picked_split = _pace_split_provider(body, gap_seconds=1.0)
+                if picked_split:
+                    provider = picked_split
+            # No provider selected (or Auto has no enabled providers): use Local Rules.
+            if not provider:
+                provider = 'rules'
             supplied_trace=body.get('traceId','')
             if isinstance(supplied_trace,str) and re.fullmatch(r'[A-Za-z0-9_-]{8,40}',supplied_trace):self._parse_trace=supplied_trace
             print('[PARSER DIAG '+self._parse_trace+'] INPUT_READY '+json.dumps({'provider':provider,'localMs':round((time.monotonic()-self._parse_started)*1000)},ensure_ascii=False),flush=True)
             address_mode = str(body.get('addressMode','plain') or 'plain')
-            if (body.get('useLocalSavedGeminiKey') or body.get('useLocalSavedKey')) and provider in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi') and not body.get('apiKey'):
+            if (body.get('useLocalSavedGeminiKey') or body.get('useLocalSavedKey')) and provider in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','deepseek-ext') and not body.get('apiKey'):
                 key_path = ROOT / (provider+'-key.local')
                 local_key = key_path.read_text(encoding='utf-8').strip() if key_path.is_file() else ''
                 if local_key: body['apiKey'] = local_key
-            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi'):
+            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','rules','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode'):
                 return self.respond(400, {'error':'লেখা দিন'})
             # Keep the user's pasted text untouched for the UI/review.
             # Only a private parser copy may remove invisible WhatsApp direction
@@ -1017,24 +1570,58 @@ class Handler(BaseHTTPRequestHandler):
             raw = parse_raw
             usage_provider=provider or 'rules'
             _record_ai_usage(usage_provider, original_raw, 'started')
-            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi'):
-                label = provider.title()
+            if provider=='rules':
+                extracted,missing=rules_extract(raw)
+                extracted,assist_meta=local_rules_assist(raw,extracted)
+                data,warnings=validate(raw,extracted,use_rule_fallback=True)
+                fill_parent_documents(raw,data)
+                result=parse_result(raw,data,warnings,'rules',missing)
+                result['localRules']={'assist':assist_meta}
+                result['providerStatus']='Local Rules: Regex extraction + local assist + validation'
+                _record_ai_usage('rules',original_raw,'success','Local rules extracted')
+                return self.respond(200,result)
+            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode'):
+                label = 'OpenCode Browser Bridge' if provider=='opencode' else provider.title()
                 key=body.get('apiKey') or os.environ.get(provider.upper()+'_API_KEY','')
-                if provider and (not isinstance(key,str) or not key.strip()):
+                if provider not in ('playwright-gemini','deepseek-ext','opencode') and (not isinstance(key,str) or not key.strip()):
                     return self.respond(400,{'error':label+' API key লিখুন অথবা Environment-এ সেট করুন'})
-                paths=list(GEMINI_FIELDS) if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi') else sorted(GROQ_FIELDS)
+                paths=list(GEMINI_FIELDS) if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode') else sorted(GROQ_FIELDS)
+                # Suppress parent document fields unless applicant DOB supports 2013+.
+                if not eligible_parent_year(raw, ''):
+                    paths=[path for path in paths if not (path.startswith(('father.','mother.')) and path.rsplit('.',1)[-1] in ('brn','birthDate','nid','passport'))]
                 try:
                     if provider:
-                        if provider=='gemini':
+                        if provider=='opencode':
+                            accepted,rejected=opencode_extract(raw,model,paths)
+                        elif provider=='playwright-gemini':
+                            prompt_payload=gemini_payload(raw,requested_fields=paths)
+                            prompt_text=prompt_payload['contents'][0]['parts'][0]['text']
+                            try:
+                                worker_request=Request('http://127.0.0.1:62631/extract',data=json.dumps({'prompt':prompt_text},ensure_ascii=False).encode('utf-8'),headers={'Content-Type':'application/json'},method='POST')
+                                with urlopen(worker_request,timeout=180) as worker_response: worker_result=json.loads(worker_response.read().decode('utf-8'))
+                            except Exception as worker_error:
+                                raise RuntimeError('DeepSeek Web Worker unreachable; request stopped without API fallback: '+str(worker_error)) from worker_error
+                            if worker_result is not None:
+                                if worker_result.get('needsLogin'): raise ValueError('DeepSeek Browser login required')
+                                if worker_result.get('ok') is not True: raise ValueError(worker_result.get('error') or 'DeepSeek Browser response invalid')
+                                if worker_result.get('rawReply'):
+                                    print('[DEEPSEEK REPLY '+self._parse_trace+']\n'+str(worker_result.get('rawReply')),flush=True)
+                                fields=_normalize_ai_json_fields(worker_result.get('json',{}), paths)
+                                accepted,rejected={},[]
+                                for path in paths:
+                                    item=fields.get(path)
+                                    if not isinstance(item,dict): continue
+                                    value=gemini_clean_field_value(path,item.get('value',''))
+                                    if not value: continue
+                                    accepted[path]=value
+                        elif provider=='gemini':
                             accepted,rejected=gemini_extract(raw,key.strip(),trace_id=self._parse_trace)
-                        elif provider=='openrouter':
-                            accepted,rejected=openrouter_extract(raw,key.strip())
-                        elif provider=='freellmapi':
-                            accepted,rejected=compatible_extract(raw,key.strip(),provider,router_config=freellmapi_config.validate(body.get('baseUrl'),body.get('routerModel','auto:fast')) if body.get('baseUrl') else freellmapi_config.load(ROOT))
-                        elif provider in ('mistral','cloudflare','sambanova'):
-                            accepted,rejected=compatible_extract(raw,key.strip(),provider,os.environ.get('CLOUDFLARE_ACCOUNT_ID','') or ((ROOT/'cloudflare-account.local').read_text().strip() if (ROOT/'cloudflare-account.local').exists() else ''))
-                        else:
+                        elif provider=='groq':
                             accepted,rejected=groq_extract(raw,paths,key.strip())
+                        elif provider=='deepseek-ext':
+                            accepted,rejected=deepseek_ext_extract(raw,key.strip())
+                        else:
+                            raise ValueError('Disabled provider: '+str(provider))
                 except (ValueError,TypeError,KeyError,URLError,HTTPError,TimeoutError) as error:
                     _record_ai_usage(usage_provider, original_raw, 'failed', str(error))
                     return self.respond(502,{'error':label+' থেকে JSON তৈরি হয়নি: '+str(error)})
@@ -1058,8 +1645,8 @@ class Handler(BaseHTTPRequestHandler):
                 data['person']['birthDate']=groq_day(accepted.get('person.birthDate',''))
                 gender=str(accepted.get('person.gender','')).upper()
                 if gender in ('MALE','FEMALE','THIRD_GENDER'): data['person']['gender']=gender
-                child_order=str(accepted.get('person.childOrder','')).translate(BN_TO_ASCII)
-                data['person']['childOrder']=child_order if re.fullmatch(r'[1-9][0-9]?',child_order) else '4'
+                co_val=_valid_child_order(accepted.get('person.childOrder',''))
+                data['person']['childOrder']=co_val if co_val else '8'
                 for role in ('father','mother'):
                     number=str(accepted.get(role+'.brn','')).translate(BN_TO_ASCII)
                     date=groq_day(accepted.get(role+'.birthDate',''))
@@ -1081,7 +1668,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Parent registration is required/allowed only for applicants born in 2013 or later.
                 year=int(data['person']['birthDate'][-4:]) if re.fullmatch(r'\d{2}/\d{2}/\d{4}',data['person']['birthDate'] or '') else 0
                 if year and year<=2012:
-                    for role in ('father','mother'): data[role]['brn']=data[role]['birthDate']=''
+                    for role in ('father','mother'): data[role]['brn']=data[role]['birthDate']=data[role]['nid']=data[role]['passport']=''
                 # Do not prefill AI-success data with local Rules extraction.
                 # If every enabled AI provider fails, the separate Rules-only path below is used.
                 # A valid AI JSON response is a successful parse even when some
@@ -1090,7 +1677,7 @@ class Handler(BaseHTTPRequestHandler):
                 core_missing=mandatory_core_missing(raw,data)
                 if core_missing:
                     warnings.append('AI বৈধ JSON দিয়েছে; নিশ্চিতভাবে গ্রহণ করা যায়নি এমন Field খালি রাখা হয়েছে: '+', '.join(core_missing))
-                result=parse_result(raw,data,warnings,provider or 'rules',[], accepted if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi') else None)
+                result=parse_result(raw,data,warnings,provider or 'rules',[], accepted if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode') else None)
                 result['aiOutput']={'provider':provider,'fields':accepted,'rejectedFields':rejected,'elapsedMs':round((time.monotonic()-self._parse_started)*1000)}
                 unfilled=[path for path in paths if path not in accepted and path not in rejected]
                 result['providerStatus']=(label+' থেকে বৈধ JSON পাওয়া গেছে; '+str(len(accepted))+
@@ -1098,86 +1685,10 @@ class Handler(BaseHTTPRequestHandler):
                     str(len(unfilled))+'টি AI খালি রেখেছে'+(': '+', '.join(unfilled) if unfilled else '')+
                     '; খালি Field Local Rules দিয়ে পূরণ করা হয়নি')
                 return self.respond(200,result)
-            # Normal rules parser is the local fallback when Gemini is unavailable.
-            rules, missing = rules_extract(raw)
-            # Unified Local Rules assist: Regex baseline, fuzzy label recovery,
-            # optional local GLiNER2 gap-fill and schema guard run in one flow.
-            rules, _local_rules_meta = local_rules_assist(raw, rules)
-            rules, reference_used = testimonial_rules(raw, rules)
-            if reference_used:
-                missing=[field for field in missing if not (
-                    field in ('person.nameBn','person.nameEn','person.birthDate','person.gender',
-                              'father.nameBn','father.nameEn','mother.nameBn','mother.nameEn')
-                    and rules[field.split('.')[0]].get(field.split('.')[1]))]
-            base, warnings = validate(raw, rules)
-            fill_parent_documents(raw,base)
-            _y=int(base['person']['birthDate'][-4:]) if re.fullmatch(r'\d{2}/\d{2}/\d{4}',base['person'].get('birthDate','')) else 0
-            if _y and _y<=2012:
-                for _role in ('father','mother'): base[_role]['brn']=base[_role]['birthDate']=''
-            warnings += missing_source_warnings(raw, base)
-            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi') and not base['person']['birthDate'] and any(
-                    re.search(r'জন্ম(?:ের)?\s*তারিখ|date\s*of\s*birth|\bdob\b',line,re.I)
-                    and not re.search(r'পিতা|বাবা|father|মাতা|মায়ের|মায়ের|mother',line,re.I)
-                    for line in raw.splitlines()):
-                missing=list(dict.fromkeys([*missing,'person.birthDate']))
-            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi') and eligible_parent_year(raw,base['person']['birthDate']):
-                for role,marker in (('father',r'পিতা|বাবা|father'),('mother',r'মাতা|মায়ের|মায়ের|mother')):
-                    if re.search(marker,raw,re.I):
-                        for field in ('brn','birthDate'):
-                            if not base[role].get(field):missing=list(dict.fromkeys([*missing,role+'.'+field]))
-            if not missing:
-                result=parse_result(raw,base,warnings,'rules',[])
-                if provider:
-                    result['providerStatus']=('AI কল করা হয়নি: মূল লেখায় নেই এমন তথ্য অনুমান করে পূরণ করা হবে না'
-                        if not base['person'].get('gender') or any(not base[role].get('nameBn') or not base[role].get('nameEn') for role in ('father','mother'))
-                        else 'AI কল করা হয়নি: নিয়মেই প্রয়োজনীয় তথ্য পাওয়া গেছে')
-                return self.respond(200,result)
-            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi'):
-                label='Gemini' if provider=='gemini' else 'Groq'
-                # Source-supported parent identifiers and dates are eligible for 2013+ applicants.
-                def still_missing(path):
-                    role,field=path.split('.',1)
-                    checked=('firstName'+field[4:]) if role=='person' and field.startswith('name') else field
-                    return not base[role].get(checked)
-                allowed_fields=GEMINI_FIELDS if provider=='gemini' else GROQ_FIELDS
-                pending=[path for path in missing if path in allowed_fields and still_missing(path)]
-                if not pending:
-                    result=parse_result(raw,base,warnings,'rules',missing)
-                    result['providerStatus']='AI কল করা হয়নি: AI-র অনুমোদিত খালি ঘর নেই'
-                    return self.respond(200,result)
-                key=body.get('apiKey') or os.environ.get(provider.upper()+'_API_KEY','')
-                if not isinstance(key,str) or not key.strip():
-                    return self.respond(400, {'error':label+' API key লিখুন অথবা '+(provider.upper()+'_API_KEY')+' পরিবেশ ভ্যারিয়েবল দিন'})
-                try:
-                    accepted,rejected=(gemini_extract if provider=='gemini' else groq_extract)(raw,pending,key.strip())
-                    merged=deepcopy(rules)
-                    for path,value in accepted.items():
-                        if path not in pending or not isinstance(value,str):continue
-                        role,field=path.split('.',1)
-                        if not merged[role].get(field):merged[role][field]=value
-                    data,ai_warnings=validate(raw,merged)
-                    fill_parent_documents(raw,data)
-                    if eligible_parent_year(raw,data['person']['birthDate']):
-                        for role in ('father','mother'):
-                            brn=accepted.get(role+'.brn','')
-                            birth=accepted.get(role+'.birthDate','')
-                            if role+'.brn' in pending and isinstance(brn,str):
-                                digits=brn.translate(BN_TO_ASCII)
-                                if re.fullmatch(r'[0-9]{17}',digits):data[role]['brn']=digits
-                            if role+'.birthDate' in pending and isinstance(birth,str):
-                                from groq_bridge import day
-                                data[role]['birthDate']=day(birth)
-                    for path in rejected:ai_warnings.append(path+' '+label+'-এর মান মূল লেখায় নিরাপদে মেলেনি; খালি রাখা হয়েছে')
-                    ai_warnings+=missing_source_warnings(raw,data)
-                    result=parse_result(raw,data,ai_warnings,'rules+'+provider,missing)
-                    result['providerStatus']=label+'-কে অনুরোধ পাঠানো হয়েছে; '+str(len(accepted))+'টি ঘর উৎসের সঙ্গে মিলেছে'
-                    return self.respond(200,result)
-                except (ValueError,TypeError,KeyError) as error:
-                    warnings.append(label+' ব্যর্থ; নিয়মে পাওয়া তথ্য রাখা হয়েছে: '+str(error))
-                    result=parse_result(raw,base,warnings,'rules',missing)
-                    result['providerStatus']=label+' ব্যর্থ: '+str(error)
-                    return self.respond(200,result)
-            return self.respond(200, parse_result(raw,base,warnings,'rules',missing))
+            # Local rules fallback is disabled: only AI JSON responses are used.
+            if provider:
+                return self.respond(502,{'error':(provider.title() if provider!='playwright-gemini' else 'DeepSeek Web (CDP)')+' থেকে সম্পূর্ণ বৈধ JSON পাওয়া যায়নি'})
+            return self.respond(200,parse_result(raw,blank(),[],'ai-only',[]))
 
         except (URLError, HTTPError, TimeoutError) as e:
             self.respond(503, {'error':'AI provider থেকে উত্তর পাওয়া যায়নি: '+str(e)})
@@ -1192,6 +1703,46 @@ if __name__ == '__main__':
             pass
     # Local Windows Dashboard uses a stable port so Tailscale Funnel does not
     # break after restart. Set PORT explicitly only when intentionally overriding.
+    start_deepseek_bridge_server()
+    # Keep the DeepSeek CDP worker alive, but reuse an already healthy worker.
+    try:
+        _DS_WORKER=ROOT/'deepseek-cdp-worker.cjs'
+        _DS_NODE=None
+        def _ds_worker_healthy():
+            try:
+                with urlopen('http://127.0.0.1:62631/health',timeout=2) as _ds_response:
+                    _ds_payload=json.loads(_ds_response.read().decode('utf-8'))
+                    return _ds_response.status==200 and _ds_payload.get('ok') is True
+            except Exception:
+                return False
+        def _ds_start_worker():
+            global _DS_NODE
+            if _ds_worker_healthy():
+                print('[DEEPSEEK CDP SUPERVISOR] Existing worker healthy; reusing port 62631',flush=True)
+                _DS_NODE=None
+                return
+            print('[DEEPSEEK CDP SUPERVISOR] Health check failed; launching worker...',flush=True)
+            _DS_NODE=subprocess.Popen(['node',str(_DS_WORKER)],cwd=str(ROOT),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        _ds_start_worker()
+        def _monitor_deepseek_worker():
+            global _DS_NODE
+            while True:
+                time.sleep(4)
+                # The health endpoint is authoritative; a process may be owned by
+                # another bot/server instance and still be serving correctly.
+                if _ds_worker_healthy():
+                    if _DS_NODE is not None and _DS_NODE.poll() is not None:
+                        _DS_NODE=None
+                    continue
+                try:
+                    print('[DEEPSEEK CDP SUPERVISOR] Worker unhealthy; starting recovery...',flush=True)
+                    _ds_start_worker()
+                except Exception as _ds_err:
+                    print('[DEEPSEEK CDP SUPERVISOR] Recovery failed: '+str(_ds_err),flush=True)
+        threading.Thread(target=_monitor_deepseek_worker,daemon=True,name='DeepSeek-CDP-Supervisor').start()
+        print('[DEEPSEEK CDP SUPERVISOR] Health-based recovery enabled',flush=True)
+    except Exception as _ds_start_err:
+        print('[DEEPSEEK CDP SUPERVISOR] Worker startup failed: '+str(_ds_start_err),flush=True)
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError as error:

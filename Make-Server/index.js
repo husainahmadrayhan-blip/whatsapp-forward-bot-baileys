@@ -1276,14 +1276,10 @@ app.post('/api/submit-captcha', async (req, res) => {
 
 
     if (!sessions.has(sessionId)) {
-
         return res.status(400).json({
-
             ok: false,
-
-            error:
-                'সেশন এক্সপায়ার হয়ে গেছে। আবার চেষ্টা করুন।'
-
+            code: 'SESSION_NOT_FOUND_OR_EXPIRED',
+            error: 'BDRIS যাচাই সেশনটি পাওয়া যায়নি বা সময় শেষ হয়ে গেছে। সঠিক BRN ও DOB দিয়ে নতুন করে /make শুরু করুন।'
         });
     }
 
@@ -1427,6 +1423,10 @@ app.post('/api/submit-captcha', async (req, res) => {
 
         if (pageSignal.hasCaptchaError && !pageSignal.hasKnownResult && !pageSignal.hasRows) {
             throw new Error('CAPTCHA সঠিক হয়নি অথবা BDRIS যাচাই সম্পন্ন করতে পারেনি। নতুন CAPTCHA নিয়ে আবার চেষ্টা করুন।');
+        }
+        const hasBrnDobMismatchOrNotFound = /no\s*record|not\s*found|does\s*not\s*exist|no\s*data|invalid\s*(?:brn|birth|date)|তথ্য\s*পাওয়া\s*যায়নি|পাওয়া\s*যায়নি|সঠিক\s*নয়|ভুল\s*(?:নিবন্ধন|জন্ম)/i.test(pageSignal.text || '');
+        if (hasBrnDobMismatchOrNotFound && !pageSignal.hasKnownResult && !pageSignal.hasRows) {
+            throw new Error(`প্রদত্ত নিবন্ধন নম্বর (${sessionBrn || '-'}) বা জন্মতারিখ (${sessionDob || '-'}) সঠিক নয় অথবা BDRIS-এ এই তথ্যে কোনো রেকর্ড পাওয়া যায়নি। সঠিক BRN ও DOB মিলিয়ে আবার চেষ্টা করুন।`);
         }
 
 

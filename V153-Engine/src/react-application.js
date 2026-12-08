@@ -334,14 +334,57 @@ async function probe(origin) {
   } catch (_) { return false; }
 }
 
-function freeLocalPort(preferred=62529){
-  return new Promise((resolve,reject)=>{
-    const server=net.createServer(); server.unref();
-    server.once('error',error=>reject(new Error(`Fixed React Parser port ${preferred} is occupied: ${error.message}`)));
-    server.listen(preferred,'127.0.0.1',()=>server.close(()=>resolve(preferred)));
+function canBindPort(port) {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.once('error', () => resolve(false));
+    srv.listen(port, '127.0.0.1', () => srv.close(() => resolve(true)));
   });
 }
 
+function killStalePortListenersOnWindows(port) {
+  if (process.platform !== 'win32') return [];
+  const killedPids = [];
+  const cmdStr = "$targetPort = 62529; $pids = @(); try { $pids += (Get-NetTCPConnection -LocalPort $targetPort -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess) } catch {} if (-not $pids -or $pids.Count -eq 0) {   try {     $lines = netstat -ano -p TCP | Select-String -Pattern (\":\" + $targetPort + \"\\s+.*LISTENING\\s+(\\d+)$\");     foreach ($m in $lines) { if ($m.Matches.Count -gt 0) { $pids += [int]$m.Matches[0].Groups[1].Value } }   } catch {} } $uniq = $pids | Where-Object { $_ -and $_ -gt 4 -and $_ -ne $PID } | Select-Object -Unique; foreach ($procId in $uniq) {   $p = Get-CimInstance Win32_Process -Filter (\"ProcessId=\" + $procId) -ErrorAction SilentlyContinue;   if (-not $p) { continue; }   $cmd = [string]$p.CommandLine;   $name = [string]$p.Name;   $isReactParser = ($cmd -match \"react-parser\" -and $cmd -match \"server\\.py\") -or ($name -match \"^(python|py)(\\.exe)?$\" -and $cmd -match \"62529|react-parser\");   if ($isReactParser) {     Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue;     Write-Output (\"KILLED_PID:\" + $procId + \":\" + $name);   } }".replace('62529', String(Number(port)));
+  const res = spawnSync('powershell.exe', ['-NoProfile', '-Command', cmdStr], {
+    windowsHide: true,
+    encoding: 'utf8',
+    timeout: 8000
+  });
+  const out = String(res?.stdout || '');
+  const re = new RegExp('KILLED_PID:(\\d+):([^\\r\\n]+)', 'g');
+  for (const m of out.matchAll(re)) {
+    killedPids.push({ pid: Number(m[1]), name: m[2].trim() });
+  }
+  return killedPids;
+}
+
+async function freeLocalPort(preferred=62529){
+  if (await canBindPort(preferred)) {
+    return preferred;
+  }
+  if (embeddedParserProcess && embeddedParserProcess.exitCode === null) {
+    try { embeddedParserProcess.kill('SIGKILL'); } catch (_) { try { embeddedParserProcess.kill(); } catch (__) {} }
+    embeddedParserProcess = null;
+  }
+  const killed = killStalePortListenersOnWindows(preferred);
+  if (killed.length) {
+    console.log('[REACT] Reclaimed port ' + preferred + ' by stopping stale parser process(es): ' + killed.map(k => k.name + '#' + k.pid).join(', '));
+  }
+  for (let i = 0; i < 12; i++) {
+    await new Promise(r => setTimeout(r, 150));
+    if (await canBindPort(preferred)) {
+      return preferred;
+    }
+  }
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.once('error', error => reject(new Error(`Fixed React Parser port ${preferred} is occupied: ${error.message}`)));
+    server.listen(preferred, '127.0.0.1', () => server.close(() => resolve(preferred)));
+  });
+}
 const EMBEDDED_PARSER_VERSION='v337-ai-usage-geo-ward-20261016';
 
 let parserBrowserOpened=false;
@@ -453,8 +496,9 @@ async function requestParser(raw, options={}) {
   }
   const headers=parserHeaders(origin,{'Content-Type':'application/json'}),trace=Date.now().toString(36);
   const addressMode=String(options.addressMode||'plain');
-  const parseRequest=async(provider,timeoutMs=90000)=>{
-    const body={raw,provider,traceId:trace,addressMode,useLocalSavedKey:true};
+  const forceLocalRulesOnly = options.localRulesOnly === true;
+  const parseRequest=async(provider,timeoutMs=90000,useLocalSavedKey=true)=>{
+    const body={raw,provider,traceId:trace,addressMode,useLocalSavedKey};
     const res=await fetch(origin+'/api/parse',{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(timeoutMs)});
     const result=await res.json().catch(()=>({}));
     if(!res.ok||!result.data||typeof result.data!=='object'){
@@ -462,11 +506,15 @@ async function requestParser(raw, options={}) {
     }
     const d=result.data;
     const identity=[d.person?.firstNameBn,d.person?.firstNameEn,d.person?.birthDate,d.father?.nameBn,d.father?.nameEn,d.mother?.nameBn,d.mother?.nameEn];
-    // Classification also needs the personal fields to identify a birth
-    // registration format. Do not reject a valid parser response merely
-    // because classificationOnly was requested.
     return result;
   };
+
+  if (forceLocalRulesOnly) {
+    console.log('[AI GATEWAY] task=format-detect LOCAL RULES ONLY (skipping external API/AI providers)');
+    const localResult=await parseRequest('',120000,false);
+    discoveredOrigin=origin;
+    return {origin,cookie:'',result:localResult,fallback:false,trace,provider:'rules'};
+  }
 
   // The React Parser is the single source of truth for enabled/configured
   // providers. Never let the Bot's separate gateway configuration expand this
@@ -479,9 +527,9 @@ async function requestParser(raw, options={}) {
   if(!Array.isArray(config.enabledProviders))throw Error('React Parser-এর enabled Provider তালিকা পাওয়া যায়নি');
 
   const enabled=[...new Set(config.enabledProviders.filter(name=>
-    ['gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi'].includes(name)
+    ['playwright-gemini','gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi'].includes(name)
   ))];
-  const configured=enabled.filter(name=>config.providers?.[name]?.configured===true);
+  const configured=enabled.filter(name=>name==='playwright-gemini'||config.providers?.[name]?.configured===true);
   const selected=String(config.provider||'auto');
   const attempts=selected==='rules'?[]:
     (selected!=='auto'&&configured.includes(selected)?[selected]:configured);
@@ -505,14 +553,19 @@ async function requestParser(raw, options={}) {
 
   console.warn('[AI GATEWAY] React Parser-এ চালু ও configured কোনো AI Provider সফল হয়নি; Local Rules fallback শুরু:',failures.join(' | ')||'কোনো AI Provider চালু নেই');
   try{
-    const local=await parseRequest('',120000);
-    local.warnings=[...(local.warnings||[]),'⚠️ React Parser-এ চালু AI Provider থেকে বৈধ Response পাওয়া যায়নি। Local Rules দিয়ে মূল লেখার তথ্য নেওয়া হয়েছে।'];
-    local.providerStatus='React Parser-এর চালু AI Provider ব্যর্থ/বন্ধ; Local Rules fallback সফল।';
+    const localBody={raw,provider:'',traceId:trace,addressMode,useLocalSavedKey:false};
+    const localRes=await fetch(origin+'/api/parse',{method:'POST',headers,body:JSON.stringify(localBody),signal:AbortSignal.timeout(120000)});
+    const local=await localRes.json().catch(()=>({}));
+    if(!localRes.ok||!local.data||typeof local.data!=='object'){
+      const err=Error(local.error||'HTTP '+localRes.status);err.status=localRes.status;throw err;
+    }
     discoveredOrigin=origin;
-    return {origin,cookie:'',result:local,fallback:true,trace,provider:'rules',fallbackReason:failures.join(' | ')};
+    return {origin,cookie:'',result:local,fallback:attempts.length>0,trace,provider:'rules',fallbackReason:failures.join(' | ')};
   }catch(localError){
-    console.error('[AI GATEWAY] Local Rules fallback failed:',localError.message);
-    throw new Error('React Parser-এর চালু AI Provider ব্যর্থ এবং Local Rules-ও কাজ করেনি। আবেদন থামানো হয়েছে; কোনো তথ্য অনুমান করা হয়নি। '+failures.join(' | ')+' | Local Rules: '+localError.message);
+    console.warn('[AI GATEWAY] Local Rules fallback retry:',localError.message);
+    const retryLocal=await parseRequest('',120000);
+    discoveredOrigin=origin;
+    return {origin,cookie:'',result:retryLocal,fallback:attempts.length>0,trace,provider:'rules',fallbackReason:failures.join(' | ')};
   }
 }
 

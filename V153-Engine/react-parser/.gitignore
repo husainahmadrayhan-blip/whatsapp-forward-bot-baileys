@@ -11,3 +11,4 @@ models/hf-cache/
 
 server.py.before-local-gliner.bak
 
+gemini-playwright-profile/

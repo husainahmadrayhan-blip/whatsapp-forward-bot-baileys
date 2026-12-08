@@ -68,4 +68,34 @@ function updatePending(id,patch={}){const d=load();const e=d.events.find(x=>x.id
 function pendingMedia(id){const e=getPending(id);if(!e||!e.file||!fs.existsSync(e.file))return null;return {event:e,media:{data:fs.readFileSync(e.file).toString('base64'),mimetype:e.mimetype||'image/jpeg',filename:e.filename||'office.jpg'}}}
 function resolvePending(id,extra={}){const d=load();const e=d.events.find(x=>x.id===id);if(!e)return false;e.pending=false;e.resolvedAt=Date.now();Object.assign(e,extra);save(d);return true}
 function workSummary(at=Date.now()-60000){const d=load(),start=windowStart(at),end=start+86400000,rows={};for(const e of d.events.filter(x=>x.at>=start&&x.at<end&&x.type==='work')){const id=String(e.customerJid||'');if(!id)continue;const r=rows[id]||(rows[id]={jid:id,format:0,application:0,document:0});if(e.workType==='format')r.format++;else if(e.workType==='application')r.application++;else if(e.workType==='document')r.document++;}return {start,end,customers:Object.values(rows)}}
-module.exports={listPending,add,setRate,setServiceRate,setCustomerName,setPairRate,rangeReport,summary,workSummary,windowStart,saveClosedWindowSnapshot,getClosedWindowSnapshot,closedReport,storePending,getPending,updatePending,pendingMedia,resolvePending,clearPending};
+function recordOcrPlainText(entry={}){
+ const d=load();
+ d.ocrPlainTexts=Array.isArray(d.ocrPlainTexts)?d.ocrPlainTexts:[];
+ const seq=d.ocrPlainTexts.length+1;
+ const item={
+  id:entry.id||`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+  serial:seq,
+  at:Date.now(),
+  officeId:String(entry.officeId||''),
+  officeName:String(entry.officeName||''),
+  sourceJid:String(entry.sourceJid||''),
+  customerJid:String(entry.customerJid||''),
+  applicationNumber:String(entry.applicationNumber||''),
+  nameBn:String(entry.nameBn||''),
+  nameEn:String(entry.nameEn||''),
+  brn:String(entry.brn||''),
+  dob:String(entry.dob||''),
+  status:String(entry.status||'processed'),
+  plainText:String(entry.plainText||'')
+ };
+ d.ocrPlainTexts.push(item);
+ if(d.ocrPlainTexts.length>1000)d.ocrPlainTexts=d.ocrPlainTexts.slice(-1000);
+ save(d);
+ return item;
+}
+function listOcrPlainTexts(limit=200){
+ const d=load();
+ const list=Array.isArray(d.ocrPlainTexts)?d.ocrPlainTexts:[];
+ return list.slice(-Math.max(1,Number(limit)||200)).reverse();
+}
+module.exports={listPending,add,setRate,setServiceRate,setCustomerName,setPairRate,rangeReport,summary,workSummary,windowStart,saveClosedWindowSnapshot,getClosedWindowSnapshot,closedReport,storePending,getPending,updatePending,pendingMedia,resolvePending,clearPending,recordOcrPlainText,listOcrPlainTexts};

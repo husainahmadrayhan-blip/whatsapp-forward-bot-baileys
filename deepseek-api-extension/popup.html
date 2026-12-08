@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { width: 310px; padding: 14px; font-family: sans-serif; }
+    h3 { margin: 0 0 10px 0; font-size: 15px; }
+    label { display: block; font-size: 12px; margin-top: 8px; font-weight: bold; }
+    input { width: 100%; padding: 7px; box-sizing: border-box; margin-top: 4px; font-size: 12px; }
+    .row { display: flex; gap: 6px; margin-top: 6px; }
+    button { flex: 1; padding: 7px; cursor: pointer; font-size: 12px; }
+    .link-btn { display: block; text-align: center; text-decoration: none; background: #1a73e8; color: #fff; padding: 8px; border-radius: 4px; margin-top: 6px; font-size: 12px; }
+    #status { margin-top: 10px; font-size: 12px; color: #222; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h3>DeepSeek Extension Bridge</h3>
+  <div id="loginBox">লগইন স্ট্যাটাস চেক হচ্ছে...</div>
+  <button id="openDeepSeekBtn" type="button" style="margin-top:6px;">DeepSeek লগইন পেজ খুলুন</button>
+  <a class="link-btn" href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">সরাসরি লিংক: chat.deepseek.com</a>
+
+  <label>Extension API Key (React-এ সেট করুন)</label>
+  <input id="apiKeyInput" readonly />
+  <div class="row">
+    <button id="copyKeyBtn" type="button">Copy Key</button>
+    <button id="genKeyBtn" type="button">New Key</button>
+  </div>
+
+  <label>Local Bridge Port</label>
+  <input id="bridgePortInput" value="62534" />
+  <button id="savePortBtn" type="button">Port সেভ করো</button>
+
+  <hr style="margin:12px 0;" />
+  <input id="msgInput" placeholder="দ্রুত টেস্ট মেসেজ লিখো..." />
+  <button id="sendTestBtn" type="button">DeepSeek-এ পাঠাও</button>
+  <div id="status"></div>
+
+  <script>
+    const loginBox = document.getElementById("loginBox");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const bridgePortInput = document.getElementById("bridgePortInput");
+    const statusEl = document.getElementById("status");
+
+    function updateLoginText(text) {
+      loginBox.textContent = text;
+    }
+
+    function refreshLoginStatus() {
+      updateLoginText("লগইন স্ট্যাটাস চেক হচ্ছে...");
+      try {
+        chrome.tabs.query({ url: "https://chat.deepseek.com/*" }, (tabs) => {
+          if (chrome.runtime.lastError || !tabs || !tabs.length) {
+            updateLoginText("স্ট্যাটাস: DeepSeek ট্যাব খোলা নেই");
+            return;
+          }
+          chrome.tabs.sendMessage(tabs[0].id, { action: "checkLogin" }, (resp) => {
+            if (chrome.runtime.lastError || !resp) {
+              updateLoginText("স্ট্যাটাস: DeepSeek পেজ রিফ্রেশ করুন");
+              return;
+            }
+            updateLoginText(
+              resp.loggedIn
+                ? "স্ট্যাটাস: DeepSeek লগইন ও রেডি আছে"
+                : "স্ট্যাটাস: অনুগ্রহ করে DeepSeek-এ লগইন করুন"
+            );
+          });
+        });
+      } catch (_) {
+        updateLoginText("স্ট্যাটাস: চেক করা যায়নি");
+      }
+    }
+
+    try {
+      chrome.runtime.sendMessage({ action: "getConfig" }, (cfg) => {
+        if (!chrome.runtime.lastError && cfg) {
+          apiKeyInput.value = cfg.apiKey || "";
+          bridgePortInput.value = cfg.bridgePort || 62534;
+        }
+      });
+    } catch (_) {}
+
+    function openDeepSeekPage() {
+      statusEl.textContent = "DeepSeek পেজ খোলা হচ্ছে...";
+      try {
+        chrome.tabs.query({ url: "https://chat.deepseek.com/*" }, (existing) => {
+          if (!chrome.runtime.lastError && existing && existing.length > 0 && existing[0].id) {
+            chrome.tabs.update(existing[0].id, { active: true, url: "https://chat.deepseek.com/" }, () => {
+              if (existing[0].windowId) {
+                chrome.windows.update(existing[0].windowId, { focused: true }, () => {});
+              }
+              statusEl.textContent = "DeepSeek ট্যাব ফোকাস করা হয়েছে!";
+              setTimeout(refreshLoginStatus, 1200);
+            });
+            return;
+          }
+          chrome.tabs.create({ url: "https://chat.deepseek.com/", active: true }, (tab) => {
+            if (chrome.runtime.lastError || !tab) {
+              try { window.open("https://chat.deepseek.com/", "_blank", "noopener,noreferrer"); } catch (_) {}
+              statusEl.textContent = "নতুন ট্যাব খোলার চেষ্টা করা হয়েছে।";
+              return;
+            }
+            if (tab.windowId) {
+              chrome.windows.update(tab.windowId, { focused: true }, () => {});
+            }
+            statusEl.textContent = "DeepSeek লগইন পেজ খোলা হয়েছে!";
+            setTimeout(refreshLoginStatus, 1500);
+          });
+        });
+      } catch (err) {
+        statusEl.textContent = "খোলা যায়নি: " + String(err?.message || err);
+        try { window.open("https://chat.deepseek.com/", "_blank", "noopener,noreferrer"); } catch (_) {}
+      }
+    }
+
+    document.getElementById("openDeepSeekBtn").addEventListener("click", openDeepSeekPage);
+
+    document.getElementById("copyKeyBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(apiKeyInput.value);
+      statusEl.textContent = "API Key কপি হয়েছে! React সেটিংসে পেস্ট করুন।";
+    });
+
+    document.getElementById("genKeyBtn").addEventListener("click", () => {
+      chrome.runtime.sendMessage({ action: "regenerateKey" }, (resp) => {
+        if (resp?.apiKey) {
+          apiKeyInput.value = resp.apiKey;
+          statusEl.textContent = "নতুন API Key তৈরি হয়েছে!";
+        }
+      });
+    });
+
+    document.getElementById("savePortBtn").addEventListener("click", () => {
+      const port = Number(bridgePortInput.value) || 62534;
+      chrome.storage.local.set({ bridgePort: port }, () => {
+        statusEl.textContent = `Bridge Port ${port} সেভ হয়েছে।`;
+      });
+    });
+
+    document.getElementById("sendTestBtn").addEventListener("click", () => {
+      const text = document.getElementById("msgInput").value.trim();
+      if (!text) return;
+      chrome.tabs.query({ url: "https://chat.deepseek.com/*" }, (tabs) => {
+        if (!tabs || !tabs.length) {
+          statusEl.textContent = "আগে chat.deepseek.com খুলুন।";
+          return;
+        }
+        chrome.tabs.sendMessage(tabs[0].id, { action: "send", text }, (resp) => {
+          statusEl.textContent = resp?.success ? "মেসেজ পাঠানো হয়েছে!" : "ইনপুট বক্স পাওয়া যায়নি।";
+        });
+      });
+    });
+
+    refreshLoginStatus();
+  </script>
+</body>
+</html>

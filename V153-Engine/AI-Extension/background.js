@@ -1,4 +1,4 @@
-
+﻿
 let appData = null;
 // Every JSON/application owns a separate Chrome tab. Keeping pending state by
 // tab prevents a later JSON from replacing the data of an earlier tab.
@@ -801,36 +801,129 @@ function extractUdcErrorOnly(raw, status) {
   return success||'';
 }
 
+async function captureUdcDisplayShotAndText(digits) {
+  let win = null, tab = null;
+  try {
+    const udcUrl = "https://" + "api.udcsheva.com" + "/" + "sendotp";
+    win = await chrome.windows.create({ url: udcUrl, focused: false, width: 960, height: 820, type: "popup" }).catch(() => null);
+    tab = win?.tabs?.[0] || null;
+    if (!tab?.id) return { screenshot: "", displayText: "" };
+    for (let k = 0; k < 15; k++) {
+      await sleep(300);
+      const cur = await chrome.tabs.get(tab.id).catch(() => null);
+      if (cur && cur.status === "complete") break;
+    }
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: (ph) => {
+        const inputs = [...document.querySelectorAll('input[type="tel"],input[name*="phone" i],input[id*="phone" i],input[type="text"],input:not([type="hidden"])')];
+        const inp = inputs.find(el => !el.disabled && !el.readOnly) || inputs[0];
+        if (inp) {
+          inp.focus();
+          inp.value = ph;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+          inp.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const btns = [...document.querySelectorAll('button,input[type="submit"],input[type="button"],a.btn')];
+        const btn = btns.find(el => /send|otp|verify|submit|কোড|পাঠান/i.test((el.innerText || el.value || "").trim()));
+        if (btn && typeof btn.click === "function") btn.click();
+      },
+      args: [digits]
+    }).catch(() => null);
+    await sleep(1600);
+    const readRes = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        const bodyText = String(document.body?.innerText || "").replace(/\s+/g, " ").trim();
+        const alerts = [...document.querySelectorAll('.alert,.toast,.notice,.error,.warning,[role="alert"],[class*="alert" i],[class*="toast" i],[class*="error" i]')]
+          .map(n => String(n.innerText || n.textContent || "").replace(/\s+/g, " ").trim())
+          .filter(Boolean);
+        return { bodyText: bodyText.slice(0, 600), alertText: [...new Set(alerts)].join(" • ").slice(0, 320) };
+      }
+    }).catch(() => null);
+    const info = readRes?.[0]?.result || {};
+    const shot = win?.id ? await chrome.tabs.captureVisibleTab(win.id, { format: "png" }).catch(() => "") : "";
+    return { screenshot: shot || "", displayText: info.alertText || info.bodyText || "" };
+  } catch (_) {
+    return { screenshot: "", displayText: "" };
+  } finally {
+    if (tab?.id) await chrome.tabs.remove(tab.id).catch(() => {});
+  }
+}
+
   if (command.action === "SEND_OTP") {
     const info = command.data || {};
     const digits = String(info.phone || "").replace(/\D/g, "");
     if (!/^01[3-9]\d{8}$/.test(digits)) {
       throw new Error("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর পাওয়া যায়নি");
     }
-    // Direct request to the provider shown in DevTools. Its form uses only
-    // `phone` and the value is the 11-digit local number (without +88).
-    const response = await fetch("https://api.udcsheva.com/sendotp.php", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Accept": "text/html, */*"
-      },
-      body: new URLSearchParams({ phone: digits }).toString(),
-      credentials: "include",
-      cache: "no-store",
-      redirect: "follow"
-    });
-    const responseText = await response.text();
-    // Only extract the provider's actual alert/error/success message. Never
-    // forward the full HTML page, headings, form labels, buttons or footer.
+    const endpoint = "https://" + "api.udcsheva.com" + "/" + "sendotp.php";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7500);
+    let response, responseText;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html, */*" },
+        body: new URLSearchParams({ phone: digits }).toString(),
+        credentials: "include",
+        cache: "no-store",
+        redirect: "follow",
+        signal: controller.signal
+      });
+      responseText = await response.text();
+    } catch (err) {
+      const cap = await captureUdcDisplayShotAndText(digits);
+      if (cap.screenshot || cap.displayText) {
+        return {
+          ok: false,
+          code: /limit|exceed|সীমা|লিমিট|সর্বোচ্চ|ব্যবহার করতে পারবেন/i.test(cap.displayText) ? "OTP_LIMIT" : "OTP_UNCONFIRMED",
+          directUdc: true,
+          otpKeeper: false,
+          httpStatus: 0,
+          responseText: cap.displayText,
+          message: cap.displayText || "UDC ডিসপ্লে থেকে তথ্য পাওয়া গেছে",
+          screenshot: cap.screenshot
+        };
+      }
+      throw new Error(err?.name === "AbortError" ? "দ্রুত টাইমআউট: OTP সার্ভার সাড়া দিতে দেরি করছে" : ("UDC সংযোগ সমস্যা: " + (err?.message || "network error")));
+    } finally {
+      clearTimeout(timer);
+    }
     const normalized = extractUdcErrorOnly(responseText, response.status);
+    const limitPattern = /(?:একই মোবাইল|সর্বোচ্চ|ব্যবহার করতে পারবেন|limit|exceed|too many|maximum|সীমা|লিমিট)/i;
+    const isLimit = limitPattern.test(normalized) || limitPattern.test(responseText);
     const successPattern = /OTP\s*(?:sent|send).*?(?:success|perfect)|OTP Sent Perfectly|Message has been sent|sent successfully|successfully sent|কোড পাঠানো হয়েছে|ওটিপি পাঠানো হয়েছে/i;
-    const failurePattern = /invalid|failed|failure|error|not sent|limit|exceed|blocked|denied|ব্যর্থ|পাঠানো হয়নি|পাঠানো যায়নি|পাঠানো যায়নি|সীমা|লিমিট|বন্ধ রয়েছে/i;
-    const accepted = response.ok && !!normalized && successPattern.test(normalized) && !failurePattern.test(normalized);
-    const result = {ok:accepted,directUdc:true,otpKeeper:false,httpStatus:response.status,responseText:normalized,message:normalized || `UDC অনুরোধ নিশ্চিত হয়নি (HTTP ${response.status})`};
-    if (!accepted) { result.code = /limit|exceed|সীমা|লিমিট|সর্বোচ্চ|ব্যবহার করতে পারবেন/i.test(normalized) ? 'OTP_LIMIT' : 'OTP_UNCONFIRMED'; return result; }
-    return result;
+    const failurePattern = /invalid|failed|failure|error|not sent|blocked|denied|ব্যর্থ|পাঠানো হয়নি|পাঠানো যায়নি|পাঠানো যায়নি|বন্ধ রয়েছে/i;
+    const accepted = response.ok && !isLimit && !failurePattern.test(normalized || responseText) && (successPattern.test(normalized) || successPattern.test(responseText) || Boolean(normalized));
+    if (isLimit || !accepted) {
+      const cap = await captureUdcDisplayShotAndText(digits);
+      const msg = cap.displayText || normalized || (isLimit ? "এই মোবাইল নম্বরে OTP পাঠানোর সর্বোচ্চ সীমা শেষ হয়েছে।" : ("UDC অনুরোধ ব্যর্থ (HTTP " + response.status + ")"));
+      return {
+        ok: false,
+        code: isLimit ? "OTP_LIMIT" : "OTP_UNCONFIRMED",
+        directUdc: true,
+        otpKeeper: false,
+        httpStatus: response.status,
+        responseText: msg,
+        message: msg,
+        screenshot: cap.screenshot
+      };
+    }
+    const cap = await captureUdcDisplayShotAndText(digits);
+    const extra = cap.displayText && !successPattern.test(cap.displayText) ? (" • " + cap.displayText.slice(0, 180)) : "";
+    return {
+      ok: true,
+      otpProvider: "udcsheva",
+      directUdc: true,
+      otpKeeper: false,
+      httpStatus: response.status,
+      responseText: cap.displayText || normalized,
+      message: "লিমিট নাই" + extra,
+      screenshot: cap.screenshot
+    };
   }
+
   if (command.action === "PREPARE_OTP_SCREENSHOT") {
     const info=command.data||{};
     let tabId=sessionTabs.get(info.sessionKey);

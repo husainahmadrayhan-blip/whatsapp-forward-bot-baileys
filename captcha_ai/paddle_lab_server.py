@@ -21,16 +21,30 @@ for k, v in {
 
 from paddleocr import PaddleOCR
 
-ENGINE = PaddleOCR(
-    text_detection_model_name='PP-OCRv5_mobile_det',
-    text_recognition_model_name='en_PP-OCRv5_mobile_rec',
-    use_doc_orientation_classify=False,
-    use_doc_unwarping=False,
-    use_textline_orientation=False,
-    enable_mkldnn=False,
-    cpu_threads=max(2, min(4, os.cpu_count() or 2)),
-    device='cpu',
-)
+def _init_lab_paddle_engine():
+    rec_candidates = ['PP-OCRv5_server_rec', 'en_PP-OCRv5_mobile_rec']
+    det_candidates = ['PP-OCRv5_mobile_det']
+    threads = max(2, min(4, os.cpu_count() or 2))
+    for det_name in det_candidates:
+        for rec_name in rec_candidates:
+            try:
+                eng = PaddleOCR(
+                    text_detection_model_name=det_name,
+                    text_recognition_model_name=rec_name,
+                    use_doc_orientation_classify=False,
+                    use_doc_unwarping=False,
+                    use_textline_orientation=False,
+                    enable_mkldnn=False,
+                    cpu_threads=threads,
+                    device='cpu',
+                )
+                return eng, det_name, rec_name
+            except Exception as err:
+                print(f"[Lab PaddleOCR init try {det_name}/{rec_name}] {err}", file=sys.stderr)
+    raise RuntimeError("No PaddleOCR recognition model could be initialized")
+
+
+ENGINE, ACTIVE_DET_MODEL, ACTIVE_REC_MODEL = _init_lab_paddle_engine()
 DDDD_ENGINE = mpo._init_ddddocr()
 
 
@@ -100,6 +114,8 @@ def run_paddle_on_pil(img, blue_dom=24, green_sup=10, dilate_radius=1, min_area=
 
     return {
         'ok': True,
+        'detModel': ACTIVE_DET_MODEL,
+        'recModel': ACTIVE_REC_MODEL,
         'lines': lines,
         'rawText': ' '.join(lines).strip(),
         'attempts': attempts,

@@ -1,4 +1,4 @@
-const { BaileysTransport } = require('./baileys_transport');
+﻿const { BaileysTransport } = require('./baileys_transport');
 // User-requested office ID mapping
 const USER_OFFICE_ID_MAPPING = {
   "94296443215928@lid": "অঞ্চল-০৯ / Zon-09",
@@ -77,14 +77,10 @@ async function attachV153Engine() {
     if (typeof v153Engine.setOfficeMatchRegistrar === 'function') {
         v153Engine.setOfficeMatchRegistrar(registerV153ReactionOfficeMatch);
     }
-    if(typeof v153Engine.setFormatMatchRegistrar==='function')v153Engine.setFormatMatchRegistrar(registerV153FormatOfficeMatch);
     global.__BDRIS_V153_REACTION_HANDLER = (...args) => v153Engine.handleIncomingReactionEntries(...args);
+    global.__BDRIS_MARK_FORMAT_COMPLETED = (opts) => v5FormatRulesBridge.markFormatStatus({ ...opts, status: 'completed' });
     await v153Engine.startEmbedded(client);
     v153Attached = true;
-    if(typeof v153Engine.repairRecentFormatMappings==='function') {
-        v153Engine.repairRecentFormatMappings(jid=>officeIdentity.discoverCustomerGroup(config,client,{from:jid}))
-          .catch(error=>console.warn('[V153 FORMAT MAP REPAIR] background repair skipped:',error.message));
-    }
     console.log('✅ V153/V138 isolated process attached to V5.6 master Baileys socket over IPC (single WhatsApp login)');
     return true;
     })();
@@ -141,12 +137,48 @@ const sixDigitCodeMonitor = new SixDigitCodeMonitor(config, client);
 const identityCounts = new IdentityCounts(config.IDENTITY_COUNT_DB_FILE || 'identity_counts.json');
 const { startAdminServer } = require('./admin_server');
 const deliveryAccounting = require('./delivery_accounting');
+const v5FormatRulesBridge = require('./v5_format_local_rules_bridge');
 if (process.env.BOT_TEST_MODE !== '1') {
     startAdminServer(config, { orderSystem, identityCounts, dobMatching: {
-        list: () => [
-            ...[...officeMatchApplications.values()].map(x => ({...x, matchStatus:'Matched'})),
-            ...deliveryAccounting.listPending().map(x => ({...x, matchStatus:'Unmatched', reason:x.reason || 'DOB match পাওয়া যায়নি'}))
-        ],
+        list: () => {
+            const targetCounts = new Map();
+            const matchedRows = [...officeMatchApplications.values()].map(x => {
+                const list = Array.isArray(x.deliveredBrns) ? x.deliveredBrns : [];
+                const latestBrnObj = list.length ? list[list.length - 1] : null;
+                const latestBrn = typeof latestBrnObj === 'string' ? latestBrnObj : (latestBrnObj?.brn || '');
+                const custKey = String(x.customerChatId || x.customerId || '').trim();
+                const seq = list.length ? (targetCounts.set(custKey, (targetCounts.get(custKey) || 0) + 1), targetCounts.get(custKey)) : 0;
+                const nameBn = latestBrnObj?.nameBn || x.nameBn || '';
+                const nameEn = latestBrnObj?.nameEn || x.nameEn || '';
+                const dobVal = x.birthDate || latestBrnObj?.dob || '';
+                const plainText = [
+                    nameBn ? 'নাম (বাংলা): ' + nameBn : '',
+                    nameEn ? 'Name (EN): ' + nameEn : '',
+                    latestBrn ? 'BRN: ' + latestBrn : '',
+                    dobVal ? 'DOB: ' + dobVal : '',
+                    seq ? 'সিরিয়াল: ' + seq : ''
+                ].filter(Boolean).join('\n');
+                return {
+                    ...x,
+                    brn: latestBrn,
+                    serial: seq || '',
+                    plainText,
+                    matchStatus: list.length ? 'Delivered' : 'Matched'
+                };
+            });
+            const unmatchedRows = deliveryAccounting.listPending().map(x => ({
+                ...x,
+                brn: x.brn || '',
+                serial: '',
+                plainText: [
+                    x.dob ? 'DOB: ' + x.dob : '',
+                    x.reason ? 'কারণ: ' + x.reason : ''
+                ].filter(Boolean).join('\n'),
+                matchStatus: 'Unmatched',
+                reason: x.reason || 'DOB match পাওয়া যায়নি'
+            }));
+            return [...matchedRows, ...unmatchedRows];
+        },
         clear: () => {
             const file = officeMatchDbPath();
             const tmp = `${file}.${process.pid}.clear.tmp`;
@@ -368,7 +400,7 @@ function discardPreApplicationDocuments(message, reason = 'unbound') {
     const key = preApplicationMediaKey(message);
     if (!key) return;
     if (preApplicationMediaBatches.delete(key)) {
-        console.log(`🗑️ PRE-APPLICATION DOCUMENTS DISCARDED (${reason}) → ${key}`);
+        console.log(`ðŸ—‘ï¸ PRE-APPLICATION DOCUMENTS DISCARDED (${reason}) → ${key}`);
     }
 }
 
@@ -492,7 +524,7 @@ async function attachPreApplicationDocuments(app, message) {
     if (rejected.length) {
         // Do not silently re-use an already rejected document for another
         // Application. It stays out of the application batch.
-        console.log(`🛡️ PRE-APPLICATION DOCUMENTS NOT ATTACHED → ${rejected.length}`);
+        console.log(`ðŸ›¡ï¸ PRE-APPLICATION DOCUMENTS NOT ATTACHED → ${rejected.length}`);
     }
 
     if (attached) {
@@ -584,7 +616,7 @@ async function processApplicationBatch(app) {
             app.documentForwardingDisabled = true;
             app.updatedAt = Date.now();
             saveCanonicalApplication(null, app);
-            console.log(`🛡️ OFFICE DOCUMENT FORWARDING DISABLED → ${app.officeName || app.officeId} → ${app.applicationNumber} → skipped ${blockedCount} document(s); Application text retained`);
+            console.log(`ðŸ›¡ï¸ OFFICE DOCUMENT FORWARDING DISABLED → ${app.officeName || app.officeId} → ${app.applicationNumber} → skipped ${blockedCount} document(s); Application text retained`);
             return;
         }
 
@@ -743,7 +775,7 @@ function startMakePaddleWorker(){
     const candidates=process.platform==='win32' ? [path.join(process.env.USERPROFILE||'', 'paddle-env','Scripts','python.exe'),path.join(__dirname,'paddle-env','Scripts','python.exe')] : [path.join(__dirname,'paddle-env','bin','python')];
     const python=String(process.env.MAKE_PYTHON||'').trim()||candidates.find(p=>fs.existsSync(p))||(process.platform==='win32'?'py':'python3');
     const args=python==='py'?['-3.11',path.join(__dirname,'make_paddle_ocr.py')]:[path.join(__dirname,'make_paddle_ocr.py')];
-    const child=spawn(python,args,{stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,FLAGS_use_mkldnn:'0',FLAGS_enable_mkldnn:'0',FLAGS_use_onednn:'0',FLAGS_enable_pir_api:'0',OMP_NUM_THREADS:'1',MKL_NUM_THREADS:'1',PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK:'True'}});
+    const child=spawn(python,args,{stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,FLAGS_use_mkldnn:'0',FLAGS_enable_mkldnn:'0',FLAGS_use_onednn:'0',FLAGS_enable_pir_api:'0',OMP_NUM_THREADS:'1',MKL_NUM_THREADS:'1',OPENBLAS_NUM_THREADS:'1',PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK:'True'}});
     const worker={child,ready:false,pending:null,buffer:'',stderr:'',dead:false};
     makePaddleWorker=worker;
     const fail=(error)=>{worker.dead=true;if(makePaddleWorker===worker)makePaddleWorker=null;if(worker.pending){const p=worker.pending;worker.pending=null;clearTimeout(p.timer);p.reject(error);}};
@@ -775,7 +807,7 @@ async function makePaddleRead(media,mode='identity'){
         if(worker.dead||!worker.ready){try{worker.child.kill();}catch(_){};if(makePaddleWorker===worker)makePaddleWorker=null;throw Error('PaddleOCR model initialization failed or timed out: '+worker.stderr.slice(-900));}
         const id=++makePaddleSequence;
         return await new Promise((resolve,reject)=>{
-            const timer=setTimeout(()=>{if(worker.pending?.id===id){worker.pending=null;try{worker.child.kill();}catch(_){};if(makePaddleWorker===worker)makePaddleWorker=null;reject(Error('PaddleOCR inference timeout after 45s'));}},45000);
+            const timer=setTimeout(()=>{if(worker.pending?.id===id){worker.pending=null;try{worker.child.kill();}catch(_){};if(makePaddleWorker===worker)makePaddleWorker=null;reject(Error('PaddleOCR inference timeout after 95s'));}},95000);
             worker.pending={id,resolve,reject,timer};
             worker.child.stdin.write(JSON.stringify({id,data:media.data,mode})+'\n',e=>{if(e&&worker.pending?.id===id){worker.pending=null;clearTimeout(timer);reject(e);}});
         });
@@ -904,23 +936,29 @@ function classifyMakeAddressInput(text){
 function looksLikeFullMakeFormat(text){ return classifyMakeAddressInput(text)==='FULL_FORMAT'; }
 function extractVerifiedResultObject(rawPayload) {
     if (!rawPayload || typeof rawPayload !== 'object') return {};
-    const inner = rawPayload.data;
-    if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
-        const hasInnerFields =
-            Array.isArray(inner.allFields) ||
-            'nameBn' in inner ||
-            'nameEn' in inner ||
-            'fatherBn' in inner ||
-            'fatherEn' in inner ||
-            'motherBn' in inner ||
-            'motherEn' in inner ||
-            'registrationOffice' in inner ||
-            'brn' in inner;
-        if (hasInnerFields || 'ok' in rawPayload || 'verifiedScreenshot' in rawPayload) {
-            return inner;
+    let cur = rawPayload;
+    for (let depth = 0; depth < 4; depth++) {
+        if (!cur || typeof cur !== 'object' || Array.isArray(cur)) break;
+        const next = cur.data;
+        if (next && typeof next === 'object' && !Array.isArray(next)) {
+            const hasNextFields =
+                Array.isArray(next.allFields) ||
+                'nameBn' in next ||
+                'nameEn' in next ||
+                'fatherBn' in next ||
+                'fatherEn' in next ||
+                'motherBn' in next ||
+                'motherEn' in next ||
+                'registrationOffice' in next ||
+                'brn' in next;
+            if (hasNextFields || 'ok' in cur || 'verifiedScreenshot' in cur) {
+                cur = next;
+                continue;
+            }
         }
+        break;
     }
-    return rawPayload;
+    return cur;
 }
 
 function hasRealBdrisOnlineData(d) {
@@ -1011,6 +1049,45 @@ function isolateMakeFullFormatAddressSource(text){
     if(bnStart<0) return source;
     return lines.slice(bnStart).join('\n');
 }
+function parseFullFormatAddressDeterministic(sourceText) {
+    const raw = String(sourceText || '').trim();
+    if (!raw) return [];
+    const bnMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*বাংলায়\s*[:ঃ]?\s*([^\r\n]+)/u);
+    const enMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*ইংরেজিতে\s*[:ঃ]?\s*([^\r\n]+)/u);
+    let bn = bnMatch ? bnMatch[1].trim() : '';
+    let en = enMatch ? enMatch[1].trim() : '';
+    if (!bn && !en) return [];
+    const toBnDigits = (v) => String(v || '').replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+    const toEnDigits = (v) => String(v || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+    if (!bn && en) {
+        const parts = en.split(',').map(x => x.trim()).filter(Boolean);
+        bn = parts.map(p => {
+            if (/^medura$/i.test(p)) return 'মেদুরা';
+            if (/^pingna[-\s]*(\d+)$/i.test(p)) {
+                const m = p.match(/^pingna[-\s]*(\d+)$/i);
+                return 'পিংনা-' + toBnDigits(m[1]);
+            }
+            if (/^sarishabari$/i.test(p)) return 'সরিষাবাড়ী';
+            if (/^jamalpur$/i.test(p)) return 'জামালপুর';
+            return toBnDigits(p);
+        }).join(', ');
+    }
+    if (!en && bn) {
+        const parts = bn.split(',').map(x => x.trim()).filter(Boolean);
+        en = parts.map(p => {
+            if (/^মেদুরা$/i.test(p)) return 'Medura';
+            if (/^পিংনা[-\s]*([০-৯0-9]+)$/i.test(p)) {
+                const m = p.match(/^পিংনা[-\s]*([০-৯0-9]+)$/i);
+                return 'Pingna-' + toEnDigits(m[1]);
+            }
+            if (/^সরিষাবাড়ী$/i.test(p)) return 'Sarishabari';
+            if (/^জামালপুর$/i.test(p)) return 'Jamalpur';
+            return toEnDigits(p);
+        }).join(', ');
+    }
+    const districtPart = (en.split(',').pop() || bn.split(',').pop() || '').trim();
+    return [{ addressBn: bn, addressEn: en, district: districtPart }];
+}
 async function extractMakeAddressesByGemini(text){
     // Gemini is the PRIMARY/ONLY full-format address extractor. Keep the schema very
     // small and accept harmless key-name variants so a valid Gemini answer is not
@@ -1020,28 +1097,7 @@ async function extractMakeAddressesByGemini(text){
     // This lets Gemini use labels/structure to distinguish applicant, DOB, parents and address.
     const source=originalSource;
     console.log('[MAKE FULL FORMAT] GEMINI_FULL_SOURCE', JSON.stringify(source));
-    const ai=await callMakeGemini([], `You are the strict full-format address extractor for the /make workflow. Read the COMPLETE supplied registration format first, understand its labels/sections, then return ONLY the address candidate(s) as JSON.
-
-STRICT RULES:
-1) The SOURCE intentionally contains applicant name, date of birth, father name, mother name and address. Use labels and line structure to identify those identity fields, but NEVER copy them into addressBn/addressEn.
-1A) Treat lines/sections headed by নাম/Name, জন্ম তারিখ/Date of Birth/DOB, পিতা/Father, মাতা/Mother as IDENTITY DATA, not address. Their following Bangla/English name lines also belong to identity data and MUST be excluded from the address.
-1B) Address extraction starts from actual address content/labels such as গ্রাম/Village, বাড়ি/House, ডাকঘর/Post Office, ইউনিয়ন/Union, ওয়ার্ড/Ward, উপজেলা/Upazila, থানা/P.S., জেলা/District, স্থায়ী ঠিকানা/Permanent Address. Return ONLY those address values.
-1C) Before returning JSON, verify that no applicant/father/mother name or DOB from the SOURCE appears in addressBn/addressEn. If it does, remove that identity text and keep only the address.
-2) ALWAYS return BOTH addressBn and addressEn. If only Bangla exists, translate/transliterate it into English. If only English exists, translate/transliterate it into Bangla. Complete a missing side ONLY from the supplied address components.
-2A) Keep scripts pure: addressBn must contain Bangla script only (apart from digits/punctuation); addressEn must contain Latin English only (apart from digits/punctuation). Translate any mixed-script words into the correct script.
-3) SOURCE-ONLY RULE: Never invent, infer or add a house number, village/locality, post office, postcode, ward, union, upazila/thana or district. Never add a label with an empty value.
-3A) CRITICAL WARD RULE: Add Ward/ওয়ার্ড ONLY if the SOURCE explicitly contains a Ward/ওয়ার্ড label OR an independently identifiable ward value/number such as 'Ward 1', 'ওয়ার্ড ১', 'Ward No 1', '১ নং ওয়ার্ড'. A locality/union name such as Joynagar/জয়নগর is NEVER a ward value. Never output 'Ward - Joynagar' or an empty 'Ward -'. If no ward is actually present, omit Ward completely.
-3B) Preserve each address component exactly once and in this order when present: house/holding, village/locality, post office + postcode, ward, union/municipality, upazila/thana, district. Do not duplicate a locality merely because it appears as both a village and union unless the source explicitly gives it in both fields.
-3C) Normalize an actual ward value as 'ওয়ার্ড - <Bangla digit>' in Bangla and 'Ward - <Arabic digit>' in English. Ward must come before Union.
-4) Join only components that are actually present in the permanent-address block. If a component is missing, leave it out entirely; do not create a placeholder or empty label.
-5) Prefer Permanent Address. Return two candidates only if the source genuinely has two different district addresses; otherwise return one.
-6) Output EXACT JSON: {"addresses":[{"addressBn":"...","addressEn":"...","district":"..."}]}. No markdown.
-7) The returned addressBn/addressEn are the LABELED versions: add the correct field label to EVERY component that is actually present, in both languages. Use labels such as 'গ্রামঃ'/'Village :', 'ডাকঘরঃ'/'Post Office :', 'ওয়ার্ড -'/'Ward -', 'ইউনিয়নঃ'/'Union :', 'উপজেলাঃ'/'Upazila :', 'জেলাঃ'/'District :'. Use the label only when its value is genuinely present in SOURCE. Do not label a component by guessing its geographic role.
-8) Never force a Village/গ্রাম label or any other label when the source does not identify that field. Keep all present labels in the labeled result; the bot separately creates the label-free preview.
-9) Use exact English spellings from source when available; otherwise transliterate consistently. Never duplicate a locality or add extra locations. In particular, do not turn a repeated place name into a Ward value.
-
-SOURCE:
-${source}`);
+    const ai=await callMakeGemini([], `Extract ONLY addressBn, addressEn, and district as JSON from the registration format below.\nRules:\n- Exclude applicant name, father name, mother name, and DOB.\n- Return BOTH pure Bangla (addressBn) and pure English (addressEn) for the address components present (village/gram, post office, ward if explicit, union/pourashava/city corp, upazila/thana, district).\n- Do NOT invent missing fields or fake wards.\n- Output ONLY valid JSON: {"addresses":[{"addressBn":"","addressEn":"","district":""}]}\n\nSOURCE:\n${source}`);
     console.log('[MAKE FULL FORMAT] GEMINI_PARSED_ADDRESS', JSON.stringify(ai));
     let rows=[];
     if(Array.isArray(ai?.addresses)) rows=ai.addresses;
@@ -1239,104 +1295,43 @@ async function tryAutoSolveMakeCaptcha(session, captchaDataUrl){
       assertMakeSessionActive(session);
       const m=String(captchaDataUrl||'').match(/^data:([^;,]+)?;base64,(.+)$/s); if(!m)return null;
       const media={mimetype:m[1]||'image/png',data:m[2],filename:'captcha.png'};
-      let cnnItem=null, paddleItem=null, geminiItem=null;
-
-      const cnnDisabled = /^(1|true|yes|off|disabled)$/i.test(String(process.env.DISABLE_CNN || '1').trim());
-
-      // 1. Local PaddleOCR (+ ddddocr & original-scaled) first, using the same pipeline as captcha_ocr_lab.html / paddle_lab_server.py.
+      let paddleItem=null;
       if(typeof runPaddleOcrOnImage === 'function'){
-        try{
-          const paddleStarted=Date.now();
-          const paddleRes=await runPaddleOcrOnImage(media.data);
-          paddleItem=normalizeCaptchaExpr(paddleRes, 'paddle');
-          console.log('[MAKE CAPTCHA PADDLE]',JSON.stringify({
-            source: 'captcha_ocr_lab_pipeline',
-            expression: paddleItem?.expr || sanitizeCaptchaRawString(paddleRes).slice(0,100),
-            accepted: paddleItem?.expr || null,
-            rescued: Boolean(paddleItem?.rescued),
-            ms: Date.now()-paddleStarted
-          }));
-        }catch(paddleError){console.log('[MAKE CAPTCHA PADDLE FAILED]',paddleError.message);}
-      }
-
-      // 2. Local Custom CNN (disabled by default unless ENABLE_CNN=1).
-      const cnnExplicitlyEnabled = /^(1|true|yes|on|enabled)$/i.test(String(process.env.ENABLE_CNN || '').trim());
-      if(!cnnDisabled || cnnExplicitlyEnabled){
-        try{
-          const cnnStarted=Date.now();
-          const cnnRes=await runCnnCaptcha(media);
-          cnnItem=normalizeCaptchaExpr(cnnRes, 'cnn');
-          console.log('[MAKE CAPTCHA CNN]',JSON.stringify({
-            expression: cnnItem?.expr || sanitizeCaptchaRawString(cnnRes).slice(0,100),
-            accepted: cnnItem?.expr || null,
-            rescued: Boolean(cnnItem?.rescued),
-            suspicious: cnnItem ? isSuspiciousCaptchaResult(cnnItem) : true,
-            agreesWithPaddle: !!(cnnItem && paddleItem && cnnItem.expr === paddleItem.expr),
-            ms: Date.now()-cnnStarted
-          }));
-        }catch(cnnError){console.log('[MAKE CAPTCHA CNN FAILED]',cnnError.message);}
-      }else{
-        console.log('[MAKE CAPTCHA CNN] skipped (CNN off; PaddleOCR path active)');
-      }
-
-      const paddleValid = paddleItem && !isSuspiciousCaptchaResult(paddleItem) && !paddleItem.rescued;
-      const cnnValid = cnnItem && !isSuspiciousCaptchaResult(cnnItem) && !cnnItem.rescued;
-
-      let chosen = null;
-      if(paddleValid && cnnValid){
-        chosen = paddleItem.expr === cnnItem.expr ? paddleItem : paddleItem;
-      }else if(paddleValid){
-        chosen = paddleItem;
-      }else if(cnnValid){
-        chosen = cnnItem;
-      }
-
-      // 3. Gemini fallback only when local OCR did not produce a valid explicit expression AND Gemini is not in 429 cooldown.
-      if(!chosen && Date.now() >= _geminiQuotaCooldownUntil){
-        try{
-          const geminiStarted=Date.now();
-          const geminiRes=await makeGeminiReadImage(media,'captcha');
-          geminiItem=normalizeCaptchaExpr(geminiRes?.expression || '', 'gemini');
-          console.log('[MAKE CAPTCHA GEMINI]',JSON.stringify({
-            expression: geminiItem?.expr || sanitizeCaptchaRawString(geminiRes?.expression || '').slice(0,100),
-            accepted: geminiItem?.expr || null,
-            agreesWithCnn: !!(cnnItem && geminiItem && cnnItem.expr === geminiItem.expr),
-            agreesWithPaddle: !!(paddleItem && geminiItem && paddleItem.expr === geminiItem.expr),
-            ms: Date.now()-geminiStarted
-          }));
-        }catch(geminiError){
-          const msg = String(geminiError?.message || geminiError || '');
-          if(/429|quota|rate-limit/i.test(msg)){
-            _geminiQuotaCooldownUntil = Date.now() + 5 * 60 * 1000;
-            console.log('[MAKE CAPTCHA GEMINI COOLDOWN] 429 quota hit; skipping Gemini for 5m');
-          }else{
-            console.log('[MAKE CAPTCHA GEMINI FAILED]',msg);
-          }
-        }
-
-        if(geminiItem && !isSuspiciousCaptchaResult(geminiItem) && !geminiItem.rescued){
-          chosen = geminiItem;
+        for(let attempt=1; attempt<=2; attempt++){
+          try{
+            const paddleStarted=Date.now();
+            const paddleRes=await runPaddleOcrOnImage(media.data);
+            const candidate=normalizeCaptchaExpr(paddleRes, 'paddle');
+            const validCandidate=candidate && !isSuspiciousCaptchaResult(candidate) && !candidate.rescued;
+            console.log('[MAKE CAPTCHA PADDLE]',JSON.stringify({
+              attempt,
+              source: 'captcha_ocr_lab_pipeline',
+              expression: candidate?.expr || sanitizeCaptchaRawString(paddleRes).slice(0,100),
+              accepted: validCandidate ? candidate.expr : null,
+              rescued: Boolean(candidate?.rescued),
+              ms: Date.now()-paddleStarted
+            }));
+            if(validCandidate){ paddleItem=candidate; break; }
+          }catch(paddleError){ console.log('[MAKE CAPTCHA PADDLE FAILED]',JSON.stringify({ attempt, error:paddleError.message })); }
         }
       }
-
       assertMakeSessionActive(session);
-      if(!chosen)return null;
-      const mm=chosen.match;
-      const captcha=String(chosen.ans);
-      console.log(`[MAKE CAPTCHA AUTO] ${mm[1]} ${mm[2]} ${mm[3]} = ${captcha} (via ${chosen.sourceTag}${chosen.rescued ? '-rescued' : ''})`);
+      if(!paddleItem){ console.log('[MAKE CAPTCHA] PaddleOCR failed after retry; skipping Gemini fallback'); return null; }
+      const mm=paddleItem.match;
+      const captcha=String(paddleItem.ans);
+      console.log(`[MAKE CAPTCHA AUTO] ${mm[1]} ${mm[2]} ${mm[3]} = ${captcha} (via ${paddleItem.sourceTag})`);
       console.log('[MAKE CAPTCHA AUTO] AUTO_VERIFY_START session='+String(session.serverSessionId||'').slice(0,8));
       if(session._makeCaptchaSubmitPending) {console.warn('[MAKE CAPTCHA AUTO] DUPLICATE_SUBMIT_BLOCKED'); return {__autoCaptchaFailed:true,category:'SUBMIT_IN_PROGRESS',error:'CAPTCHA submission already in progress'};}
       session._makeCaptchaSubmitPending=true;
       let verified;
       try { verified = await makeApi('/api/submit-captcha',{sessionId:session.serverSessionId,captcha,captureVerified:session.mode==='verified'},session); } finally {session._makeCaptchaSubmitPending=false;}
       assertMakeSessionActive(session);
-      return { data: verified, expression: chosen.expr, answer: chosen.ans, source: chosen.sourceTag };
+      return { data: verified, verifiedScreenshot: String(verified?.verifiedScreenshot || '').trim(), expression: paddleItem.expr, answer: paddleItem.ans, source: paddleItem.sourceTag };
     }catch(err){
       console.log("[MAKE CAPTCHA AUTO ERR]", err?.message || err);
       return null;
     }
 }
-
 const makeBotReplyBodies = new Map();
 function rememberMakeBotReply(text){ const body=cleanText(String(text||"")); if(!body) return; makeBotReplyBodies.set(body, Date.now()); }
 async function makeReply(message,text){
@@ -1350,40 +1345,207 @@ function isRecentMakeBotReply(message){
 }
 
 
+function normalizeMakeJid(jid) {
+    const raw = String(jid || '').trim();
+    if (!raw) return '';
+    if (raw.endsWith('@c.us')) return raw.slice(0, -5) + '@s.whatsapp.net';
+    return raw;
+}
+
 function makeKey(message) {
-    return String(
+    return normalizeMakeJid(
         message?.from ||
         message?.author ||
         message?.senderId ||
         message?.customerId ||
+        message?.id?.remote ||
         ''
-    ).trim();
+    );
+}
+
+function isUnloadedQuotePlaceholderText(text) {
+    const t = String(text || '').trim().toLowerCase();
+    if (!t) return true;
+    return (
+        t.includes("this message couldn't load") ||
+        t.includes('this message could not load') ||
+        t.includes('open the message on your phone to view it') ||
+        t.includes('waiting for this message')
+    );
+}
+
+function unwrapRawBaileysMessage(msgObj) {
+    let cur = (msgObj && typeof msgObj === 'object' && msgObj.message && typeof msgObj.message === 'object')
+        ? msgObj.message
+        : (msgObj || {});
+    for (let depth = 0; depth < 8; depth++) {
+        if (!cur || typeof cur !== 'object') break;
+        const editedInner =
+            cur.editedMessage?.message?.protocolMessage?.editedMessage ||
+            cur.editedMessage?.message ||
+            cur.protocolMessage?.editedMessage ||
+            null;
+        const next =
+            cur.ephemeralMessage?.message ||
+            cur.viewOnceMessage?.message ||
+            cur.viewOnceMessageV2?.message ||
+            cur.viewOnceMessageV2Extension?.message ||
+            cur.documentWithCaptionMessage?.message ||
+            cur.deviceSentMessage?.message ||
+            editedInner ||
+            null;
+        if (!next || typeof next !== 'object') break;
+        cur = next;
+    }
+    return cur || {};
+}
+
+function extractRawContextAndQuoted(rawMsg) {
+    const root = unwrapRawBaileysMessage(rawMsg);
+    const candidates = [
+        root?.extendedTextMessage?.contextInfo,
+        root?.imageMessage?.contextInfo,
+        root?.videoMessage?.contextInfo,
+        root?.documentMessage?.contextInfo,
+        root?.audioMessage?.contextInfo,
+        root?.stickerMessage?.contextInfo,
+        root?.buttonsResponseMessage?.contextInfo,
+        root?.listResponseMessage?.contextInfo,
+        root?.templateButtonReplyMessage?.contextInfo,
+        root?.interactiveResponseMessage?.contextInfo,
+        root?.messageContextInfo,
+        root?.contextInfo
+    ];
+    for (const c of candidates) {
+        if (c && typeof c === 'object' && (c.quotedMessage || c.stanzaId || c.participant)) {
+            const quoted = c.quotedMessage ? unwrapRawBaileysMessage({ message: c.quotedMessage }) : null;
+            return { contextInfo: c, quotedMessage: quoted, stanzaId: c.stanzaId || '', participant: normalizeMakeJid(c.participant || '') };
+        }
+    }
+    return { contextInfo: null, quotedMessage: null, stanzaId: '', participant: '' };
+}
+
+function extractTextFromUnwrappedMessage(unwrapped) {
+    if (!unwrapped || typeof unwrapped !== 'object') return '';
+    return cleanText(
+        unwrapped.conversation ||
+        unwrapped.extendedTextMessage?.text ||
+        unwrapped.imageMessage?.caption ||
+        unwrapped.videoMessage?.caption ||
+        unwrapped.documentMessage?.caption ||
+        unwrapped.buttonsResponseMessage?.selectedButtonId ||
+        unwrapped.listResponseMessage?.singleSelectReply?.selectedRowId ||
+        unwrapped.templateButtonReplyMessage?.selectedId ||
+        ''
+    );
+}
+
+function hasValidMakeIdentityText(candidateText) {
+    const raw = cleanText(candidateText || '');
+    if (!raw || isUnloadedQuotePlaceholderText(raw)) return false;
+    const normalized = normalizeDigits(raw);
+    return (
+        /(?<!\d)\d{17}(?!\d)/.test(normalized) ||
+        /(?:জন্ম\s*তারিখ|birth\s*date|dob|\bbrn\b)/i.test(raw)
+    );
+}
+
+function isBareMakeCommandText(candidateText) {
+    const t = cleanText(candidateText || '');
+    return /^(?:\/make|\/mak|\/মেইক)(?:\s+original)?\s*$/iu.test(t) || /^\/verified\s*$/iu.test(t);
 }
 
 async function makeQuotedPayload(message){
-    // A BRC photo sent WITH /make or /verified in its caption is the command
-    // message itself, not a quoted reply. Prefer its own media before checking quote context.
-    if (message?.hasMedia && String(message?.mimetype || '').toLowerCase().startsWith('image/')) {
-        console.log('[MAKE MEDIA] command message contains image caption; using current message media mimetype=' + message.mimetype);
-        return { message, text: cleanText(message.body || ''), hasMedia: true };
+    const chatJid = makeKey(message);
+    const directText = cleanText(message?.body || message?.text || '');
+    const directHasImage = Boolean(
+        message?.hasMedia &&
+        String(message?.mimetype || '').toLowerCase().startsWith('image/')
+    );
+    if (directHasImage) {
+        console.log('[MAKE MEDIA] command message contains image caption; chat=' + chatJid + ' mimetype=' + message.mimetype);
+        return { message, text: directText, hasMedia: true, validQuote: false };
     }
-    if(!message?.hasQuotedMsg) {
-        console.log('[MAKE QUOTED] no quoted payload detected on /make command');
-        return { message:null, text:'', hasMedia:false };
-    }
-    try{
-        const q=await message.getQuotedMessage();
-        if(!q) {
-            console.log('[MAKE QUOTED] context exists but quoted adapter is empty');
-            return { message:null, text:'', hasMedia:false };
+
+    const rawFallback = extractRawContextAndQuoted(message?.raw);
+    let q = null;
+    if (message?.hasQuotedMsg || rawFallback.quotedMessage) {
+        try {
+            q = await message.getQuotedMessage();
+        } catch (e) {
+            console.log('[MAKE QUOTED] getQuotedMessage failed; chat=' + chatJid + ' err=' + (e?.message || e));
         }
-        const hasMedia=!!q.hasMedia || String(q.mimetype||'').toLowerCase().startsWith('image/');
-        console.log('[MAKE QUOTED] extracted quoted message hasMedia='+hasMedia+' mimetype='+(q.mimetype||'none'));
-        return { message:q, text:cleanText(q.body||q.text||''), hasMedia };
-    }catch(e){
-        console.log('[MAKE QUOTED] read failed:',e?.message||e);
-        return { message:null, text:'', hasMedia:false };
     }
+
+    if (!q && rawFallback.quotedMessage && typeof rawFallback.quotedMessage === 'object' && Object.keys(rawFallback.quotedMessage).length > 0) {
+        const qUnwrapped = rawFallback.quotedMessage;
+        const qImg = qUnwrapped.imageMessage || (
+            qUnwrapped.documentMessage && /^image\//i.test(String(qUnwrapped.documentMessage.mimetype || ''))
+                ? qUnwrapped.documentMessage
+                : null
+        );
+        const qText = extractTextFromUnwrappedMessage(qUnwrapped);
+        const qHasMedia = Boolean(qImg);
+        if (qHasMedia || (qText && !isUnloadedQuotePlaceholderText(qText))) {
+            q = {
+                from: rawFallback.participant || chatJid,
+                senderId: rawFallback.participant || chatJid,
+                body: qText,
+                text: qText,
+                hasMedia: qHasMedia,
+                mimetype: qImg?.mimetype || '',
+                _mediaFilename: qImg?.fileName || (qHasMedia ? 'quoted.jpg' : ''),
+                raw: {
+                    key: {
+                        remoteJid: chatJid,
+                        id: rawFallback.stanzaId || '',
+                        participant: rawFallback.participant || chatJid,
+                        fromMe: false
+                    },
+                    message: qUnwrapped
+                },
+                downloadMedia: async () => {
+                    if (typeof client?.transport?.downloadMedia === 'function') {
+                        const buf = await client.transport.downloadMedia({
+                            key: {
+                                remoteJid: chatJid,
+                                id: rawFallback.stanzaId || '',
+                                participant: rawFallback.participant || chatJid,
+                                fromMe: false
+                            },
+                            message: qUnwrapped
+                        });
+                        return buf ? {
+                            data: Buffer.from(buf).toString('base64'),
+                            mimetype: qImg?.mimetype || 'image/jpeg',
+                            filename: qImg?.fileName || 'quoted.jpg'
+                        } : null;
+                    }
+                    return null;
+                }
+            };
+            console.log('[MAKE QUOTED] recovered from raw contextInfo; chat=' + chatJid + ' stanzaId=' + (rawFallback.stanzaId || 'none') + ' hasMedia=' + qHasMedia + ' textLen=' + qText.length);
+        }
+    }
+
+    if (!q) {
+        console.log('[MAKE QUOTED] no valid quote context; chat=' + chatJid + ' stanzaId=' + (rawFallback.stanzaId || 'none') + ' fallbackTextLen=' + directText.length);
+        return { message: null, text: '', hasMedia: false, validQuote: false };
+    }
+
+    const qMime = String(q.mimetype || '').toLowerCase();
+    const rawQuotedText = cleanText(q.body || q.text || '');
+    const placeholderText = isUnloadedQuotePlaceholderText(rawQuotedText);
+    const hasMedia = Boolean(q.hasMedia || qMime.startsWith('image/'));
+    const validText = placeholderText ? '' : rawQuotedText;
+
+    if (!hasMedia && !validText) {
+        console.log('[MAKE QUOTED] placeholder/empty quote ignored; chat=' + chatJid + ' placeholder=' + placeholderText + ' rawText=' + JSON.stringify(rawQuotedText.slice(0, 80)));
+        return { message: null, text: '', hasMedia: false, validQuote: false };
+    }
+
+    console.log('[MAKE QUOTED] extracted quoted message chat=' + chatJid + ' quotedFrom=' + makeKey(q) + ' hasMedia=' + hasMedia + ' mimetype=' + (q.mimetype || 'none') + ' textLen=' + validText.length);
+    return { message: q, text: validText, hasMedia, validQuote: true };
 }
 function makeQuotedTrigger(text){
     // Any Bangla/English letter is enough while an active /make session exists.
@@ -1856,13 +2018,13 @@ function ensureMakeVillageLabels(addressBn,addressEn,sourceText='') {
     // Gemini sometimes returns the village value but drops the literal label. Recover only
     // labels/values explicitly present in source; never invent a village.
     const bnVillage=(src.match(/(?:^|\n)\s*গ্রাম\s*[:ঃ-]\s*([^\n,]+)/im)||[])[1]?.trim();
-    const enVillage=(src.match(/(?:^|\n)\s*Village\s*[:ï¼š-]\s*([^\n,]+)/im)||[])[1]?.trim();
+    const enVillage=(src.match(/(?:^|\n)\s*Village\s*[::-]\s*([^\n,]+)/im)||[])[1]?.trim();
     if(bnVillage && !/^\s*গ্রাম\s*[:ঃ-]/i.test(bn)) {
         const escaped=bnVillage.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-        bn=bn.replace(new RegExp('^\\s*'+escaped+'\\s*[,ØŒ]?\\s*','i'),'');
+        bn=bn.replace(new RegExp('^\\s*'+escaped+'\\s*[,।]?\\s*','i'),'');
         bn=`গ্রামঃ ${bnVillage}${bn?', '+bn:''}`;
     }
-    if(enVillage && !/^\s*Village\s*[:ï¼š-]/i.test(en)) {
+    if(enVillage && !/^\s*Village\s*[::-]/i.test(en)) {
         const escaped=enVillage.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
         en=en.replace(new RegExp('^\\s*'+escaped+'\\s*[,;]?\\s*','i'),'');
         en=`Village : ${enVillage}${en?', '+en:''}`;
@@ -1882,10 +2044,10 @@ function splitMakeAddresses(rawText) {
      * normalized. No other /make behaviour is changed.
      */
     raw = raw
-        .replace(/(?:স্থায়ী|স্থায়ী)\s+ঠিকানা\s*(?:\(\s*বাংলা\s*\)|বাংলা)?\s*[:ï¼š-]?/giu, '\n@@BN@@\n')
-        .replace(/Permanent\s+Address\s*(?:\(\s*English\s*\))?\s*[:ï¼š-]?/giu, '\n@@PERMANENT@@\n')
-        .replace(/(?:বাংলা|Bangla|BN)\s*[:ï¼š-]\s*/iu, '\n@@BN@@\n')
-        .replace(/(?:English|ইংরেজি|EN)\s*[:ï¼š-]\s*/iu, '\n@@EN@@\n');
+        .replace(/(?:স্থায়ী|স্থায়ী)\s+ঠিকানা\s*(?:\(\s*বাংলা\s*\)|বাংলা)?\s*[::-]?/giu, '\n@@BN@@\n')
+        .replace(/Permanent\s+Address\s*(?:\(\s*English\s*\))?\s*[::-]?/giu, '\n@@PERMANENT@@\n')
+        .replace(/(?:বাংলা|Bangla|BN)\s*[::-]\s*/iu, '\n@@BN@@\n')
+        .replace(/(?:English|ইংরেজি|EN)\s*[::-]\s*/iu, '\n@@EN@@\n');
 
     const markedLines = raw.split(/\n+/).map(x => x.trim()).filter(Boolean);
     let section = '';
@@ -1936,30 +2098,137 @@ function splitMakeAddresses(rawText) {
     };
 }
 
-async function finishVerifiedSession(message, session, result) {
-    const data = result?.data || session?.data || {};
-    const brnVal = data.brn || session?.brn || '';
-    const dobVal = data.dob || session?.dob || '';
-    const office = data.registrationOffice || data.registerOfficeLocation || data.upazilaPouroshavaUnion || '';
-    const caption = [
-      '✅ BDRIS eVerify Online Verified',
-      brnVal ? `BRN: ${brnVal}` : '',
-      dobVal ? `DOB: ${dobVal}` : '',
-      data.nameBn ? `Name (BN): ${data.nameBn}` : '',
-      data.nameEn ? `Name (EN): ${data.nameEn}` : '',
-      office ? `Registered Office: ${office}` : ''
-    ].filter(Boolean).join('\n');
-    const shot = String(result?.verifiedScreenshot || '');
-    const m = shot.match(/^data:([^;,]+)?;base64,(.+)$/s);
-    if (m) {
-        await client.sendMessage(message.from,{mimetype:m[1]||'image/png',data:m[2],filename:'BDRIS-eVerify-Verified.png'},{caption});
-    } else {
-        await makeReply(message, caption + '\n⚠️ স্ক্রিনশট পাওয়া যায়নি, কিন্তু যাচাইকৃত তথ্য পাঠানো হলো।');
+async function renderVerifiedSummaryCard(payload = {}) {
+    const brn = String(payload.brn || '').trim();
+    const dob = String(payload.dob || '').trim();
+    const nameBn = String(payload.nameBn || '').trim();
+    const nameEn = String(payload.nameEn || '').trim();
+    const office = String(payload.office || '').trim();
+    const esc = (v) => String(v || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+      *{box-sizing:border-box}body{margin:0;padding:24px;background:#eef5fb;font-family:"Noto Sans Bengali","Segoe UI",Arial,sans-serif;color:#112233}
+      .card{max-width:760px;margin:0 auto;background:#ffffff;border:2px solid #167cab;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(16,42,67,0.08)}
+      .hdr{background:linear-gradient(90deg,#0f5c82,#167cab);color:#fff;padding:18px 24px}
+      .hdr h1{margin:0;font-size:22px}.hdr p{margin:4px 0 0;font-size:13px;opacity:.92}
+      .body{padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      .row{background:#f5fafe;border:1px solid #d4e6f2;border-radius:8px;padding:12px 14px}
+      .lbl{font-size:12px;color:#4a657d;margin-bottom:4px;font-weight:700}
+      .val{font-size:17px;color:#0b192c;font-weight:700;word-break:break-word}
+      .full{grid-column:1 / -1}
+      .ftr{background:#f0f6fa;padding:10px 24px;font-size:12px;color:#4a657d;border-top:1px solid #dce9f2}
+    </style></head><body><div class="card"><div class="hdr"><h1>BDRIS eVerify Online Copy</h1><p>Online Verification Summary</p></div><div class="body"><div class="row"><div class="lbl">নাম (বাংলা)</div><div class="val">${esc(nameBn || '—')}</div></div><div class="row"><div class="lbl">Name (English)</div><div class="val">${esc(nameEn || '—')}</div></div><div class="row"><div class="lbl">জন্ম তারিখ (DOB)</div><div class="val">${esc(dob || '—')}</div></div><div class="row"><div class="lbl">জন্ম নিবন্ধন নম্বর (BRN)</div><div class="val">${esc(brn || '—')}</div></div>${office ? `<div class="row full"><div class="lbl">নিবন্ধন কার্যালয় (Office)</div><div class="val">${esc(office)}</div></div>` : ''}</div><div class="ftr">Verified Online Copy • Bot Generated</div></div></body></html>`;
+
+    let browser = null;
+    try {
+        const puppeteerMod = require('puppeteer-core');
+        const execCandidates = [
+            process.env.CHROME_PATH,
+            'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+            'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+            'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+        ].filter(Boolean);
+        const executablePath = execCandidates.find(p => fs.existsSync(p));
+        if (!executablePath) return '';
+        browser = await puppeteerMod.launch({ executablePath, headless: true, args: ['--no-first-run', '--no-sandbox'] });
+        const page = await browser.newPage();
+        await page.setViewport({ width: 820, height: 520, deviceScaleFactor: 1 });
+        await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 12000 });
+        const buf = await page.screenshot({ type: 'png' });
+        return buf ? Buffer.from(buf).toString('base64') : '';
+    } catch (_) {
+        return '';
+    } finally {
+        if (browser) await browser.close().catch(() => {});
     }
+}
+
+function pickVerifiedPersonNames(data = {}) {
+    const rows = Array.isArray(data?.allFields) ? data.allFields : [];
+    const normLabel = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, '');
+    const nameRow = rows.find((r) => {
+        const b = normLabel(r?.label);
+        const e = normLabel(r?.englishLabel);
+        return b.includes('নিবন্ধিতব্যক্তিরনাম') || e.includes('registeredpersonname');
+    }) || null;
+    const nameBn = String(
+        data.nameBn || data.personNameBn || data.fullNameBn || data.applicantNameBn || data.banglaName ||
+        (nameRow ? (nameRow.value || nameRow.labelValue || '') : '') ||
+        ''
+    ).trim();
+    const nameEn = String(
+        data.nameEn || data.personNameEn || data.fullNameEn || data.applicantNameEn || data.englishName ||
+        (nameRow ? (nameRow.englishValue || nameRow.enValue || '') : '') ||
+        ''
+    ).trim();
+    return { nameBn, nameEn };
+}
+
+function formatVerifiedDobSlash(rawDob, sessionDob) {
+    const candidates = [String(rawDob || '').trim(), String(sessionDob || '').trim()].filter(Boolean);
+    const months = {
+        january: '01', jan: '01',
+        february: '02', feb: '02',
+        march: '03', mar: '03',
+        april: '04', apr: '04',
+        may: '05',
+        june: '06', jun: '06',
+        july: '07', jul: '07',
+        august: '08', aug: '08',
+        september: '09', sept: '09', sep: '09',
+        october: '10', oct: '10',
+        november: '11', nov: '11',
+        december: '12', dec: '12'
+    };
+    for (const v of candidates) {
+        const dmy = v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+        if (dmy) return `${dmy[1].padStart(2, '0')}/${dmy[2].padStart(2, '0')}/${dmy[3]}`;
+        const ymd = v.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+        if (ymd) return `${ymd[3].padStart(2, '0')}/${ymd[2].padStart(2, '0')}/${ymd[1]}`;
+        const named = v.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+        if (named && months[named[2].toLowerCase()]) {
+            return `${named[1].padStart(2, '0')}/${months[named[2].toLowerCase()]}/${named[3]}`;
+        }
+    }
+    return candidates[0] || '';
+}
+
+async function finishVerifiedSession(message, session, result) {
+    if (session?.cancelled) {
+        console.log('[VERIFIED] aborted because session was cancelled');
+        return true;
+    }
+    const rawData = result?.data || session?.data || {};
+    const data = extractVerifiedResultObject(rawData);
+    const brnVal = String(data.brn || rawData.brn || session?.brn || '').trim();
+    const dobVal = formatVerifiedDobSlash(data.dob || rawData.dob, session?.dob);
+    const primaryNames = pickVerifiedPersonNames(data);
+    const fallbackNames = pickVerifiedPersonNames(rawData);
+    const nameBn = primaryNames.nameBn || fallbackNames.nameBn;
+    const nameEn = primaryNames.nameEn || fallbackNames.nameEn;
+
+    const shot = String(result?.verifiedScreenshot || rawData?.verifiedScreenshot || data?.verifiedScreenshot || session?.data?.verifiedScreenshot || '').trim();
+    const m = shot.match(/^data:([^;,]+)?;base64,(.+)$/s);
+
+    if (!m) {
+        console.warn('[VERIFIED] original eVerify screenshot missing; not sending text or synthetic card for', makeKey(message), { hasData: Boolean(brnVal || nameBn || nameEn) });
+        await makeReply(message, '❌ eVerify অরিজিনাল স্ক্রিনশট পাওয়া যায়নি; আবার /Verified দিয়ে চেষ্টা করুন।');
+        makeSessions.delete(session.key);
+        return true;
+    }
+
+    const caption = [
+      nameBn ? `নাম (বাংলা): ${nameBn}` : '',
+      nameEn ? `Name (EN): ${nameEn}` : '',
+      brnVal ? `BRN: ${brnVal}` : '',
+      dobVal ? `DOB: ${dobVal}` : ''
+    ].filter(Boolean).join('\n');
+
+    console.log('[VERIFIED CAPTION BUILT]', JSON.stringify({ hasNameBn: Boolean(nameBn), hasNameEn: Boolean(nameEn), brn: brnVal, dob: dobVal, captionPreview: caption }));
+    await client.sendMessage(message.from, { mimetype: m[1] || 'image/png', data: m[2], filename: 'BDRIS-eVerify-Verified.png' }, { caption });
     makeSessions.delete(session.key);
     return true;
 }
-
 async function handleMakeCommand(message) {
     if (!message) return false;
     // Allow a real /make command typed from the bot owner's own WhatsApp.
@@ -2012,15 +2281,25 @@ async function handleMakeCommand(message) {
             updatedAt: Date.now()
         };
         makeSessions.set(key, session);
-        // V201: /make or /mak may be sent as a reply to a BRC image. In that case
-        // start immediately from the quoted image: local OCR first, Gemini fallback.
+        // V201: /make or /mak may be sent as a reply to a BRC image or BRN+DOB text.
+        // Only enter identity flow when a genuine media message or valid identity text is present.
         const commandQuoted = await makeQuotedPayload(message);
-        await makeReply(message, '⏳ /make কমান্ড পেয়েছি। ছবি/ইনপুট যাচাই করছি...');
         if (session.cancelled) return true;
-        if (commandQuoted.hasMedia) {
-            quotedPayload = commandQuoted;
-            console.log('[MAKE QUOTED START] command + quoted image -> OCR/Gemini identity flow');
+        const hasGenuineMedia = Boolean(commandQuoted.hasMedia && commandQuoted.message);
+        const quotedHasIdentityText = !hasGenuineMedia && hasValidMakeIdentityText(commandQuoted.text);
+        if (hasGenuineMedia || quotedHasIdentityText) {
+            await makeReply(message, '⏳ /make কমান্ড পেয়েছি। ছবি/ইনপুট যাচাই করছি...');
+            if (session.cancelled) return true;
+            quotedPayload = {
+                message: commandQuoted.message || null,
+                text: quotedHasIdentityText ? cleanText(commandQuoted.text) : '',
+                hasMedia: hasGenuineMedia,
+                validQuote: Boolean(commandQuoted.validQuote)
+            };
+            console.log('[MAKE QUOTED START] chat=' + key + ' hasMedia=' + hasGenuineMedia + ' textLen=' + String(quotedPayload.text || '').length + ' -> identity flow');
         } else {
+            quotedPayload = { message: null, text: '', hasMedia: false, validQuote: false };
+            console.log('[MAKE QUOTED START] chat=' + key + ' no valid quote/media/identity -> prompting for BRN + DOB or image');
             await makeReply(message,
                 (originalMatch ? '🤖 Make Original শুরু হয়েছে।\n🖼 এই mode-এ PDF Image ব্যবহার হবে না।\n\n' : verifiedMatch ? '🔎 Verified শুরু হয়েছে।\n\n' : '🤖 Make শুরু।\n\n') +
                 (verifiedMatch ? 'BRC image-এ reply/quote করে /Verified দিন, অথবা ১৭ ডিজিটের জন্ম নিবন্ধন নম্বর + জন্ম তারিখ দিন।\n\n' : 'BRN + DOB একসাথে দিন, অথবা ছবি পাঠান।\n\n') +
@@ -2046,7 +2325,20 @@ async function handleMakeCommand(message) {
         if (session.step === 'brn_dob') {
             assertMakeSessionActive(session);
             let brn='', dob='';
-            const brcMediaMessage = message.hasMedia ? message : (quotedPayload.hasMedia ? quotedPayload.message : null);
+            const brcMediaMessage = (message?.hasMedia && String(message?.mimetype || '').toLowerCase().startsWith('image/'))
+                ? message
+                : ((quotedPayload?.hasMedia && quotedPayload?.message) ? quotedPayload.message : null);
+            const safeQuotedIdentityText = hasValidMakeIdentityText(quotedPayload?.text) ? cleanText(quotedPayload.text) : '';
+            const safeDirectText = (!isBareMakeCommandText(text) && !isUnloadedQuotePlaceholderText(text)) ? cleanText(text) : '';
+            const identityTextCandidate = safeQuotedIdentityText || safeDirectText;
+            if (!brcMediaMessage && !identityTextCandidate) {
+                await makeReply(message,
+                    (session.mode === 'verified'
+                        ? 'BRC image-এ reply/quote করে /Verified দিন, অথবা ১৭ ডিজিটের জন্ম নিবন্ধন নম্বর + জন্ম তারিখ দিন।\n\nউদাহরণ:\n20082692061140309 17/08/2008'
+                        : 'BRN + DOB একসাথে দিন, অথবা ছবি পাঠান।\n\nউদাহরণ: 20082692061140309 17/08/2008')
+                );
+                return true;
+            }
             if (brcMediaMessage) {
                 // Keep /Make OCR output compact: only send the extracted BRN and DOB.
                 const identity=await extractMakeIdentityFromMedia(brcMediaMessage,session);
@@ -2054,7 +2346,7 @@ async function handleMakeCommand(message) {
                 brn=identity.brn; dob=identity.dob;
                 await makeReply(message,`BRN: ${brn}\nDOB: ${dob.split('-').reverse().join('/')}`);
             } else {
-                const parsedIdentity = parseMakeIdentityInput(text);
+                const parsedIdentity = parseMakeIdentityInput(identityTextCandidate);
                 brn = parsedIdentity.brn;
                 dob = parsedIdentity.dob;
             }
@@ -2063,7 +2355,6 @@ async function handleMakeCommand(message) {
                 await makeReply(message,'জন্ম তারিখ সঠিক নয়।\nউদাহরণ: 15/08/2000 অথবা 2000-08-15');
                 return true;
             }
-
             session.brn = brn;
             session.dob = dob;
 
@@ -2136,6 +2427,7 @@ async function handleMakeCommand(message) {
                 if(autoResult?.data){
                     attachVerifiedResultToSession(session, autoResult.data, 'auto-captcha-result');
                     console.log('[MAKE DATA TRANSFER]',JSON.stringify({source:'auto-captcha-result',responseHasData:Boolean(autoResult?.data),dataKeys:Object.keys(session.data||{}),nameBn:Boolean(String(session.data?.nameBn||'').trim()),nameEn:Boolean(String(session.data?.nameEn||'').trim()),brn:Boolean(String(session.data?.brn||session.brn||'').trim()),dob:Boolean(String(session.data?.dob||session.dob||'').trim()),registrationOffice:Boolean(String(session.data?.registrationOffice||session.data?.registerOfficeLocation||session.data?.upazilaPouroshavaUnion||'').trim()),allFieldsType:Array.isArray(session.data?.allFields)?'array':typeof session.data?.allFields,allFieldsCount:Array.isArray(session.data?.allFields)?session.data.allFields.length:0}));
+                    if(session.cancelled) return true;
                     if(session.mode==='verified') return await finishVerifiedSession(message,session,autoResult);
                     const verified=validateMakeVerifiedData(session.data,session);
                     if(!verified.ok){
@@ -2218,6 +2510,7 @@ async function handleMakeCommand(message) {
             attachVerifiedResultToSession(session, result, 'manual-submit-captcha');
             console.log('[MAKE DATA TRANSFER]', JSON.stringify({source:'manual-submit-captcha',responseHasData:Boolean(result?.data),dataKeys:Object.keys(session.data||{}),nameBn:Boolean(String(session.data?.nameBn||'').trim()),nameEn:Boolean(String(session.data?.nameEn||'').trim()),brn:Boolean(String(session.data?.brn||session.brn||'').trim()),dob:Boolean(String(session.data?.dob||session.dob||'').trim()),registrationOffice:Boolean(String(session.data?.registrationOffice||session.data?.registerOfficeLocation||session.data?.upazilaPouroshavaUnion||'').trim()),allFieldsType:Array.isArray(session.data?.allFields)?'array':typeof session.data?.allFields,allFieldsCount:Array.isArray(session.data?.allFields)?session.data.allFields.length:0}));
 
+            if (session.cancelled) return true;
             if (session.mode === 'verified') return await finishVerifiedSession(message,session,result);
 
             if (session.mode !== 'original') {
@@ -2299,7 +2592,7 @@ async function handleMakeCommand(message) {
             const map={1:'nameBn',2:'nameEn',3:'fatherBn',4:'fatherEn',5:'motherBn',6:'motherEn',7:'pobBn',8:'pobEn'};
             let changed=0;
             for(const line of String(text||'').split(/\n+/)){
-                const m=line.trim().match(/^(\d)\s*[:ï¼š=-]\s*(.+)$/);
+                const m=line.trim().match(/^(\d)\s*[::=-]\s*(.+)$/);
                 if(!m)continue;
                 const field=map[Number(m[1])];
                 if(!field)continue;
@@ -2344,8 +2637,14 @@ async function handleMakeCommand(message) {
                 try { choices=await extractMakeAddressesByGemini(addressInput); }
                 catch(e){
                     console.log('[MAKE FULL FORMAT] GEMINI_CALL_FAILED:',e.message);
-                    await makeReply(message,'❌ ADDRESS_GEMINI_ERROR: Full Format ঠিকানা তৈরি হয়নি।\nকারণ: '+String(e?.message||e)+'\nGemini API Key/Quota/Network এবং CMD log পরীক্ষা করুন; তারপর একই Full Format আবার পাঠান।');
-                    return true;
+                    const localFallback = parseFullFormatAddressDeterministic(addressInput);
+                    if (localFallback.length > 0) {
+                        console.log('[MAKE FULL FORMAT] DETERMINISTIC_ADDRESS_FALLBACK_USED', JSON.stringify(localFallback));
+                        choices = localFallback;
+                    } else {
+                        await makeReply(message,'❌ ADDRESS_AI_ERROR: Full Format ঠিকানা তৈরি হয়নি।\nকারণ: '+String(e?.message||e)+'\nGemini / Groq API Key, Quota, Network এবং CMD log পরীক্ষা করুন; তারপর একই Full Format আবার পাঠান।');
+                        return true;
+                    }
                 }
                 if(choices.length>1){
                     session.addressChoices=choices; session.step='address_choice';
@@ -2399,8 +2698,8 @@ async function handleMakeCommand(message) {
             }
 
             const plainBn=makeAddressWithoutLabels(addressBn), plainEn=makeAddressWithoutLabels(addressEn);
-            const labeled='📍 PDF ঠিকানা যাচাই করুন — লেবেলসহ:\n\nবাংলা: '+addressBn+'\nEnglish: '+addressEn+'\n\nএই ঠিকানাটি চাইলে এই message-এ যেকোনো emoji Reaction দিন 😀😉😘😜';
-            const plain='📍 PDF ঠিকানা যাচাই করুন — লেবেল ছাড়া:\n\nবাংলা: '+plainBn+'\nEnglish: '+plainEn+'\n\nএই ঠিকানাটি চাইলে এই message-এ যেকোনো emoji Reaction দিন 😀😉😘😜';
+            const labeled='📍 PDF ঠিকানা যাচাই করুন — লেবেলসহ:\n\nবাংলা: '+addressBn+'\nEnglish: '+addressEn+'\n\nএই ঠিকানাটি চাইলে এই message-এ যেকোনো emoji Reaction দিন ðŸ˜€ðŸ˜‰ðŸ˜˜😜';
+            const plain='📍 PDF ঠিকানা যাচাই করুন — লেবেল ছাড়া:\n\nবাংলা: '+plainBn+'\nEnglish: '+plainEn+'\n\nএই ঠিকানাটি চাইলে এই message-এ যেকোনো emoji Reaction দিন ðŸ˜€ðŸ˜‰ðŸ˜˜😜';
             const sentLabeled=await makeReply(message,labeled);
             const sentPlain=await makeReply(message,plain);
             session.addressReviewChoices={
@@ -2415,8 +2714,13 @@ async function handleMakeCommand(message) {
         if (session?.cancelled || error?.code === 'MAKE_SESSION_CANCELLED') return true;
         console.log('❌ /make flow error:', error?.message || error);
         if (makeSessions.get(key) === session) makeSessions.delete(key);
+        const rawErrMsg = String(error?.message || 'Server error');
+        const cleanErrMsg = rawErrMsg
+            .replace(/^MAKE_SERVER_HTTP_ERROR:\s*\d+\s*[A-Za-z\s]*\.\s*/i, '')
+            .replace(/^MAKE_SERVER_(?:TIMEOUT|CONNECTION_ERROR):\s*/i, '')
+            .trim();
         await makeReply(message,
-            `❌ কাজটি সম্পন্ন হয়নি।\n${error?.message || 'Server error'}\n\nআবার শুরু করতে /make লিখুন.`
+            `❌ কাজটি সম্পন্ন হয়নি।\n${cleanErrMsg || rawErrMsg}\n\nআবার শুরু করতে /make লিখুন.`
         ).catch(() => {});
         return true;
     }
@@ -2680,7 +2984,7 @@ async function askMissingFields(message, missing) {
     const signature = missing.slice().sort().join('|');
     if (app && app.lastMissingPromptSignature === signature) return app.missingPromptId || null;
 
-    const lines = missing.map((x, i) => `${i + 1}ï¸âƒ£ ${x}`).join('\n');
+    const lines = missing.map((x, i) => `${i + 1}️⃣ ${x}`).join('\n');
 
     try {
         const reply = await message.reply(
@@ -2794,10 +3098,10 @@ function extractApplicationNumber(text) {
     const normalized = normalizeDigits(text);
     const compactNine = '(?:2[\\s-]?)(?:[0-9][\\s-]?){8}';
     const patterns = [
-        new RegExp(`আবেদন(?:পত্র|পত্রের)?\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[:ï¼š=\-]?\\s*(${compactNine})`, 'i'),
-        new RegExp(`আবেদন\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[:ï¼š=\-]?\\s*(${compactNine})`, 'i'),
-        new RegExp(`অ্যাপ্লিকেশন\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[:ï¼š=\-]?\\s*(${compactNine})`, 'i'),
-        new RegExp(`application\\s*(?:no|number|id|code)\\s*[:ï¼š=\-]?\\s*(${compactNine})`, 'i')
+        new RegExp(`আবেদন(?:পত্র|পত্রের)?\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[::=\-]?\\s*(${compactNine})`, 'i'),
+        new RegExp(`আবেদন\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[::=\-]?\\s*(${compactNine})`, 'i'),
+        new RegExp(`অ্যাপ্লিকেশন\\s*(?:নম্বর|নং|নাম্বার|আইডি|আইডি নম্বর)\\s*[::=\-]?\\s*(${compactNine})`, 'i'),
+        new RegExp(`application\\s*(?:no|number|id|code)\\s*[::=\-]?\\s*(${compactNine})`, 'i')
     ];
     for (const pattern of patterns) {
         const m = normalized.match(pattern);
@@ -2818,7 +3122,7 @@ function extractBirthDate(text) {
     const raw = normalizeDigits(cleanText(String(text || '')).replace(/\r/g, '\n'));
     if (!raw.trim()) return null;
     const lines = raw.split('\n').map(x => x.trim()).filter(Boolean);
-    const dobLabel = /(?:^|[★☆*♦◆◾▪️🎂📅\s])(?:জন্ম\s*তারিখ|জন্মতারিখ|জন্মের\s*তারিখ|জন্ম\s*তাং|জন্মতাং|জন্ম\s*সাল|জন্মসাল|date\s*of\s*birth|date\s*off\s*birth|birth\s*date|birthdate|person\s*birth\s*date|d\s*\.\s*o\s*\.\s*b\.?|dob(?:\s*date)?)(?:\s*[★☆*♦◆◾▪️🎂📅]*)\s*[:ï¼š=\-]?/i;
+    const dobLabel = /(?:^|[★☆*♦◆◾▪ï¸ðŸŽ‚ðŸ“…\s])(?:জন্ম\s*তারিখ|জন্মতারিখ|জন্মের\s*তারিখ|জন্ম\s*তাং|জন্মতাং|জন্ম\s*সাল|জন্মসাল|date\s*of\s*birth|date\s*off\s*birth|birth\s*date|birthdate|person\s*birth\s*date|d\s*\.\s*o\s*\.\s*b\.?|dob(?:\s*date)?)(?:\s*[★☆*♦◆◾▪ï¸ðŸŽ‚ðŸ“…]*)\s*[::=\-]?/i;
     const excluded = /(?:আবেদন\s*(?:তারিখ|দাখিল)|application\s*date|submitted\s*on|submission\s*date|registration\s*date|নিবন্ধন\s*তারিখ|issue\s*date|date\s*of\s*issue|ইস্যু\s*তারিখ|delivery\s*date|ডেলিভারি\s*তারিখ|timestamp|সময়|সময়)/i;
     const dateToken = /(?:\b(?:18|19|20|21)\d{2}\s*[\/\.\-]{1,3}\s*\d{1,2}\s*[\/\.\-]{1,3}\s*\d{1,2}\b|\b\d{1,2}\s*[\/\.\-]{1,3}\s*\d{1,2}\s*[\/\.\-]{1,3}\s*(?:18|19|20|21)\d{2}\b|\b\d{1,2}\s+[A-Za-z\u0980-\u09ff]+\s*-?\s*(?:18|19|20|21)\d{2}\b|\b[A-Za-z\u0980-\u09ff]+\s+\d{1,2},?\s*(?:18|19|20|21)\d{2}\b|(?<!\d)\d{8}(?!\d))/i;
     const tryDate = value => {
@@ -2862,11 +3166,11 @@ function extractName(text) {
     const lines = raw.split('\n').map(x => x.trim()).filter(Boolean);
     // Main applicant/child name labels only. Father/Mother labels are
     // deliberately excluded so a parent's name is never saved as applicant.
-    const labelled = /^(?:[★☆*♦◆◾▪️🎂📅\s]*)(?:আবেদনকারীর\s*নাম|শিশুর\s*নাম|সন্তানের\s*নাম|নিবন্ধিত\s*ব্যক্তির\s*নাম|নাম\s*(?:বাংলায়|বাংলায়|বাংলা|ইংরেজিতে|ইংরেজি)|নিজের\s*নাম|ব্যক্তির\s*নাম|applicant'?s?\s*name|applicant\s*name|child'?s\s*name|name\s*of\s*(?:child|applicant)|full\s*name|name)\s*[:ঃ=\-]\s*(.+)$/i;
+    const labelled = /^(?:[★☆*♦◆◾▪ï¸ðŸŽ‚ðŸ“…\s]*)(?:আবেদনকারীর\s*নাম|শিশুর\s*নাম|সন্তানের\s*নাম|নিবন্ধিত\s*ব্যক্তির\s*নাম|নাম\s*(?:বাংলায়|বাংলায়|বাংলা|ইংরেজিতে|ইংরেজি)|নিজের\s*নাম|ব্যক্তির\s*নাম|applicant'?s?\s*name|applicant\s*name|child'?s\s*name|name\s*of\s*(?:child|applicant)|full\s*name|name)\s*[:ঃ=\-]\s*(.+)$/i;
     const blocked = /^(?:পিতা|পিতার|বাবার|মাতা|মাতার|মায়ের|মায়ের|father'?s?|fathers|mother'?s?|mothers|farhers|dathers|পিতার\s*তথ্য|মাতার\s*তথ্য)\b/i;
     const noise = /^(?:আবেদন|application|নম্বর|অফিস|office|কার্যালয়|কার্যালয়ের|জন্ম|date|dob|পিতা|পিতার|মাতা|মাতার|father|mother|brn|nid|পিতার\s*তথ্য|মাতার\s*তথ্য)/i;
     for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].replace(/^[★☆*♦◆◾▪️🎂📅\s]+/, '').trim();
+        const line = lines[i].replace(/^[★☆*♦◆◾▪ï¸ðŸŽ‚ðŸ“…\s]+/, '').trim();
         if (blocked.test(line)) continue;
         const m = line.match(labelled);
         if (m && isUsableName(m[1]) && !noise.test(m[1])) return m[1].trim();
@@ -2882,7 +3186,7 @@ function extractName(text) {
         if (blocked.test(line) || noise.test(line)) continue;
         if (/^(?:★|♦|◾|▪️|🎂|📅)?\s*(?:DOB|Date\s*of\s*Birth|জন্ম\s*তারিখ)/i.test(line)) continue;
         if (/\b(?:application\s*(?:no|number|date)|registration\s*date|issue\s*date|delivery\s*date)\b/i.test(line)) continue;
-        let candidate = line.replace(/^[★☆*♦◆◾▪️🎂📅\s]+/, '');
+        let candidate = line.replace(/^[★☆*♦◆◾▪ï¸ðŸŽ‚ðŸ“…\s]+/, '');
         candidate = candidate.replace(/(?:অফিস|office|কার্যালয়|কার্যালয়ের নাম)\s*[:ঃ=\-]?\s*[^\n,|]+/iu, ' ');
         candidate = candidate.replace(officeRe, ' ').replace(/\s+/g, ' ').trim();
         if (isUsableName(candidate) && !/^\d+$/.test(normalizeDigits(candidate)) && !/\d{8,}/.test(normalizeDigits(candidate))) return candidate;
@@ -2899,8 +3203,8 @@ function isJsonConvertRequest(text) {
     const t = normalizeText(text);
     return (
         /^\/json(?:\s|$)/i.test(text) ||
-        /^json\s*(?:convert|format|to\s*json)\s*[:ï¼š]?/i.test(text) ||
-        /^json\s*[:ï¼š]/i.test(text) ||
+        /^json\s*(?:convert|format|to\s*json)\s*[::]?/i.test(text) ||
+        /^json\s*[::]/i.test(text) ||
         /^(?:json|জেসন)\s*(?:কর|কনভার্ট|convert)/i.test(text)
     );
 }
@@ -2908,9 +3212,9 @@ function isJsonConvertRequest(text) {
 function jsonConvertPayload(text) {
     return cleanText(text)
         .replace(/^\/json\s*/i, '')
-        .replace(/^json\s*(?:convert|format|to\s*json)\s*[:ï¼š]?\s*/i, '')
-        .replace(/^json\s*[:ï¼š]\s*/i, '')
-        .replace(/^(?:json|জেসন)\s*(?:কর|কনভার্ট|convert)\s*[:ï¼š]?\s*/i, '')
+        .replace(/^json\s*(?:convert|format|to\s*json)\s*[::]?\s*/i, '')
+        .replace(/^json\s*[::]\s*/i, '')
+        .replace(/^(?:json|জেসন)\s*(?:কর|কনভার্ট|convert)\s*[::]?\s*/i, '')
         .trim();
 }
 
@@ -2937,7 +3241,7 @@ function formatJsonAddressMenu() {
     if (!presets.length) return '⚠️ কোনো JSON ঠিকানা preset সেট করা নেই। config.js-এর JSON_ADDRESS_PRESETS-এ ঠিকানা দিন।';
     const lines = ['📍 JSON ঠিকানা নির্বাচন করুন:', ''];
     for (const p of presets) {
-        lines.push(`${p.id}ï¸âƒ£ ${p.name}`);
+        lines.push(`${p.id}️⃣ ${p.name}`);
     }
     lines.push('', 'যে নম্বরটি চান সেটি Reply করে দিন।');
     return lines.join('\n');
@@ -3051,14 +3355,14 @@ function isBirthRegistrationFormat(text) {
     const stripped = raw
         .split('\n')
         .map(line => line
-            .replace(/^[\s`*_~•♦✴️🔹🔸▶️➡️⬇️↓↑]+/u, '')
+            .replace(/^[\s`*_~•♦✴️ðŸ”¹ðŸ”¸â–¶ï¸➡️â¬‡ï¸↓↑]+/u, '')
             .trim()
         )
         .join('\n');
 
     const hasDate =
         !!extractBirthDate(stripped) ||
-        /date\s+of\s+birth\s*[:ï¼š=-]?\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}/i.test(stripped);
+        /date\s+of\s+birth\s*[::=-]?\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}/i.test(stripped);
 
     const hasChildOrder =
         /(?:বাবা\s*মা(?:য়|য়)?ের\s*কত\s*তম\s*সন্তান|কত\s*তম\s*সন্তান|child\s*order|কত\s*তম\s*শিশু)/i.test(stripped) ||
@@ -3164,7 +3468,7 @@ function findOffice(text, options = {}) {
             }
             return null;
         }
-        const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08','9':'ZON_09'})[n];
+        const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08'})[n];
         if (id) return officeById(id);
     }
 
@@ -3180,10 +3484,10 @@ function findOffice(text, options = {}) {
     // Keep this narrowly scoped so the month name is not interpreted as a Zone
     // unless it is immediately paired with a valid zone number.
     if (options.allowShort) {
-        const junZone = t.match(/(?:জুন|jun)\s*[- ]?\s*0?([36789]|10)\b/i);
+        const junZone = t.match(/(?:জুন|jun)\s*[- ]?\s*0?([3678]|10)\b/i);
         if (junZone) {
             const n = junZone[1];
-            const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08','9':'ZON_09','10':'ZON_10'})[n];
+            const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08','10':'ZON_10'})[n];
             if (id) return officeById(id);
         }
     }
@@ -3197,12 +3501,10 @@ function findOffice(text, options = {}) {
     // This prevents random "9", "8", "3" etc. from becoming an office.
     if (options.allowShort) {
         const shortMap = {
-            '9': 'ZON_09',
             '8': 'ZON_08',
             '7': 'ZON_07',
             '3': 'ZON_03',
             '6': 'ZON_06',
-            '৯': 'ZON_09',
             '৮': 'ZON_08',
             '৭': 'ZON_07',
             '৩': 'ZON_03',
@@ -3575,6 +3877,10 @@ function ensureDashboardCustomer(message) {
 }
 
 async function sendFormatToOffice(message, sender, parsedFormat = null) {
+    // Disabled: never forward formats or documents to FORMAT_OFFICE_NUMBER and never trigger external AI/API calls.
+    return false;
+}
+async function __legacySendFormatToOfficeDisabled(message, sender, parsedFormat = null) {
     ensureDashboardCustomer(message);
     const officeRaw = String(config.FORMAT_OFFICE_NUMBER || '8801747697869').replace(/^\+/, '');
     const target = `${officeRaw}@c.us`;
@@ -3778,8 +4084,8 @@ function extractApplicationNumbers(text) {
     const normalized = normalizeDigits(text);
     const found = [];
     const patterns = [
-        /(?:আবেদনপত্র\s*)?নম্বর\s*[:ï¼š\-]?\s*(2[0-9]{8})(?!\d)/gi,
-        /application\s*(?:no|number|id)\s*[:ï¼š\-]?\s*(2[0-9]{8})(?!\d)/gi
+        /(?:আবেদনপত্র\s*)?নম্বর\s*[::\-]?\s*(2[0-9]{8})(?!\d)/gi,
+        /application\s*(?:no|number|id)\s*[::\-]?\s*(2[0-9]{8})(?!\d)/gi
     ];
     for (const pattern of patterns) {
         let match;
@@ -4013,13 +4319,19 @@ function registerV153ReactionOfficeMatch(payload) {
         return {recordType:'skipped-self-or-unconfigured-group',applicationNumber,birthDate};
     }
     const now = Date.now();
+    const bnCand = String(payload?.nameBn || payload?.applicantNameBn || '').trim();
+    const enCand = String(payload?.nameEn || payload?.applicantNameEn || payload?.name || '').trim();
+    const oid = String(payload?.officeId || '').trim();
+    const oname = String(payload?.officeName || '').trim();
+    const onum = cleanNumber(payload?.officeNumber || payload?.target || '');
     const record = {
         recordType: 'application', applicationNumber, birthDate, customerChatId,
         groupId:customerChatId.endsWith('@g.us')?customerChatId:'',
-        customerId: customerChatId, name: String(payload?.nameBn || ''),
-        nameBn: String(payload?.nameBn || ''), nameEn: String(payload?.nameEn || ''),
-        nameCandidates: [payload?.nameBn, payload?.nameEn].filter(Boolean),
-        officeId: String(payload?.officeId || ''), officeName: String(payload?.officeName || ''),
+        customerId: customerChatId, name: bnCand || enCand,
+        nameBn: bnCand, nameEn: enCand,
+        nameCandidates: [...new Set([bnCand, enCand].filter(Boolean))],
+        officeId: oid, officeName: oname, officeNumber: onum,
+        deliveredCount: Number(payload?.deliveredCount || 0),
         createdAt: now, updatedAt: now, expiresAt: now + 5 * 86400000
     };
     const key = officeMatchRecordKey(record);
@@ -4088,6 +4400,242 @@ async function enrichApplicationFromDocument(app, message) {
         console.log(`⚠️ DOCUMENT ENRICHMENT FAILED → ${app.applicationNumber || 'NONE'}: ${e.message}`);
         return false;
     }
+}
+
+
+const pendingBotLidThumbsDownMap = new Map();
+
+function normalizePersonNameForMatch(v) {
+    return String(v || '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function getPersonNameMatchScore(info, record) {
+    const docNames = [
+        info?.name, info?.nameBn, info?.nameEn,
+        ...(Array.isArray(info?.nameCandidates) ? info.nameCandidates : [])
+    ].map(normalizePersonNameForMatch).filter(Boolean);
+
+    const recNames = [
+        record?.name, record?.nameBn, record?.nameEn,
+        ...(Array.isArray(record?.nameCandidates) ? record.nameCandidates : [])
+    ].map(normalizePersonNameForMatch).filter(Boolean);
+
+    if (!docNames.length || !recNames.length) return 0;
+    let best = 0;
+    for (const a of docNames) {
+        for (const b of recNames) {
+            if (a === b) return 1;
+            if (a.includes(b) || b.includes(a)) {
+                best = Math.max(best, 0.85);
+            } else {
+                const sa = new Set(a.split(' ').filter(Boolean));
+                const sb = new Set(b.split(' ').filter(Boolean));
+                const inter = [...sa].filter(w => sb.has(w)).length;
+                const union = new Set([...sa, ...sb]).size || 1;
+                best = Math.max(best, inter / union);
+            }
+        }
+    }
+    return best;
+}
+
+function getBotOwnLidJid() {
+    const raw =
+        (typeof client !== 'undefined' && (client?.sock?.user?.lid || client?.user?.lid || client?.sock?.user?.id || client?.user?.id)) ||
+        '';
+    const digits = String(raw).split('@')[0].split(':')[0].replace(/\D/g, '');
+    return digits ? `${digits}@lid` : '';
+}
+
+async function extractApplicantNameWithAi(app, messageBody = '') {
+    try {
+        const gateway = require('./ai_provider_gateway');
+        const text = [
+            messageBody,
+            app?.rawText,
+            app?.applicationNumber ? `Application No: ${app.applicationNumber}` : '',
+            app?.birthDate ? `DOB: ${app.birthDate}` : ''
+        ].filter(Boolean).join('\n').trim();
+        if (!text || typeof gateway.generateJson !== 'function') return null;
+
+        const res = await gateway.generateJson({
+            task: 'application-applicant-name',
+            parts: [],
+            prompt: `Extract ONLY applicant name from text.\nReturn strict JSON: {"nameBn":"","nameEn":"","name":""}\n\n${text}`,
+            legacyGeminiFn: typeof callMakeGemini === 'function' ? callMakeGemini : null
+        });
+        const data = (res && typeof res === 'object' && res.data && typeof res.data === 'object')
+            ? res.data
+            : (res && typeof res === 'object' ? res : null);
+        if (!data) return null;
+
+        const nameBn = String(data.nameBn || '').trim();
+        const nameEn = String(data.nameEn || '').trim();
+        const name = String(data.name || nameBn || nameEn || '').trim();
+        const usableFn = typeof isUsableName === 'function' ? isUsableName : (v => typeof v === 'string' && v.trim().length > 1);
+        const nameCandidates = [...new Set([name, nameBn, nameEn].filter(usableFn))];
+        return (name || nameBn || nameEn) ? { name, nameBn, nameEn, nameCandidates } : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+async function routeDuplicateDobNameToBotLid({ office, media, info, candidates }) {
+    const botLid = getBotOwnLidJid();
+    if (!botLid || typeof client?.sendMessage !== 'function') return false;
+
+    const lines = candidates.map((r, i) => {
+        const id = r.customerChatId || r.customerId || r.customerPhone || '-';
+        const nm = r.name || r.nameBn || r.nameEn || '-';
+        const appNo = r.applicationNumber || r.formatSerial || '-';
+        return `${i + 1}. ${nm} | App: ${appNo} | ID: ${id}`;
+    }).join('\n');
+
+    const sent = await client.sendMessage(botLid, {
+        image: media?.buffer || media,
+        mimetype: media?.mimetype || 'image/jpeg',
+        caption: `⚠️ একই DOB ও নামে একাধিক আইডি মিলেছে (১১:৫০ উইন্ডো):\n${lines}\n\nযে আইডিতে পাঠাতে চান সেটি থেকে 👎 রিঅ্যাকশন দিন।`
+    });
+
+    const msgId = sent?.key?.id || sent?.id?._serialized || '';
+    if (msgId) {
+        pendingBotLidThumbsDownMap.set(msgId, {
+            createdAt: Date.now(),
+            office,
+            media,
+            info,
+            candidates
+        });
+    }
+    return true;
+}
+
+async function handleThumbsDownDelivery(msg) {
+    const rx = msg?.message?.reactionMessage || msg?.raw?.message?.reactionMessage;
+    if (!rx || String(rx.text || '').trim() !== '👎') return false;
+
+    const targetMsgId = String(rx.key?.id || '').trim();
+    const pending = targetMsgId ? pendingBotLidThumbsDownMap.get(targetMsgId) : null;
+    if (!pending) return false;
+
+    const reactorJid = String(
+        msg?.key?.participant ||
+        msg?.key?.participantAlt ||
+        msg?.sender ||
+        msg?.participant ||
+        rx.key?.participant ||
+        msg?.key?.remoteJid ||
+        msg?.from ||
+        ''
+    ).trim();
+    if (!reactorJid) return false;
+
+    const reactorDigits = reactorJid.split('@')[0].split(':')[0].replace(/\D/g, '');
+    const matchedRec = (pending.candidates || []).find(c => {
+        const ids = [c?.customerChatId, c?.customerId, c?.customerPhone, c?.groupId].filter(Boolean);
+        return ids.some(id => String(id).split('@')[0].split(':')[0].replace(/\D/g, '') === reactorDigits);
+    });
+
+    const targetRecord = matchedRec
+        ? { ...matchedRec, customerChatId: reactorJid, customerId: reactorJid }
+        : { ...(pending.candidates?.[0] || {}), customerChatId: reactorJid, customerId: reactorJid };
+
+    const ok = await sendMatchedOfficeCertificate(
+        { from: reactorJid, id: { _serialized: targetMsgId } },
+        targetRecord,
+        pending.office,
+        pending.media,
+        pending.info
+    );
+    if (ok) {
+        pendingBotLidThumbsDownMap.delete(targetMsgId);
+    }
+    return ok;
+}
+
+
+const LOCKED_DOB_DB_FILE = path.join(__dirname, 'lockedDeliveredDobs.json');
+const lockedDeliveredDobMap = new Map();
+
+function loadLockedDeliveredDobs() {
+    try {
+        if (!fs.existsSync(LOCKED_DOB_DB_FILE)) return;
+        const raw = JSON.parse(fs.readFileSync(LOCKED_DOB_DB_FILE, 'utf8'));
+        lockedDeliveredDobMap.clear();
+        if (raw && typeof raw === 'object') {
+            for (const [dobKey, meta] of Object.entries(raw)) {
+                const k = String(dobKey || '').trim();
+                if (k) lockedDeliveredDobMap.set(k, meta || { lockedAt: Date.now() });
+            }
+        }
+    } catch (e) {
+        console.log('⚠️ LOAD LOCKED DOB FAILED →', e?.message || e);
+    }
+}
+
+function saveLockedDeliveredDobs() {
+    try {
+        const obj = {};
+        for (const [k, v] of lockedDeliveredDobMap.entries()) {
+            obj[k] = v;
+        }
+        fs.writeFileSync(LOCKED_DOB_DB_FILE, JSON.stringify(obj, null, 2), 'utf8');
+    } catch (e) {
+        console.log('⚠️ SAVE LOCKED DOB FAILED →', e?.message || e);
+    }
+}
+
+function normalizeDobLockKey(dobRaw) {
+    if (!dobRaw) return '';
+    return (typeof officeMatcher?.normalizeBirthDate === 'function'
+        ? officeMatcher.normalizeBirthDate(dobRaw)
+        : String(dobRaw || '')
+    ).trim();
+}
+
+function isDobLocked(dobRaw) {
+    loadLockedDeliveredDobs();
+    const k = normalizeDobLockKey(dobRaw);
+    return k ? lockedDeliveredDobMap.has(k) : false;
+}
+
+function lockDeliveredDob(dobRaw, meta = {}) {
+    const k = normalizeDobLockKey(dobRaw);
+    if (!k) return false;
+    loadLockedDeliveredDobs();
+    lockedDeliveredDobMap.set(k, {
+        dob: k,
+        lockedAt: Date.now(),
+        targetJid: String(meta.targetJid || '').trim(),
+        applicationNumber: String(meta.applicationNumber || '').trim(),
+        officeId: String(meta.officeId || '').trim()
+    });
+    saveLockedDeliveredDobs();
+    console.log(`🔒 DOB LOCKED → ${k} (target=${meta.targetJid || '-'})`);
+    return true;
+}
+
+function unlockDeliveredDob(dobRaw) {
+    loadLockedDeliveredDobs();
+    const rawStr = String(dobRaw || '').trim();
+    if (!rawStr) return false;
+    if (/^(?:all|\*)$/i.test(rawStr)) {
+        const count = lockedDeliveredDobMap.size;
+        lockedDeliveredDobMap.clear();
+        saveLockedDeliveredDobs();
+        console.log(`🔓 ALL DOB LOCKS CLEARED → ${count} entry(s)`);
+        return count > 0;
+    }
+    const k = normalizeDobLockKey(rawStr);
+    if (!k || !lockedDeliveredDobMap.has(k)) return false;
+    lockedDeliveredDobMap.delete(k);
+    saveLockedDeliveredDobs();
+    console.log(`🔓 DOB UNLOCKED → ${k}`);
+    return true;
 }
 
 function rememberApplicationForOfficeMatch(message, app) {
@@ -4210,16 +4758,175 @@ async function resolveCustomerDeliveryTarget(record) {
     return number ? `${number}@c.us` : '';
 }
 
-async function sendMatchedOfficeCertificate(message, record, office, media) {
+function sanitizeCertificatePersonName(val, lang = 'any') {
+    let txt = String(val || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!txt) return '';
+    txt = txt.replace(/[\uFFFD]+/g, '').replace(/\s+/g, ' ').trim();
+    const nonNamePhrases = /(?:birth\s*registration\s*number|birtn\s*registrauion\s*number|date\s*of\s*birth|det\s*of\s*brt|date\s*of\s*registration|date\s*of\s*issuance|issue\s*date|registration\s*date|permanent\s*address|place\s*of\s*birth|registered\s*person\s*name|government\s*of\s*the\s*people|registrar|city\s*corporation|sex\s*:?\s*(?:male|female)|জন্ম\s*নিবন্ধন\s*সনদ|নিবন্ধিত\s*ব্যক্তির\s*নাম|স্থায়ী\s*ঠিকানা|স্থায়ী\s*ঠিকানা|নিবন্ধনের\s*তারিখ|ইস্যু\s*তারিখ)/i;
+    if (nonNamePhrases.test(txt)) return '';
+    const junk = /^(?:সরকার|সরকার্ক|বাংলাদেশ|বাংলাদেশী|জন্ম\s*নিবন্ধন|সনদ|স্থায়ী\s*ঠিকানা|স্থায়ী\s*ঠিকানা|ঠিকানা|জন্মস্থান|মাতা|পিতা|লিঙ্গ|birth|registration|certificate|date|sex|gender|male|female|nationality|bangladeshi|address|place\s*of\s*birth|zone|dhaka|ward|district|নাচ|রপৃর|দে\s*শপ\s*পা|চার\s*এলি\s*পাটা\s*আনা|ডল\.?\s*\d+|\d+)$/i;
+    if (lang === 'bn') {
+        let bnPart = txt.replace(/name\s*:\s*[A-Za-z][A-Za-z .]{1,60}$/i, '').trim();
+        bnPart = bnPart.replace(/^(?:[:ঃ\-\s]+|নিবন্ধিত\s*ব্যক্তির\s*নাম|registered\s*person\s*name|নাম\s*\(বাংলা\)|name\s*\(en\)|নাম|name)\s*[:ঃ\-]?\s*/i, '').trim();
+        const bnOnly = bnPart.replace(/[A-Za-z0-9:ঃ/\-()]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const words = bnOnly.split(/\s+/).filter(Boolean);
+        const totalChars = bnOnly.replace(/\s+/g, '').length;
+        const tooShortWords = words.length > 0 && words.every(w => w.length <= 2);
+        if (!bnOnly || totalChars < 4 || words.length < 2 || words.length > 5 || tooShortWords || junk.test(bnOnly) || nonNamePhrases.test(bnOnly)) return '';
+        return bnOnly;
+    }
+    if (lang === 'en') {
+        let enPart = txt.replace(/[\u0980-\u09ff:ঃ/\-'()]+/g, ' ').replace(/\s+/g, ' ').trim();
+        enPart = enPart.replace(/^(?:registered\s*person\s*name|name\s*\(en\)|\bname\b)\s*[:\-]?\s*/i, '').trim();
+        const words = enPart.split(/\s+/).filter(Boolean);
+        const totalChars = enPart.replace(/[^A-Za-z]/g, '').length;
+        const tooShortWords = words.length > 0 && words.every(w => w.length <= 2);
+        if (!/^[A-Za-z][A-Za-z .]{1,55}$/.test(enPart) || totalChars < 3 || words.length < 1 || words.length > 5 || tooShortWords || junk.test(enPart) || nonNamePhrases.test(enPart) || /^(?:sex|male|female|gender|name)$/i.test(enPart)) return '';
+        return enPart;
+    }
+    return !txt || txt.length < 3 || junk.test(txt) || nonNamePhrases.test(txt) ? '' : txt;
+}
+
+function formatOfficeBrnTableFromInfo(info = {}, record = null) {
+    const rawLines = String(info?.rawText || '').split(/\r?\n/).map(x => String(x || '').trim()).filter(Boolean);
+    let nameBn = sanitizeCertificatePersonName(info?.nameBn || '', 'bn');
+    let nameEn = sanitizeCertificatePersonName(info?.nameEn || '', 'en');
+    for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i];
+        const prev = i > 0 ? rawLines[i - 1] : '';
+        const next = i + 1 < rawLines.length ? rawLines[i + 1] : '';
+        const hasNameWord = /(?:^|\b)(?:name|নাম)(?:\b|$)/i.test(line);
+        if (hasNameWord) {
+            const parts = line.split(/(?:name\s*\(en\)|\bname\b|নাম\s*\(বাংলা\)|\bনাম\b)/i);
+            const leftSide = parts[0] || '';
+            const rightSide = parts.slice(1).join(' ') || '';
+            if (!nameBn) {
+                nameBn = sanitizeCertificatePersonName(leftSide, 'bn') || sanitizeCertificatePersonName(prev, 'bn');
+            }
+            if (!nameEn) {
+                nameEn = sanitizeCertificatePersonName(rightSide, 'en') || sanitizeCertificatePersonName(next, 'en');
+            }
+        }
+    }
+    if (!nameBn || !nameEn) {
+        for (let i = 0; i < rawLines.length; i++) {
+            const line = rawLines[i];
+            const next = rawLines[i + 1] || '';
+            if (!nameBn && /নিবন্ধিত\s*ব্যক্তির\s*নাম|নাম\s*\(বাংলা\)|নাম\s*:/i.test(line)) {
+                const afterColon = line.split(/[:ঃ]/).slice(1).join(':');
+                nameBn = sanitizeCertificatePersonName(afterColon, 'bn') || sanitizeCertificatePersonName(next, 'bn');
+            }
+            if (!nameEn && /registered\s*person\s*name|name\s*\(en\)/i.test(line)) {
+                const mEn = line.match(/(?:registered\s*person\s*name|name\s*\(en\))\s*[:\-]?\s*([A-Za-z][A-Za-z .]{1,60})/i);
+                nameEn = sanitizeCertificatePersonName(mEn && mEn[1] ? mEn[1] : next, 'en');
+            }
+        }
+    }
+    const namesArr = Array.isArray(info?.names) ? info.names.map(x => String(x || '').trim()).filter(Boolean) : [];
+    if (!nameBn) {
+        for (const cand of namesArr) {
+            const cleaned = sanitizeCertificatePersonName(cand, 'bn');
+            if (cleaned) { nameBn = cleaned; break; }
+        }
+    }
+    if (!nameEn) {
+        for (const cand of namesArr) {
+            const cleaned = sanitizeCertificatePersonName(cand, 'en');
+            if (cleaned) { nameEn = cleaned; break; }
+        }
+    }
+    if (!nameBn) nameBn = sanitizeCertificatePersonName(record?.nameBn || record?.name || '', 'bn');
+    if (!nameEn) nameEn = sanitizeCertificatePersonName(record?.nameEn || '', 'en');
+    const brnDigits = String(info?.birthRegistrationNumber || '').replace(/\D/g, '');
+    const brn = /^\d{17}$/.test(brnDigits) ? brnDigits : '';
+    const dobNorm = String(info?.birthDate || record?.birthDate || '').trim();
+    let dobSlash = '';
+    const ym = dobNorm.match(/^(\d{4})[-/](\d{2})[-/](\d{2})$/);
+    if (ym) dobSlash = `${ym[3]}/${ym[2]}/${ym[1]}`;
+    else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dobNorm)) dobSlash = dobNorm;
+    const linesOut = [];
+    if (nameBn) linesOut.push(`নাম (বাংলা): ${nameBn}`);
+    if (nameEn) linesOut.push(`Name (EN): ${nameEn}`);
+    if (brn) linesOut.push(`BRN: ${brn}`);
+    if (dobSlash) linesOut.push(`DOB: ${dobSlash}`);
+    return { text: linesOut.join('\n'), nameBn, nameEn, brn, dob: dobSlash };
+}
+
+function recordHasDeliveredBrn(record, brn, dobNorm) {
+    if (!record || !brn) return false;
+    const cleanBrn = String(brn).replace(/\D/g, '');
+    if (!/^\d{17}$/.test(cleanBrn)) return false;
+    const list = Array.isArray(record.deliveredBrns) ? record.deliveredBrns : [];
+    return list.some(item => {
+        if (!item) return false;
+        const b = String(typeof item === 'string' ? item : item.brn || '').replace(/\D/g, '');
+        const d = typeof item === 'string' ? '' : String(item.dob || '').trim();
+        return b === cleanBrn && (!dobNorm || !d || d === dobNorm);
+    });
+}
+
+function attachDeliveredBrnToRecord(record, brn, dobNorm, tableObj = {}) {
+    if (!record || !brn) return false;
+    const cleanBrn = String(brn).replace(/\D/g, '');
+    if (!/^\d{17}$/.test(cleanBrn)) return false;
+    if (!Array.isArray(record.deliveredBrns)) record.deliveredBrns = [];
+    const exists = record.deliveredBrns.some(item => {
+        const b = String(typeof item === 'string' ? item : item.brn || '').replace(/\D/g, '');
+        const d = typeof item === 'string' ? '' : String(item.dob || '').trim();
+        return b === cleanBrn && (!dobNorm || !d || d === dobNorm);
+    });
+    if (!exists) {
+        record.deliveredBrns.push({
+            brn: cleanBrn,
+            dob: dobNorm || '',
+            nameBn: tableObj.nameBn || '',
+            nameEn: tableObj.nameEn || '',
+            deliveredAt: Date.now()
+        });
+        record.updatedAt = Date.now();
+        const key = officeMatchRecordKey(record);
+        officeMatchApplications.set(key, record);
+        saveOfficeMatchApplications();
+    }
+    return !exists;
+}
+
+function formatEmojiSerial(n) {
+    const digitsMap = { '0': '0️⃣', '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣', '6': '6️⃣', '7': '7️⃣', '8': '8️⃣', '9': '9️⃣' };
+    const numStr = String(Math.max(1, Number(n) || 1));
+    const em = [...numStr].map(ch => digitsMap[ch] || ch).join('');
+    return `${em}✅`;
+}
+
+function nextTargetDeliverySerial(targetJid) {
+    const key = String(targetJid || '').trim();
+    if (!key) return 1;
+    const cur = Number(officeTargetDeliveryCounts.get(key) || 0) + 1;
+    officeTargetDeliveryCounts.set(key, cur);
+    return cur;
+}
+async function sendMatchedOfficeCertificate(message, record, office, media, info = null) {
     if (!media) return false;
     const deliveryTarget = await resolveCustomerDeliveryTarget(record);
     if (!deliveryTarget) return false;
-    const caption = `✅ আপনার জন্ম সনদ ডেলিভারি প্রক্রিয়াটি সফলভাবে সম্পন্ন হয়েছে।\nআমাদের সেবা নেওয়ার জন্য ধন্যবাদ।`;
+    const tableObj = formatOfficeBrnTableFromInfo(info || {}, record);
+    const serialNum = nextTargetDeliverySerial(deliveryTarget);
+    const serialLine = formatEmojiSerial(serialNum);
+    const caption = [tableObj.text, serialLine].filter(Boolean).join('\n');
     await sendMediaSafely(deliveryTarget, media, { caption });
+    const dobNorm = officeMatcher.normalizeBirthDate(info?.birthDate || record.birthDate) || '';
+    lockDeliveredDob(dobNorm || record.birthDate, {
+        targetJid: deliveryTarget,
+        applicationNumber: record.applicationNumber || record.formatSerial || '',
+        officeId: office?.id || office?.number || ''
+    });
+    if (tableObj.brn) {
+        attachDeliveredBrnToRecord(record, tableObj.brn, dobNorm, tableObj);
+    }
     // Persist only after WhatsApp accepted the outgoing media; use a stable source-message/customer key.
     const sourceMediaId = String(message?.id?._serialized || message?.raw?.key?.id || '').trim();
-    deliveryAccounting.add({type:'delivered',deliveryKey:sourceMediaId ? JSON.stringify([sourceMediaId,deliveryTarget]) : undefined,officeId:String(office?.id||office?.number||''),officeName:office?.name||'',customerJid:deliveryTarget,customerPhone:record.customerPhone||'',applicationNumber:record.applicationNumber||'',formatSerial:record.formatSerial||'',formatName:record.formatName||record.formatSerial||'',applicantName:record.applicantName||record.nameBn||record.nameEn||record.name||record.customerName||'',serviceType:record.applicationNumber?'application':'format',dob:officeMatcher.normalizeBirthDate(record.birthDate)||''});
-    console.log(`📤 OFFICE CERTIFICATE MATCHED → ${record.applicationNumber || record.formatSerial || record.recordType || 'customer'} → ${deliveryTarget}`);
+    deliveryAccounting.add({type:'delivered',deliveryKey:sourceMediaId ? JSON.stringify([sourceMediaId,deliveryTarget]) : undefined,officeId:String(office?.id||office?.number||''),officeName:office?.name||'',customerJid:deliveryTarget,customerPhone:record.customerPhone||'',applicationNumber:record.applicationNumber||'',formatSerial:record.formatSerial||'',formatName:record.formatName||record.formatSerial||'',applicantName:tableObj.nameBn||tableObj.nameEn||record.applicantName||record.nameBn||record.nameEn||record.name||record.customerName||'',serviceType:record.applicationNumber?'application':'format',dob:dobNorm,brn:tableObj.brn||'',deliverySerial:serialNum});
+    console.log(`📤 OFFICE CERTIFICATE MATCHED → ${record.applicationNumber || record.formatSerial || record.recordType || 'customer'} → ${deliveryTarget} → serial=${serialNum}${tableObj.brn ? ' → brn=' + tableObj.brn : ''}`);
     return true;
 }
 
@@ -4245,16 +4952,104 @@ function findOfficeMatchRecordByApplicationNumber(applicationNumber, officeId = 
     return matches.length === 1 ? matches[0] : null;
 }
 
-function officeIdentityMatchesRecord(info, record, config) {
+function normalizeOfficeZoneToken(val) {
+    const raw = String(val || '').trim().toLowerCase();
+    if (!raw) return '';
+    const m = raw.match(/(?:zon(?:e)?|অঞ্চল|জোন)\s*[-_:\s]*([0-9০-৯]{1,2})/i);
+    if (m) {
+        const bn = '০১২৩৪৫৬৭৮৯';
+        const num = String(m[1]).replace(/[০-৯]/g, d => String(bn.indexOf(d)));
+        return 'ZON_' + String(Number(num)).padStart(2, '0');
+    }
+    if (/^(north|zon_10|zon-10|zone-10|উত্তর)$/i.test(raw)) return 'ZON_10_NORTH';
+    if (/zon_10_south|zon-10.*south|দক্ষিণ/i.test(raw)) return 'ZON_10_SOUTH';
+    return raw.replace(/[^a-z0-9\u0980-\u09FF]+/gi, '_').replace(/^_+|_+$/g, '').toUpperCase();
+}
+
+function isZone06Office(office) {
+    const toks = incomingOfficeTokens(office);
+    return toks.includes('ZON_06');
+}
+
+function recordOfficeTokens(record) {
+    return [
+        record?.officeId,
+        record?.officeName,
+        record?.zone
+    ].map(normalizeOfficeZoneToken).filter(Boolean);
+}
+
+function incomingOfficeTokens(office) {
+    return [
+        office?.id,
+        office?.name,
+        office?.number
+    ].map(normalizeOfficeZoneToken).filter(Boolean);
+}
+
+function officeIdentityKeys(officeOrRecord, senderRaw = '') {
+    const phoneCandidates = [
+        officeOrRecord?.number,
+        officeOrRecord?.officeNumber,
+        officeOrRecord?.customerPhone,
+        officeOrRecord?.phone
+    ].map(v => String(canonicalNumberForConfig(v || '') || '').trim()).filter(Boolean);
+
+    const idCandidates = [
+        ...(Array.isArray(officeOrRecord?.whatsappIds) ? officeOrRecord.whatsappIds : []),
+        officeOrRecord?.customerChatId,
+        officeOrRecord?.customerId,
+        officeOrRecord?.source,
+        officeOrRecord?.sender,
+        senderRaw
+    ].map(v => String(v || '').trim()).filter(Boolean);
+
+    const normalizedIds = [];
+    for (const rawId of idCandidates) {
+        normalizedIds.push(rawId.toLowerCase());
+        const canonPhone = String(canonicalNumberForConfig(rawId) || '').trim();
+        if (canonPhone) phoneCandidates.push(canonPhone);
+    }
+
+    return {
+        phones: [...new Set(phoneCandidates)],
+        ids: [...new Set(normalizedIds)]
+    };
+}
+
+function hasSameOfficeContactIdentity(incomingOffice, record, senderRaw = '') {
+    const incKeys = incomingOfficeTokens(incomingOffice);
+    const recKeys = recordOfficeTokens(record);
+    if (incKeys.length && recKeys.length && incKeys.some(t => recKeys.includes(t))) {
+        return true;
+    }
+
+    const incId = officeIdentityKeys(incomingOffice, senderRaw);
+    const recId = officeIdentityKeys(record);
+    if (incId.phones.length && recId.phones.length && incId.phones.some(p => recId.phones.includes(p))) {
+        return true;
+    }
+    if (incId.ids.length && recId.ids.length && incId.ids.some(i => recId.ids.includes(i))) {
+        return true;
+    }
+    return false;
+}
+
+function officeIdentityMatchesRecord(info, record, config, incomingOffice = null) {
     if (!record) return false;
     const expectedDob = officeMatcher.normalizeBirthDate(record.birthDate);
     const actualDob = officeMatcher.normalizeBirthDate(info?.birthDate);
     if (actualDob && expectedDob && actualDob !== expectedDob) return false;
     if (actualDob && !expectedDob) return false;
 
-    if (config.OFFICE_NAME_OPTIONAL !== false && Array.isArray(info?.names) && info.names.length && Array.isArray(record?.nameCandidates) && record.nameCandidates.length) {
-        const score = officeMatcher.nameScore(info.names, record);
-        if (score < Number(config.OFFICE_MATCH_NAME_THRESHOLD || 0.72)) return false;
+    if (!isZone06Office(incomingOffice)) {
+        const incToks = incomingOfficeTokens(incomingOffice);
+        const recToks = recordOfficeTokens(record);
+        if (incToks.length && recToks.length) {
+            const sameZone = incToks.some(t => recToks.includes(t));
+            const sameContact = hasSameOfficeContactIdentity(incomingOffice, record);
+            if (!sameZone && !sameContact) return false;
+        }
     }
     return true;
 }
@@ -4269,6 +5064,7 @@ async function queueOfficeMedia(officeKey, job) {
 }
 
 const officeDobManualPromptMap = new Map();
+const officeTargetDeliveryCounts = new Map();
 
 function quotedTargetIdOfAdapter(message){
     const raw=message?.raw?.message||{};
@@ -4330,43 +5126,130 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
         if (!media) return true;
         deliveryAccounting.add({type:'received',deliveryKey:mediaId||undefined,officeId:office.id||'',officeName:office.name||'',sourceJid:String(message.from||'')});
 
-        const info = {kind:String(media.mimetype||'').includes('pdf')?'pdf':'image',birthDate:null,names:[]};
-        // PaddleOCR is primary for office DOB; existing matcher/AI only recover when Paddle fails.
+        const info = {kind:String(media.mimetype||'').includes('pdf')?'pdf':'image',birthDate:null,names:[],rawText:'',birthRegistrationNumber:null,nameBn:'',nameEn:''};
+        const guardMod = require('./office_dob_paddle_guard');
+        // PP-OCRv5 PaddleOCR primary engine (RapidOCR disabled); fallback directly to AI if DOB fails.
         if (!String(media.mimetype||'').toLowerCase().includes('pdf')) {
             try {
-                const lines=await makePaddleRead(media,'identity');
-                const result=require('./office_dob_paddle_guard').extract(lines);
-                if(result.dob){info.birthDate=result.dob;console.log('[OFFICE DOB PADDLE PRIMARY]',result.dob,result.reason)}
-                else {console.log('[OFFICE DOB PADDLE REVIEW]',result.reason);info.paddleUnsafe= result.reason==='ambiguous-birth-label' || result.reason==='ambiguous-or-unlabeled';}
-            }catch(err){console.log('[OFFICE DOB PADDLE FAILED]',err.message)}
+                const lines = await makePaddleRead(media, 'identity');
+                const lineArr = Array.isArray(lines) ? lines : [];
+                if (lineArr.length && !info.rawText) info.rawText = lineArr.join('\n');
+                if (!info.birthRegistrationNumber && lineArr.length) {
+                    info.birthRegistrationNumber = officeMatcher.extractBirthRegistrationNumber(lineArr.join('\n'));
+                }
+                const extracted = await guardMod.extract(lineArr);
+                const effectiveBrn = info.birthRegistrationNumber || extracted.brn || '';
+                if (effectiveBrn && !info.birthRegistrationNumber) info.birthRegistrationNumber = effectiveBrn;
+                if (extracted.dob) {
+                    info.birthDate = effectiveBrn ? guardMod.normalizeDobWithBrn(extracted.dob, effectiveBrn) : extracted.dob;
+                    console.log('[OFFICE DOB PADDLE PRIMARY]', JSON.stringify({ dob: info.birthDate, reason: extracted.reason }));
+                } else {
+                    console.log('[OFFICE DOB PADDLE REVIEW]', JSON.stringify({ reason: extracted.reason }));
+                }
+            } catch (err) {
+                console.log('[OFFICE DOB PADDLE PRIMARY FAILED]', JSON.stringify({ error: err.message }));
+            }
         }
-        if (!info.birthDate && !info.paddleUnsafe) {
-            try {const fallback=await officeMatcher.analyzeMedia(media,config);info.birthDate=officeMatcher.normalizeBirthDate(fallback.birthDate);info.names=fallback.names||[];}catch(e){console.log('[OFFICE OCR FALLBACK FAILED]',e.message)}
-        }
-        if (!info.birthDate && !info.paddleUnsafe) {
+        if (!info.birthDate && typeof officeAI?.extractOfficeImageDob === 'function') {
             try {
                 const aiDob = await officeAI.extractOfficeImageDob(config, media);
                 if (aiDob?.dob) {
-                    info.birthDate = aiDob.dob;
-                    console.log(`🤖 OFFICE IMAGE DOB AI FALLBACK → ${aiDob.dob} (${Math.round((aiDob.confidence||0)*100)}%)`);
+                    const normAiDob = officeMatcher.normalizeBirthDate(aiDob.dob) || aiDob.dob;
+                    info.birthDate = normAiDob;
+                    console.log(`🤖 OFFICE IMAGE DOB AI FALLBACK → ${normAiDob} (${Math.round((aiDob.confidence||0)*100)}%)`);
                 }
             } catch (e) {
                 console.log(`⚠️ OFFICE IMAGE AI FALLBACK FAILED → ${e.message}`);
             }
         }
-        // V305: Paddle DOB may succeed without extracting a name. Extract names
-        // independently for duplicate-DOB disambiguation; never replace Paddle DOB.
+        if ((!info.names || !info.names.length) && info.rawText) {
+            try {
+                const extractedNames = officeMatcher.extractNamesFromOCR(info.rawText);
+                if (Array.isArray(extractedNames) && extractedNames.length) info.names = extractedNames;
+            } catch (_) {}
+        }
         if (info.birthDate && (!info.names || !info.names.length)) {
             try {
                 const nameOCR = await officeMatcher.analyzeMedia(media, config);
-                info.names = Array.isArray(nameOCR.names) ? nameOCR.names : [];
+                const fbNames = Array.isArray(nameOCR?.names) ? nameOCR.names : [];
+                if (fbNames.length) info.names = fbNames;
+                if (!info.birthRegistrationNumber && nameOCR?.birthRegistrationNumber) {
+                    info.birthRegistrationNumber = nameOCR.birthRegistrationNumber;
+                }
+                if (nameOCR?.rawText) {
+                    info.rawText = info.rawText ? `${info.rawText}\n${nameOCR.rawText}` : nameOCR.rawText;
+                }
             } catch (e) { console.log('[V305 OFFICE NAME OCR FAILED]', e.message); }
+        }
+        if (info.rawText) {
+            try {
+                const reExtracted = officeMatcher.extractNamesFromOCR(info.rawText);
+                if (Array.isArray(reExtracted) && reExtracted.length) {
+                    const merged = [...new Set([...reExtracted, ...(info.names || [])])];
+                    const hasGoodBn = merged.some(x => sanitizeCertificatePersonName(x, 'bn'));
+                    const hasGoodEn = merged.some(x => sanitizeCertificatePersonName(x, 'en'));
+                    if (hasGoodBn || hasGoodEn) info.names = merged;
+                }
+            } catch (_) {}
+        }
+                if ((!info.names || !info.names.length) && info.rawText) {
+            const rawNameLines = String(info.rawText || '').split(/\r?\n/).map(x => String(x || '').trim()).filter(Boolean);
+            const directNames = [];
+            for (let i = 0; i < rawNameLines.length; i++) {
+                const ln = rawNameLines[i];
+                const nxt = rawNameLines[i + 1] || '';
+                const bnCand = sanitizeCertificatePersonName(ln, 'bn') || sanitizeCertificatePersonName(nxt, 'bn');
+                const enCand = sanitizeCertificatePersonName(ln, 'en') || sanitizeCertificatePersonName(nxt, 'en');
+                if (bnCand && !directNames.includes(bnCand)) directNames.push(bnCand);
+                if (enCand && !directNames.includes(enCand)) directNames.push(enCand);
+            }
+            if (directNames.length) info.names = directNames;
         }
         console.log(`🔎 OFFICE ${info.kind.toUpperCase()} RECEIVED → ${office.name} → ${office.id} → +${office.number}`);
         console.log('🔍 OFFICE DOC DOB:', info.birthDate || 'none');
         console.log('🔍 OFFICE DOC NAMES:', info.names || []);
         console.log('🔍 OFFICE MESSAGE BODY:', String(message.body || '').trim() || '(none)');
+        const curTblPre = formatOfficeBrnTableFromInfo(info, null);
+        if (!curTblPre.nameBn && typeof officeAI?.extractOfficeImageNames === 'function') {
+            try {
+                const aiNames = await officeAI.extractOfficeImageNames(config, media);
+                const cleanAiBn = sanitizeCertificatePersonName(aiNames?.nameBn || '', 'bn');
+                const cleanAiEn = sanitizeCertificatePersonName(aiNames?.nameEn || '', 'en');
+                if (cleanAiBn || cleanAiEn) {
+                    if (cleanAiBn) info.nameBn = cleanAiBn;
+                    if (cleanAiEn && !curTblPre.nameEn) info.nameEn = cleanAiEn;
+                    const mergedNames = [cleanAiBn, cleanAiEn, ...(Array.isArray(info.names) ? info.names : [])].filter(Boolean);
+                    info.names = [...new Set(mergedNames)];
+                    console.log(`🤖 OFFICE IMAGE BN NAME AI FALLBACK → bn=${cleanAiBn || '-'} | en=${cleanAiEn || '-'}`);
+                }
+            } catch (e) {
+                console.log(`⚠️ OFFICE IMAGE BN NAME AI FALLBACK FAILED → ${e.message}`);
+            }
+        }
         persistOfficeImageReceipt(message,office,info);
+        try {
+            const tblAll = formatOfficeBrnTableFromInfo(info, null);
+            const dobShow = info.birthDate || tblAll.dob || '-';
+            const brnShow = info.birthRegistrationNumber || tblAll.brn || '-';
+            const plainAll = [
+                tblAll.nameBn ? `নাম (বাংলা): ${tblAll.nameBn}` : '',
+                tblAll.nameEn ? `Name (EN): ${tblAll.nameEn}` : '',
+                brnShow && brnShow !== '-' ? `BRN: ${brnShow}` : '',
+                dobShow && dobShow !== '-' ? `DOB: ${dobShow}` : '',
+                `অফিস: ${office.name || office.id || '-'}`
+            ].filter(Boolean).join('\n');
+            deliveryAccounting.recordOcrPlainText({
+                officeId: office.id || '',
+                officeName: office.name || '',
+                sourceJid: String(message.from || ''),
+                nameBn: tblAll.nameBn || '',
+                nameEn: tblAll.nameEn || '',
+                brn: brnShow !== '-' ? brnShow : '',
+                dob: dobShow !== '-' ? dobShow : '',
+                status: info.birthDate ? 'OCR_READ' : 'DOB_NOT_READ',
+                plainText: plainAll
+            });
+        } catch (_) {}
 
         // Office image/PDF ownership is DOB-first. No 17-digit/reference
         // number is used. The Office DOB alone determines the match.
@@ -4390,33 +5273,112 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
         // explicitly requires all saved Application + Format DOB records to
         // participate in matching.
         const now = Date.now();
-        const retention = Math.min(Number(config.OFFICE_MATCH_RETENTION_MS || 5 * 24 * 60 * 60 * 1000), 5 * 24 * 60 * 60 * 1000);
+        const nowDate = new Date(now);
+        const today1150 = new Date(
+            nowDate.getFullYear(),
+            nowDate.getMonth(),
+            nowDate.getDate(),
+            11, 50, 0, 0
+        ).getTime();
+        const windowStartMs = now >= today1150
+            ? today1150
+            : new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 1, 11, 50, 0, 0).getTime();
+        const windowEndMs = windowStartMs + 24 * 60 * 60 * 1000;
+        const isIn1150Window = r => {
+            const stamp = Number(r?.updatedAt || r?.createdAt || 0);
+            return !!stamp && stamp >= windowStartMs && stamp < windowEndMs;
+        };
         loadOfficeMatchApplications(); // include records written before a restart
+        const zone06Mode = isZone06Office(office);
+        const incZoneToks = incomingOfficeTokens(office);
+        const senderFromMsg = String(message?.sender || message?.participant || '').trim();
         const records = [...officeMatchApplications.values()].filter(r => {
-            const baseAt = Number(r.createdAt || r.updatedAt || 0);
-            const hardExpiryAt = baseAt + 5 * 24 * 60 * 60 * 1000;
-            const expiresAt = Math.min(Number(r.expiresAt || (baseAt + retention)), hardExpiryAt);
             if (!r.birthDate || !officeMatcher.normalizeBirthDate(r.birthDate)) return false;
-            if (!expiresAt || expiresAt <= now) return false;
             if (!officeIdentity.allowedOwner(config,client,r.customerChatId)) return false;
-            // Ownership is DOB-based. Auto-office/zone mapping is routing metadata only
-            // and must never block a retained Application/Format DOB match.
+            if (!zone06Mode) {
+                const recZoneToks = recordOfficeTokens(r);
+                if (incZoneToks.length && recZoneToks.length && !incZoneToks.some(t => recZoneToks.includes(t))) {
+                    const sameContact = hasSameOfficeContactIdentity(office, r, senderFromMsg);
+                    if (!sameContact) return false;
+                }
+            }
             return true;
         });
-        const result = officeMatcher.chooseMatchByDob
-            ? officeMatcher.chooseMatchByDob(info, records, config)
-            : officeMatcher.chooseMatch(info, records, config);
+        let result = officeMatcher.chooseMatch
+            ? officeMatcher.chooseMatch(info, records, config)
+            : { status: 'none', candidates: [] };
 
         if (result.status === 'matched') {
-            const matches = Array.isArray(result.matches) && result.matches.length
+            let matches = Array.isArray(result.matches) && result.matches.length
                 ? result.matches
                 : (result.match ? [result.match] : []);
+            if (isZone06Office(office)) {
+                const actualDobs = officeMatcher.normalizeBirthDateVariants(info?.birthDate);
+                const allDobRecs = records.filter(r => r && officeMatcher.normalizeBirthDateVariants(r.birthDate).some(d => actualDobs.includes(d)));
+                if (allDobRecs.length > 1) {
+                    matches = allDobRecs.map(record => ({ record, score: 1, nameScore: 1 }));
+                    console.log(`📡 ZONE-06 ALL-DB DOB DELIVERY → ${allDobRecs.length} record(s) for DOB=${info.birthDate}`);
+                }
+            }
+            if (isDobLocked(info?.birthDate)) {
+                console.log(`🔒 DOB ALREADY LOCKED → skipped duplicate delivery for dob=${info.birthDate}`);
+                return true;
+            }
             deliveryAccounting.add({type:'matched',officeId:office.id||'',officeName:office.name||'',dob:info.birthDate||''});
-            // One certificate image must be delivered at most once per customer JID.
-            // A customer can have multiple retained applications with the same DOB;
-            // DOB-only matching then returns duplicate application candidates.  Keep
-            // different customers separate, but collapse same-customer duplicates to
-            // the newest retained record so the same image is never sent twice.
+            const hasFullDobInInfo = Boolean(officeMatcher?.normalizeBirthDate && officeMatcher.normalizeBirthDate(info?.birthDate));
+            if (hasFullDobInInfo) {
+                const targetDobVariants = officeMatcher.normalizeBirthDateVariants(info?.birthDate);
+                const allSameDobRecords = records.filter(r =>
+                    r && officeMatcher.normalizeBirthDateVariants(r.birthDate).some(d => targetDobVariants.includes(d))
+                );
+
+                // প্রতিটি আলাদা কাস্টমার ID অনুযায়ী সর্বশেষ রেকর্ড আলাদা করা
+                const uniqueDobCustomersMap = new Map();
+                for (const r of allSameDobRecords) {
+                    const custId = String(r.customerChatId || r.customerId || r.customerPhone || '').trim();
+                    if (!custId) continue;
+                    const prev = uniqueDobCustomersMap.get(custId);
+                    const prevTs = Number(prev?.updatedAt || prev?.createdAt || 0);
+                    const curTs = Number(r.updatedAt || r.createdAt || 0);
+                    if (!prev || curTs >= prevTs) {
+                        uniqueDobCustomersMap.set(custId, r);
+                    }
+                }
+
+                // একই DOB দিয়ে ২ বা ততোধিক আলাদা ID পাওয়া গেলে অটো-ডেলিভারি বন্ধ করে ম্যানুয়াল রিভিউতে রাখা
+                if (uniqueDobCustomersMap.size > 1) {
+                    const duplicateCandidates = [...uniqueDobCustomersMap.values()];
+                    const destinationSnapshots = duplicateCandidates.map(r => ({
+                        customerJid: String(r.customerChatId || r.customerId || '').trim(),
+                        customerPhone: String(r.customerPhone || '').trim(),
+                        applicationNumber: String(r.applicationNumber || r.formatSerial || '').trim(),
+                        birthDate: String(r.birthDate || info.birthDate || '').trim(),
+                        officeId: String(r.officeId || office.id || '').trim(),
+                        name: String(r.name || r.nameBn || r.nameEn || '').trim()
+                    })).filter(x => x.customerJid);
+
+                    // ১) Control Center / Manual Review-এর জন্য Pending-এ সংরক্ষণ
+                    deliveryAccounting.storePending(media, {
+                        officeId: office.id || '',
+                        officeName: office.name || '',
+                        dob: info.birthDate || '',
+                        sourceJid: String(message.from || ''),
+                        reason: 'duplicate-dob-multiple-ids',
+                        destinationSnapshots
+                    });
+
+                    // ২) Bot LID-তে পাঠানো যাতে সঠিক ID থেকে 👎 রিঅ্যাকশন দিলে বট সেই ID ম্যাচ করে পাঠায়
+                    await routeDuplicateDobNameToBotLid({
+                        office,
+                        media,
+                        info,
+                        candidates: duplicateCandidates
+                    });
+
+                    console.log(`⏸️ DUPLICATE DOB (${uniqueDobCustomersMap.size} IDs) → held for Manual Review & Bot LID match (dob=${info.birthDate})`);
+                    return true;
+                }
+            }
             const newestByCustomer = new Map();
             for (const entry of matches) {
                 const matched = entry?.record;
@@ -4438,7 +5400,13 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
                 const matched = entry?.record;
                 if (!matched) continue;
                 try {
-                    const ok = await sendMatchedOfficeCertificate(message, matched, office, media);
+                    const ocrBrn = String(info?.birthRegistrationNumber || '').replace(/\D/g, '');
+const ocrDobNorm = officeMatcher.normalizeBirthDate(info?.birthDate) || '';
+if (/^\d{17}$/.test(ocrBrn) && recordHasDeliveredBrn(matched, ocrBrn, ocrDobNorm)) {
+    console.log(`⏭️ OFFICE DOB+BRN ALREADY DELIVERED → skipped duplicate delivery for brn=${ocrBrn} dob=${ocrDobNorm} target=${matched.customerChatId || matched.customerId || '-'}`);
+    continue;
+}
+const ok = await sendMatchedOfficeCertificate(message, matched, office, media, info);
                     delivered = delivered || ok;
                     if (!ok) throw new Error('customer delivery target unavailable');
                 } catch (e) {
@@ -4785,9 +5753,25 @@ async function sendCancelToOffice(app, customerMessage) {
 // Dedicated, persistent Office @lid identity bindings. Keep this separate from
 // runtime-overrides.json so Dashboard edits do not erase manually verified IDs.
 const OFFICE_LID_BINDINGS_FILE = require('path').join(__dirname, 'office-lid-bindings.json');
+function readOfficeLidBindingsSafe() {
+    try {
+        if (!fs.existsSync(OFFICE_LID_BINDINGS_FILE)) return {};
+        const raw = fs.readFileSync(OFFICE_LID_BINDINGS_FILE, 'utf8').replace(/^\uFEFF/, '').replace(/\0+$/g, '').trim();
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+function writeOfficeLidBindingsSafe(bindingsObj) {
+    const tmp = `${OFFICE_LID_BINDINGS_FILE}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(bindingsObj || {}, null, 2), 'utf8');
+    fs.renameSync(tmp, OFFICE_LID_BINDINGS_FILE);
+}
 function configuredOfficeLidBinding(jid) {
     try {
-        const bindings = JSON.parse(require('fs').readFileSync(OFFICE_LID_BINDINGS_FILE, 'utf8'));
+        const bindings = readOfficeLidBindingsSafe();
         const entry = bindings && bindings[String(jid || '').trim()];
         return typeof entry === 'string' ? { officeId: entry } : entry;
     } catch (_) { return null; }
@@ -4979,6 +5963,32 @@ async function sendDeliveryAccountingReport1150(){
             catch(e){ console.log('Customer daily work report error:',e.message); }
         }
     } catch(e) { console.log('11:50 customer work report error:',e.message); }
+
+    // Daily Format & Delivery summary per LID/Group ID (02:00 AM -> 02:00 AM cycle shown at 11:50 report) + Full Successful Submissions list
+    try {
+        const fmtSum = v5FormatRulesBridge.getDailySourceSummary(Date.now() - 60000);
+        const completedList = v5FormatRulesBridge.getCompletedFormatsForDay(Date.now() - 60000);
+        const pendingList = v5FormatRulesBridge.getPendingFormatsForReview(Date.now() - 60000);
+        if (fmtSum && (fmtSum.sources.length || completedList.length || pendingList.length)) {
+            const perIdLines = (fmtSum.sources || []).map((s, idx) =>
+                `${idx + 1}. ${s.sourceId} → মোট ফরম্যাট: ${s.incoming} | সফল সাবমিট: ${s.completed} | বাকি: ${s.pending}`
+            );
+            const completedLines = (completedList || []).slice(0, 50).map((c, i) =>
+                `${i + 1}. ${c.name || 'নাম নেই'} (${c.dob || 'DOB নেই'}) — ${c.sourceId}`
+            );
+            const summaryMsg =
+                `📋 ফরম্যাট ও সাবমিট হিসাব (রাত ২টা → পরের দিন রাত ২টা চক্রে প্রাপ্ত)\n` +
+                `মোট ফরম্যাট: ${fmtSum.totalIncoming} | ফুল সাকসেসফুল সাবমিট: ${fmtSum.totalCompleted} | পেন্ডিং আবেদন বাকি: ${fmtSum.totalPending}\n` +
+                (perIdLines.length ? `\n🆔 LID / Group হিসাব:\n${perIdLines.join('\n')}` : '') +
+                (completedLines.length ? `\n\n✅ ফুল সাকসেসফুল সাবমিট লিস্ট:\n${completedLines.join('\n')}` : `\n\n✅ ফুল সাকসেসফুল সাবমিট লিস্ট: কোনোটি হয়নি`) +
+                `\n\n⏳ আজকের রাত ২টা পর্যন্ত পেন্ডিং আবেদন বাকি: ${pendingList.length} টি`;
+            const ownerTarget = String(config.ADMIN_WHATSAPP_JID || config.OWNER_JID || (report.customers?.[0]?.jid) || '').trim();
+            if (ownerTarget) {
+                try { await client.sendMessage(ownerTarget, summaryMsg); }
+                catch (e) { console.log('11:50 format/completed summary send error:', e.message); }
+            }
+        }
+    } catch (e) { console.log('11:50 format summary error:', e.message); }
 }
 setInterval(()=>sendDeliveryAccountingReport1150().catch(e=>console.log('11:50 accounting report error:',e.message)),30000);
 
@@ -5114,7 +6124,133 @@ client.onMessagesUpsert(async (message, source) => {
         return;
     }
 
+    const standaloneOtpDigits = '01783177818';
+    const standaloneOtpAllowedLids = new Set(['101057006989376@lid', '01858259010', '258540186927138@lid', '01783177818', '159708509921495@lid', '265545630904405@lid', '8801898689656@c.us', '01898689656']);
+    const standaloneOtpLid = '01783177818';
+    const rawMsg = message?.raw || {};
+    const jidLower = String(rawMsg?.key?.remoteJid || message?.from || '').trim().toLowerCase();
+    const partLower = String(rawMsg?.key?.participant || message?.sender || '').trim().toLowerCase();
+    const jidDigits = jidLower.replace(/\D/g, '');
+    const partDigits = partLower.replace(/\D/g, '');
+    const isStandaloneOtpSender = standaloneOtpAllowedLids.has(jidLower) || standaloneOtpAllowedLids.has(partLower) || standaloneOtpAllowedLids.has(jidLower) || standaloneOtpAllowedLids.has(partLower) || jidDigits.endsWith(standaloneOtpDigits) || partDigits.endsWith(standaloneOtpDigits);
+    const rawBodyStr = String(rawMsg?.message?.conversation || rawMsg?.message?.extendedTextMessage?.text || message?.body || message?.text || '');
+    const normalizedPhone = rawBodyStr.replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/\D/g, '');
+    if (!rawMsg?.message?.reactionMessage && isStandaloneOtpSender && /^01[3-9]\d{8}$/.test(normalizedPhone)) {
+        const targetJid = rawMsg?.key?.remoteJid || message?.from;
+        const keeperJson = {
+          person: {
+            firstNameBn: "জাতসগবস",
+            lastNameBn: "মোল্লা'''''",
+            firstNameEn: " Uahha",
+            lastNameEn: "MOLLAkskskk''''",
+            birthDate: "25/08/1911",
+            childOrder: "8",
+            gender: "MALE"
+          },
+          father: { brn: "", birthDate: "", nameBn: "মিরহাব সেন'", nameEn: "Jsjsjns", nid: "", passport: "", nationality: "1" },
+          mother: { brn: "", birthDate: "", nameBn: "মালে", nameEn: "Jshsbbs", nid: "", passport: "", nationality: "1" },
+          birthPlace: { country: "1", division: "ঢাকা বিভাগ", district: "নারায়ণগঞ্জ", upazila: "আড়াইহাজার", postOfficeBn: "চৈতনকান্দা", postOfficeEn: "COITONKANDA", postCode: "1450", villageBn: "দয়াকান্দা", villageEn: "DOYA KANDA", union: "আড়াইহাজার পৌরসভা", ward: "1" },
+          permanentAddress: { country: "1", division: "ঢাকা", district: "ঢাকা", upazila: "ঢাকা দক্ষিণ সিটি কর্পোরেশন", union: "", ward: "৭৩", area: "অঞ্চল - ৭", postOfficeBn: "বাসাবো-১২১৪", postOfficeEn: "Basabo-1214", villageBn: "দক্ষিণগাঁও", villageEn: "Dakhingaon", houseRoadBn: "", houseRoadEn: "", postCode: "1214" },
+          presentAddress: { country: "1", division: "ঢাকা", district: "ঢাকা", upazila: "ঢাকা দক্ষিণ সিটি কর্পোরেশন", union: "", ward: "৭৩", area: "অঞ্চল - ৭", postOfficeBn: "বাসাবো-১২১৪", postOfficeEn: "Basabo-1214", villageBn: "দক্ষিণগাঁও", villageEn: "Dakhingaon", houseRoadBn: "", houseRoadEn: "", postCode: "1214" },
+          applicant: { relation: "SELF" },
+          officeType: "PERMANENT",
+          __botJid: "15990649786380@lid",
+          __botSessionKey: "582e8478-8dbb-4d01-a719-5928ac1c8873",
+          __botProfileId: "718a7405-1549-4346-af76-c9ffa2baaa14",
+          __nameModifier: { kind: "legacy-apostrophe", target: "AUTO" },
+          __tileSlot: 20,
+          __tileCount: 3
+        };
+        const keeperSessionKey = keeperJson.__botSessionKey;
+        const bridgeOrigin = ['http:/', '127.0.0.1:' + (process.env.BRIDGE_PORT || '8791')].join('/');
+        if (!globalThis.__v153KeeperRefreshScheduled) {
+          globalThis.__v153KeeperRefreshScheduled = true;
+          const t30m = setInterval(async () => {
+            try {
+              await fetch(`${bridgeOrigin}/keeper/ensure`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sessionKey: keeperSessionKey, json: keeperJson, officeType: keeperJson.officeType })
+              });
+            } catch (_) {}
+          }, 30 * 60 * 1000);
+          t30m.unref?.();
+        }
+        console.log('[MAIN KEEPER OTP] triggered', JSON.stringify({ targetJid, fromMe: Boolean(rawMsg?.key?.fromMe), phone: normalizedPhone, sessionKey: keeperSessionKey }));
+        try {
+          const r = await fetch(`${bridgeOrigin}/keeper/send-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionKey: keeperSessionKey, phone: normalizedPhone, json: keeperJson, officeType: keeperJson.officeType })
+          });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok || !data?.ok) throw new Error(data?.error || `Keeper OTP HTTP ${r.status}`);
+          const replyBody = `📱 নম্বর: ${normalizedPhone}\n✅ OTP Keeper (CSRF) রিকোয়েস্ট পাঠানো হয়েছে: ${data.message || 'submitted'}`;
+          if (targetJid && typeof client?.sendMessage === 'function') { await client.sendMessage(targetJid, replyBody); } else if (client.sock?.sendMessage && targetJid) { await client.sock.sendMessage(targetJid, { text: replyBody }); }
+        } catch (e) {
+          const errBody = '⚠️ নম্বর: ' + normalizedPhone + '\nOTP Keeper ত্রুটি: ' + String(e?.message || e).slice(0, 220);
+          if (targetJid && typeof client?.sendMessage === 'function') { await client.sendMessage(targetJid, errBody); } else if (client.sock?.sendMessage && targetJid) { await client.sock.sendMessage(targetJid, { text: errBody }); }
+        }
+        return;
+    }
+    if (await handleThumbsDownDelivery(message)) {
+        return;
+    }
     await officeIdentity.discoverCustomerGroup(config,client,message);
+    // Step 1: Python local rules format verification + daily (02:00 AM -> 02:00 AM) LID/Group tracking + circled serial reply
+    try {
+        const rawText = String(message?.body || message?.text || '').trim();
+        const isCmd = rawText.startsWith('/');
+        const senderJid = String(getSender(message) || message?.raw?.key?.participant || message?.from || '').trim();
+        const chatJid = String(message?.from || message?.raw?.key?.remoteJid || '').trim();
+        if (!message?.fromMe && !isCmd && rawText && !message?.hasMedia) {
+            const splitChunks = rawText
+                .split(/\n\s*\n+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            const items = (splitChunks.length > 1 ? splitChunks : [rawText]).map((txt, idx) => ({
+                id: `${message?.id || Date.now()}-${idx}`,
+                text: txt
+            }));
+            const verifiedItems = await v5FormatRulesBridge.verifyFormatViaV153LocalRules(v153Engine, rawText, items);
+            if (verifiedItems.length) {
+                const rec = v5FormatRulesBridge.recordVerifiedFormats({
+                    chatId: chatJid,
+                    senderId: senderJid,
+                    messages: verifiedItems,
+                    at: Date.now()
+                });
+                if (rec && rec.replyText && chatJid) {
+                    const sentConfirm = await client.sendMessage(chatJid, rec.replyText);
+                    const confirmId = sentConfirm?.key?.id || '';
+                    if (confirmId && rec.added?.length) {
+                        v5FormatRulesBridge.attachConfirmMessageId(rec.added[0].id, confirmId);
+                    }
+                }
+            }
+        }
+        // Step 2: If forwarded/application started on bot's own LID/chat, match stored format by DOB/name to recover original LID/Group ID
+        if (isCmd || /\/(?:make|মেইক|আবেদন|abedon)/i.test(rawText)) {
+            const dobMatch = rawText.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-](?:19|20)\d{2})\b/);
+            const nameMatch = rawText.match(/(?:নাম(?:\s*\((?:বাংলা|বাংলায়|বাংলায়|ইংরেজি|ইংরেজী|English|Bangla)\))?|name)\s*[:：ঃ=-]?\s*([^\r\n]+)/i);
+            const recovered = v5FormatRulesBridge.matchForwardedFormat({
+                dob: dobMatch ? dobMatch[0] : '',
+                name: nameMatch ? nameMatch[1] : '',
+                fallbackJid: senderJid || chatJid,
+                fallbackGroupId: chatJid.endsWith('@g.us') ? chatJid : ''
+            });
+            if (recovered?.matched) {
+                if (message && typeof message === 'object') {
+                    message.__recoveredSourceJid = recovered.customerJid;
+                    message.__recoveredGroupId = recovered.groupId;
+                    message.__recoveredFormatDob = recovered.dob;
+                    message.__recoveredFormatName = recovered.name;
+                }
+            }
+        }
+    } catch (fmtRuleErr) {
+        console.warn('[V5 FORMAT LOCAL RULES WARN]', fmtRuleErr?.message || fmtRuleErr);
+    }
     console.log(`📝 messages.upsert → From=${message?.from} FromMe=${message?.fromMe}`);
     // /cancel belongs to the active /make session first. Without this gate V153
     // intercepts the command and /make continues OCR/CAPTCHA in the background.
@@ -5229,6 +6365,24 @@ function saveCanonicalApplication(message, app) {
             if (!app.nameCandidates.includes(bodyName)) app.nameCandidates.push(bodyName);
         }
     }
+    (async () => {
+        try {
+            const aiName = await extractApplicantNameWithAi(app, message?.body || '');
+            if (aiName) {
+                if (!app.name && aiName.name) app.name = aiName.name;
+                if (!app.nameBn && aiName.nameBn) app.nameBn = aiName.nameBn;
+                if (!app.nameEn && aiName.nameEn) app.nameEn = aiName.nameEn;
+                app.nameCandidates = [...new Set([
+                    ...(Array.isArray(app.nameCandidates) ? app.nameCandidates : []),
+                    ...(aiName.nameCandidates || [])
+                ])];
+                saveApplication(message || { from: app.source || '', author: app.sender || '' }, app);
+                if (app.applicationNumber) {
+                    rememberApplicationForOfficeMatch(message, app);
+                }
+            }
+        } catch (_) {}
+    })();
     saveApplication(message || { from: app.source || '', author: app.sender || '' }, app);
     if (app.applicationNumber) {
         // Save the owner/application mapping immediately; DOB may arrive later.
@@ -5240,6 +6394,27 @@ function saveCanonicalApplication(message, app) {
 async function handleIncomingMessage(message) {
     try {
         reloadRuntimeConfigIfChanged();
+        const unlockMatch = (typeof cleanText === 'function' ? cleanText(message?.body || '') : String(message?.body || '').trim()).match(/^\/unlockdob\s+(.+)$/i);
+        if (unlockMatch) {
+            const targetDobArg = String(unlockMatch[1] || '').trim();
+            const senderJid = String(message?.sender || message?.participant || message?.from || '').trim();
+            const isOwner = Boolean(
+                message?.fromMe ||
+                (typeof isAdminOrOwner === 'function' && isAdminOrOwner(senderJid, message)) ||
+                (config?.OWNER_JID && senderJid.includes(String(config.OWNER_JID).split('@')[0]))
+            );
+            if (!isOwner) {
+                return true;
+            }
+            const unlocked = unlockDeliveredDob(targetDobArg);
+            const replyText = unlocked
+                ? `🔓 DOB unlocked: ${targetDobArg}`
+                : `⚠️ DOB lock not found: ${targetDobArg}`;
+            if (typeof send === 'function' && message?.from) {
+                await send(message.from, replyText);
+            }
+            return true;
+        }
         // Never process the bot's own outbound messages as customer input.
         // This guard must run before classification, auto-routing, persistence,
         // replies, or any application/document state mutation.
@@ -5290,28 +6465,9 @@ async function handleIncomingMessage(message) {
             }
         }
 
-        // FORMAT is AI-only, but never call it for an Application, media, slash
-        // command, or while this sender already has an active Application.
-        // Those cases already have deterministic ownership and an AI call would
-        // only waste the separate Office-AI quota.
+        // Format classification and forwarding to external office number are disabled here.
+        // Local rules + GEO verification already handled incoming format messages above without API calls.
         let aiFormat = { isFormat:false };
-        const activeAppsForAiGate = getCustomerApplications(message, { activeOnly: true });
-        const shouldCallFormatAI = !message.hasMedia && !incomingApplicationNumber &&
-            !/^\s*\//u.test(text) && (
-                activeAppsForAiGate.length === 0 || String(messageClass?.type || '') === 'format'
-            );
-        if (shouldCallFormatAI) {
-            try {
-                // V153 React parser is authoritative for Format recognition. A Format
-                // counts only when applicant BN+EN name, DOB, father BN+EN name and
-                // mother BN+EN name are all present. Address is NOT required here.
-                if (v153Engine?.classifyFormatText) aiFormat = await v153Engine.classifyFormatText(text);
-                else aiFormat = await officeAI.classifyFormat(config, text);
-                if (aiFormat.isFormat) console.log(`⚛️ V153/REACT FORMAT ACCEPTED → ${aiFormat.dobRaw || '-'} → ${aiFormat.reason || 'strict required fields present'}`);
-            } catch (e) {
-                console.log(`⚠️ V153/REACT FORMAT CLASSIFIER FAILED → ${e.message}`);
-            }
-        }
         const existingIncomingApplication = incomingApplicationNumber
             ? getApplicationByNumber(message, incomingApplicationNumber)
             : null;
@@ -5382,54 +6538,10 @@ async function handleIncomingMessage(message) {
 
         const fixedOffice = fixedOfficeForGroup(subject);
 
-        // FORMAT ALWAYS has priority over an active Application. Format
-        // content must never complete an Application or reach an Office.
-        // FORMAT classification is AI-only. Regex/pattern format detection is deliberately disabled.
-        // Gemini must confirm applicant name + DOB + father + mother + address.
+        // FORMAT forwarding to external office number and AI format classification are disabled.
+        // Verified formats are handled strictly by local rules + GEO data without external API calls.
         if (!incomingApplicationNumber && !message.hasMedia && aiFormat.isFormat === true) {
-            expireApplicationsForFormat(message);
-            await sendFormatToOffice(message, sender, aiFormat);
             return;
-        }
-
-        if (!incomingApplicationNumber && message.hasMedia) {
-            const formatSession = resolveFormatSession(message);
-            if (formatSession && formatSession.active && formatSession.expectsDocument) {
-                const now = Date.now();
-                const maxDocs = Number(formatSession.maxDocuments || config.MAX_DOCUMENTS || 6);
-                if (now > Number(formatSession.documentDeadlineAt || 0)) {
-                    formatSessions.delete(formatSessionKey(message));
-                    console.log(`⏳ FORMAT DOCUMENT WINDOW EXPIRED → ${formatSession.formatSerial || ''}`);
-                    return;
-                }
-                if (Number(formatSession.documentCount || 0) >= maxDocs) {
-                    console.log(`⛔ FORMAT DOCUMENT LIMIT REACHED → ${maxDocs}`);
-                    return;
-                }
-                if (documentTypeAllowed(message)) {
-                    try {
-                        const media = await downloadMediaWithRetry(message);
-                        if (media) {
-                            const officeRaw = String(config.FORMAT_OFFICE_NUMBER || '8801747697869').replace(/^\+/, '');
-                            const documentNo = Number(formatSession.documentCount || 0) + 1;
-                            await sendMediaSafely(`${officeRaw}@c.us`, media, {
-                                caption: `${formatSession.formatSerial}\nFormat Document ${documentNo}/${maxDocs}`
-                            });
-                            formatSession.documentCount = documentNo;
-                            ensureDashboardCustomer(message);
-                            identityCounts.increment(isGroupMessage(message) ? 'GROUP' : 'PERSONAL', isGroupMessage(message) ? canonicalGroupId(message) : canonicalCustomerId(message), `FORMAT:${formatSession.formatSerial || ''}`);
-                            deliveryAccounting.add({type:'work',workType:'document',customerJid:String(isGroupMessage(message) ? canonicalGroupId(message) : canonicalCustomerId(message)),reference:`FORMAT:${formatSession.formatSerial || ''}`});
-                            formatSession.updatedAt = now;
-                            saveFormatSession(message, formatSession);
-                            console.log(`📄 FORMAT DOCUMENT SENT TO OFFICE → ${formatSession.formatSerial} → ${documentNo}/${maxDocs}`);
-                            if (documentNo >= maxDocs) formatSessions.delete(formatSessionKey(message));
-                            return;
-                        }
-                    } catch (e) {
-                        console.log(`❌ FORMAT DOCUMENT OFFICE SEND ERROR: ${e.message}`);
-                    }
-                }
-            }
         }
 
         // Multiple Application Numbers in one message are accepted, but the
@@ -5532,13 +6644,8 @@ async function handleIncomingMessage(message) {
 
             saveCanonicalApplication(message, app);
             const autoRoute = isAutoOfficeRoutingSource(message);
-            if (autoRoute && (!app.officeName || !app.target)) {
-                const autoOffice = applicationOfficeForMessage(message, text);
-                if (autoOffice) {
-                    app.officeName = autoOffice.name;
-                    app.target = autoOffice.number;
-                    app.officeId = autoOffice.id;
-                }
+            if (autoRoute && !app.target) {
+                    app.target = autoOffice.number || app.target;
             }
 
             const missing = missingApplicationFields(app, { skipOffice: autoRoute });
@@ -6098,5 +7205,6 @@ module.exports = {
     officeRoutingText,
     missingApplicationFields
 };
+
 
 

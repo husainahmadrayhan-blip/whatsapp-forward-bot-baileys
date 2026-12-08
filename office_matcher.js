@@ -102,16 +102,25 @@ function textNorm(text) {
         .trim();
 }
 
-function nameNorm(text) {
-    return digits(String(text || ''))
+function stripNamePrefixes(raw) {
+    return digits(String(raw || ''))
+        .normalize('NFC')
         .toLowerCase()
-        .replace(/[.,:;()()[\]{}'"`’‘“”]/g, ' ')
+        .replace(/[.,:;()()[]{}'"`’‘“”]/g, ' ')
         .replace(/[‐‑‒–—-]/g, ' ')
-        .replace(/\b(md|md\.|mohd|mohammad|mohammed|m\.?d|mr|mrs|miss|ms)\b/g, ' ')
-        .replace(/\b(মোঃ|মো\.?|মো|মুহাম্মদ|মোহাম্মদ|জনাব|বেগম)\b/g, ' ')
+        .replace(/(?:^|\s)(মোসাঃ?|মোসা|মোঃ|মো\.?|মুহাম্মদ|মোহাম্মদ|শেখ|জনাব|বেগম|মিসেস|মিস)(?=\s|$)/g, ' ')
+        .replace(/\b(md|md\.|mohd|mohammad|mohammed|m\.?d|mst|most|mosammat|sheikh|shaikh|sk|mr|mrs|miss|ms)\b/g, ' ')
         .replace(/[^\u0980-\u09ffa-z0-9\s]/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+function nameNorm(text) {
+    return stripNamePrefixes(text);
+}
+
+function compactNameKey(text) {
+    return stripNamePrefixes(text).replace(/\s+/g, '');
 }
 
 function isUsableName(name) {
@@ -136,9 +145,45 @@ function monthNumber(name) {
     return ENGLISH_MONTHS[n] || BANGLA_MONTHS[n] || null;
 }
 
+const NON_DOB_DATE_CONTEXT_RE = /(?:date\s*of\s*issuance|issuance\s*date|\bissuance\b|\bissue\b|date\s*of\s*registration|registration\s*date|\bregistration\b|ইস্যু(?:\s*তারিখ|\s*এর\s*তারিখ)?|নিবন্ধন(?:\s*তারিখ|\s*এর\s*তারিখ)?)/i;
+const DOB_LABEL_RE = /(?:date\s*of\s*birth|\bdob\b|birth\s*date|জন্ম\s*তারিখ|জন্মতারিখ)/i;
+
+function isNonDobDateText(line = '') {
+    const dLine = digits(String(line || ''));
+    return NON_DOB_DATE_CONTEXT_RE.test(dLine) && !DOB_LABEL_RE.test(dLine);
+}
+
+function stripNonDobDateLines(text = '') {
+    return String(text || '')
+        .split(/\r?\n/)
+        .filter(line => !isNonDobDateText(line))
+        .join('\n');
+}
+
+function extractBirthDateFromText(text) {
+    const rawLines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+    // 1. Prioritize lines explicitly mentioning Date of Birth / DOB / জন্ম তারিখ
+    for (const line of rawLines) {
+        if (DOB_LABEL_RE.test(digits(line))) {
+            const direct = normalizeBirthDate(line);
+            if (direct) return direct;
+        }
+    }
+
+    // 2. Filter out Issuance / Registration lines and check remaining lines
+    const cleanedLines = rawLines.filter(line => !isNonDobDateText(line));
+    for (const line of cleanedLines) {
+        const direct = normalizeBirthDate(line);
+        if (direct) return direct;
+    }
+
+    return null;
+}
+
 function normalizeBirthDate(value) {
     const raw = String(value || '').trim();
-    if (!raw) return null;
+    if (!raw || isNonDobDateText(raw)) return null;
 
     const t = digits(raw)
         .replace(/,/g, ' ')
@@ -205,8 +250,14 @@ function extractNamesFromOCR(text) {
     const out = [];
 
     const push = value => {
-        const v = String(value || '').replace(/\s+/g, ' ').trim();
+        const v = String(value || '').replace(/[=\-_.:ঃ/\\|]+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!isUsableName(v)) return;
+        if (/[\u0980-\u09ff]/.test(v) && !/[A-Za-z]{3,}/.test(v)) {
+            const bnWords = v.split(/\s+/).filter(Boolean);
+            const bnLetters = v.replace(/\s+/g, '').length;
+            const shortCnt = bnWords.filter(w => w.length <= 2).length;
+            if (bnLetters < 5 || bnWords.length < 2 || shortCnt === bnWords.length || (bnWords.length >= 3 && shortCnt >= Math.ceil(bnWords.length * 0.6))) return;
+        }
         if (!out.some(x => nameNorm(x) === nameNorm(v))) out.push(v);
     };
 
@@ -285,11 +336,18 @@ function baseSimilarity(x, y) {
 function similarity(a, b) {
     const x = nameNorm(a);
     const y = nameNorm(b);
+    const cx = compactNameKey(a);
+    const cy = compactNameKey(b);
     if (!x || !y) return 0;
-    const direct = baseSimilarity(x, y);
+    const direct = Math.max(baseSimilarity(x, y), baseSimilarity(cx, cy));
     const rx = transliterateBangla(x);
     const ry = transliterateBangla(y);
-    const romanized = rx && ry ? baseSimilarity(rx, ry) : 0;
+    const rcx = transliterateBangla(cx);
+    const rcy = transliterateBangla(cy);
+    const romanized = Math.max(
+        rx && ry ? baseSimilarity(rx, ry) : 0,
+        rcx && rcy ? baseSimilarity(rcx, rcy) : 0
+    );
     return Math.max(direct, romanized);
 }
 
@@ -308,7 +366,7 @@ function tokenSimilarity(a, b) {
             const s = similarity(x, y);
             if (s > best) { best = s; idx = i; }
         });
-        if (best >= 0.68) {
+        if (best >= 0.72) {
             total += best;
             used.add(idx);
         }
@@ -459,19 +517,19 @@ async function analyzeMedia(media, config = {}) {
         // treat any non-empty output as success. Prefer it only when it contains
         // useful identity fields; otherwise fall back to page OCR.
         if (scoreOCRTextQuality(rawText) >= 4) {
-            return { kind: 'pdf', ...analyzeOCRText(rawText) };
+            return { kind: 'pdf', ...await applyBrnDobNormalization(analyzeOCRText(rawText)) };
         }
 
         try {
             const ocrText = await analyzeScannedPdf(media, config);
-            return { kind: 'pdf', ...analyzeOCRText([rawText, ocrText].filter(Boolean).join('\n')) };
+            return { kind: 'pdf', ...await applyBrnDobNormalization(analyzeOCRText([rawText, ocrText].filter(Boolean).join('\n'))) };
         } catch (e) {
             console.log('⚠️ PDF OCR render unavailable:', e.message);
         }
-        return { kind: 'pdf', ...analyzeOCRText(rawText) };
+        return { kind: 'pdf', ...await applyBrnDobNormalization(analyzeOCRText(rawText)) };
     }
     const rawText = await runOCR(media, config);
-    return { kind: 'image', ...analyzeOCRText(rawText) };
+    return { kind: 'image', ...await applyBrnDobNormalization(analyzeOCRText(rawText)) };
 }
 
 function chooseMatchMonthYear(info, records, config) {
@@ -498,7 +556,7 @@ function chooseMatchMonthYear(info, records, config) {
 }
 
 function analyzeOCRText(text) {
-    const date = normalizeBirthDate(text);
+    const date = extractBirthDateFromText(text);
     return {
         rawText: String(text || ''),
         birthDate: date,
@@ -507,34 +565,142 @@ function analyzeOCRText(text) {
     };
 }
 
+// When OCR reads the birth year wrong but the 17-digit BRN is right, override
+// the DOB year using the BRN's first 4 digits (birth year). Supports English
+// and Bengali digits directly in Node.js (no Python subprocess needed).
+function normalizeDobWithBrn(dob, brn) {
+    const toAscii = (s = '') => String(s).replace(/[০-৯]/g, d => String(d.charCodeAt(0) - 0x09e6));
+    const rawDob = toAscii(dob || '').trim();
+    if (!rawDob) return '';
+
+    const brnDigits = toAscii(brn || '').replace(/\D/g, '');
+    const yrMatch = brnDigits.length === 17 ? brnDigits.match(/^(19|20)\d{2}/) : null;
+
+    let day, month, year;
+    let mIso = rawDob.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    let mDmy = rawDob.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+
+    if (mIso) {
+        year = Number(mIso[1]);
+        month = Number(mIso[2]);
+        day = Number(mIso[3]);
+    } else if (mDmy) {
+        day = Number(mDmy[1]);
+        month = Number(mDmy[2]);
+        year = Number(mDmy[3]);
+    } else {
+        return dob;
+    }
+
+    if (yrMatch) {
+        year = Number(yrMatch[0]);
+        if (day === 29 && month === 2) {
+            const isLeap = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+            day = isLeap ? 29 : 28;
+        }
+    }
+
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+        return dob;
+    }
+
+    const yyyy = String(year).padStart(4, '0');
+    const mm = String(month).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+
+    if (mIso) return `${yyyy}-${mm}-${dd}`;
+    return `${dd}/${mm}/${yyyy}`;
+}
+
+async function applyBrnDobNormalization(result) {
+    if (result && result.birthRegistrationNumber && result.birthDate) {
+        const normalized = normalizeDobWithBrn(result.birthDate, result.birthRegistrationNumber);
+        if (normalized) result.birthDate = normalized;
+    }
+    return result;
+}
+
 function chooseMatch(info, records, config = {}) {
-    // V305: One unique customer for the exact DOB -> direct delivery.
-    // Duplicate DOB across different customers -> require a confidently
-    // matching verified name; never broadcast a certificate to all owners.
     const actualDobs = normalizeBirthDateVariants(info?.birthDate);
-    if (!actualDobs.length) return {status:'none',candidates:[]};
+    if (!actualDobs.length) return { status: 'none', candidates: [] };
     const sameDob = records.filter(r => r && normalizeBirthDateVariants(r.birthDate).some(d => actualDobs.includes(d)));
-    if (!sameDob.length) return {status:'none',candidates:[]};
+    if (!sameDob.length) return { status: 'none', candidates: [] };
+
     const newest = new Map();
     for (const r of sameDob) {
-        const jid=String(r.customerChatId||r.customerId||r.applicationNumber||'').trim();
+        const jid = String(r.customerChatId || r.customerId || r.applicationNumber || '').trim();
         if (!jid) continue;
-        const old=newest.get(jid);
-        if (!old || Number(r.updatedAt||r.createdAt||0)>Number(old.updatedAt||old.createdAt||0)) newest.set(jid,r);
+        const old = newest.get(jid);
+        if (!old || Number(r.updatedAt || r.createdAt || 0) > Number(old.updatedAt || old.createdAt || 0)) newest.set(jid, r);
     }
-    const distinct=[...newest.values()];
-    if (distinct.length===1) {
-        const record=distinct[0];
-        return {status:'matched',match:{record,score:1},matches:[{record,score:1}],candidates:[{record,score:1}]};
+    const distinct = [...newest.values()].sort((a, b) => Number(b?.updatedAt || b?.createdAt || 0) - Number(a?.updatedAt || a?.createdAt || 0));
+    if (!distinct.length) return { status: 'none', candidates: [] };
+
+    // Single unique customer/ID for this DOB -> match directly
+    if (distinct.length === 1) {
+        const record = distinct[0];
+        return {
+            status: 'matched',
+            match: { record, score: 1, nameScore: 1 },
+            matches: [{ record, score: 1, nameScore: 1 }],
+            candidates: [{ record, score: 1, nameScore: 1 }]
+        };
     }
-    const names=Array.isArray(info?.names)?info.names:[];
-    if (!names.length) return {status:'ambiguous',reason:'duplicate-dob-no-ocr-name',candidates:distinct.map(record=>({record}))};
-    const scored=distinct.map(record=>({record,nameScore:nameScore(names,record)})).sort((a,b)=>b.nameScore-a.nameScore);
-    const threshold=Math.max(0.75,Number(config.OFFICE_MATCH_NAME_THRESHOLD||0.78));
-    const margin=Math.max(0.12,Number(config.OFFICE_MATCH_NAME_MARGIN||0.12));
-    if (scored[0].nameScore>=threshold && (!scored[1] || scored[0].nameScore-scored[1].nameScore>=margin))
-        return {status:'matched',match:scored[0],matches:[scored[0]],candidates:scored};
-    return {status:'ambiguous',reason:'duplicate-dob-name-not-unique',candidates:scored};
+
+    // Multiple IDs match same DOB -> pick one record without blocking/holding
+    const names = Array.isArray(info?.names) ? info.names : [];
+    const scored = distinct
+        .map(record => ({ record, nameScore: names.length ? nameScore(names, record) : 0 }))
+        .sort((a, b) => {
+            if (b.nameScore !== a.nameScore) return b.nameScore - a.nameScore;
+            return Number(b?.record?.updatedAt || b?.record?.createdAt || 0) - Number(a?.record?.updatedAt || a?.record?.createdAt || 0);
+        });
+
+    const chosen = scored[0];
+    return { status: 'matched', match: chosen, matches: [chosen], candidates: scored };
+}
+
+function toMonthDayKey(val) {
+    if (!val) return '';
+    const norm = normalizeBirthDate(val);
+    if (norm && /^\d{4}-\d{2}-\d{2}$/.test(norm)) return norm.slice(5);
+    const raw = digits(String(val || '')).trim();
+    const m = raw.match(/\b(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*\d{2,4})?\b/);
+    if (m) {
+        const a = Number(m[1]), b = Number(m[2]);
+        if (a >= 1 && a <= 31 && b >= 1 && b <= 12) return `${String(b).padStart(2, '0')}-${String(a).padStart(2, '0')}`;
+        if (b >= 1 && b <= 31 && a >= 1 && a <= 12) return `${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`;
+    }
+    return '';
+}
+
+function chooseMatchDayMonth(info, records, config = {}) {
+    const rawDob = info?.birthDate || info?.rawText || '';
+    const mdKey = toMonthDayKey(rawDob);
+    if (!mdKey) return { status: 'none', candidates: [] };
+    const sameMd = (Array.isArray(records) ? records : []).filter(r => r && toMonthDayKey(r.birthDate) === mdKey);
+    if (!sameMd.length) return { status: 'none', candidates: [] };
+
+    const newest = new Map();
+    for (const r of sameMd) {
+        const jid = String(r.customerChatId || r.customerId || r.applicationNumber || '').trim();
+        if (!jid) continue;
+        const old = newest.get(jid);
+        if (!old || Number(r.updatedAt || r.createdAt || 0) > Number(old.updatedAt || old.createdAt || 0)) newest.set(jid, r);
+    }
+    const distinct = [...newest.values()].sort((a, b) => Number(b?.updatedAt || b?.createdAt || 0) - Number(a?.updatedAt || a?.createdAt || 0));
+    if (!distinct.length) return { status: 'none', candidates: [] };
+
+    const names = Array.isArray(info?.names) ? info.names : [];
+    const scored = distinct
+        .map(record => ({ record, nameScore: names.length ? nameScore(names, record) : 0 }))
+        .sort((a, b) => {
+            if (b.nameScore !== a.nameScore) return b.nameScore - a.nameScore;
+            return Number(b?.record?.updatedAt || b?.record?.createdAt || 0) - Number(a?.record?.updatedAt || a?.record?.createdAt || 0);
+        });
+    const chosen = scored[0];
+    return { status: 'matched', match: chosen, matches: [chosen], candidates: scored, matchedDayMonth: mdKey };
 }
 
 function chooseMatchByDob(info, records, config = {}) {
@@ -550,8 +716,12 @@ module.exports = {
     analyzeOCRText,
     chooseMatch,
     chooseMatchByDob,
+    chooseMatchDayMonth,
+    toMonthDayKey,
     chooseMatchMonthYear,
     nameScore,
     extractPdfText,
-    analyzeMedia
+    analyzeMedia,
+    normalizeDobWithBrn,
+    applyBrnDobNormalization
 };

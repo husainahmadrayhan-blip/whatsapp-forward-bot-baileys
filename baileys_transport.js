@@ -26,19 +26,43 @@ function serializedId(key) {
   return `${key.fromMe ? 'true' : 'false'}_${key.remoteJid || ''}_${key.id || ''}`;
 }
 
+function safeNormalizeJid(jid) {
+  const raw = String(jid || '').trim();
+  if (!raw) return '';
+  try {
+    const { jidNormalizedUser } = loadBaileys();
+    if (typeof jidNormalizedUser === 'function') {
+      const norm = jidNormalizedUser(raw);
+      if (norm) return String(norm).trim();
+    }
+  } catch (_) {}
+  return cleanJid(raw);
+}
+
 function unwrapMessageContent(message) {
-  let current = message?.message || {};
-  for (let depth = 0; depth < 6; depth++) {
-    const next = current.ephemeralMessage?.message ||
+  let current = (message && typeof message === 'object' && message.message && typeof message.message === 'object')
+    ? message.message
+    : (message || {});
+  for (let depth = 0; depth < 8; depth++) {
+    if (!current || typeof current !== 'object') break;
+    const editedInner =
+      current.editedMessage?.message?.protocolMessage?.editedMessage ||
+      current.editedMessage?.message ||
+      current.protocolMessage?.editedMessage ||
+      null;
+    const next =
+      current.ephemeralMessage?.message ||
       current.viewOnceMessage?.message ||
       current.viewOnceMessageV2?.message ||
       current.viewOnceMessageV2Extension?.message ||
       current.documentWithCaptionMessage?.message ||
-      current.deviceSentMessage?.message;
-    if (!next) break;
+      current.deviceSentMessage?.message ||
+      editedInner ||
+      null;
+    if (!next || typeof next !== 'object') break;
     current = next;
   }
-  return current;
+  return current || {};
 }
 
 function hasImageMessage(message) {
@@ -48,9 +72,42 @@ function hasImageMessage(message) {
   return !!document && /^image\//i.test(String(document.mimetype || ""));
 }
 
+function extractContextFromContainer(container) {
+  if (!container || typeof container !== 'object') return null;
+  const directCandidates = [
+    container.extendedTextMessage?.contextInfo,
+    container.imageMessage?.contextInfo,
+    container.videoMessage?.contextInfo,
+    container.documentMessage?.contextInfo,
+    container.audioMessage?.contextInfo,
+    container.stickerMessage?.contextInfo,
+    container.buttonsResponseMessage?.contextInfo,
+    container.listResponseMessage?.contextInfo,
+    container.templateButtonReplyMessage?.contextInfo,
+    container.interactiveResponseMessage?.contextInfo,
+    container.messageContextInfo,
+    container.contextInfo
+  ];
+  for (const cand of directCandidates) {
+    if (cand && typeof cand === 'object' && (cand.quotedMessage || cand.stanzaId || cand.participant)) {
+      return cand;
+    }
+  }
+  for (const cand of directCandidates) {
+    if (cand && typeof cand === 'object') {
+      return cand;
+    }
+  }
+  return null;
+}
+
 function getMessageContextInfo(message) {
-  const root = message?.message || message || {};
-  const queue = [{ value: root, depth: 0 }];
+  const unwrapped = unwrapMessageContent(message);
+  const direct = extractContextFromContainer(unwrapped);
+  if (direct) return direct;
+
+  const roots = [unwrapped, message?.message, message].filter(Boolean);
+  const queue = roots.map(value => ({ value, depth: 0 }));
   const seen = new Set();
   let fallback = null;
   while (queue.length) {
@@ -60,7 +117,7 @@ function getMessageContextInfo(message) {
     for (const [key, child] of Object.entries(value)) {
       if (!child || typeof child !== 'object') continue;
       if (key === 'contextInfo' || key === 'messageContextInfo') {
-        if (child.quotedMessage) return child;
+        if (child.quotedMessage || child.stanzaId) return child;
         if (!fallback) fallback = child;
       }
       queue.push({ value: child, depth: depth + 1 });
@@ -91,6 +148,7 @@ function unwrapMessageText(message) {
     m.buttonsResponseMessage?.selectedButtonId ||
     m.listResponseMessage?.singleSelectReply?.selectedRowId ||
     m.templateButtonReplyMessage?.selectedId ||
+    m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson ||
     ''
   );
 }
@@ -109,12 +167,14 @@ class BaileysMessageAdapter {
     this.transport = transport;
     this.raw = raw;
     const key = raw?.key || {};
-    this.id = { _serialized: serializedId(key), id: key.id || '', remote: key.remoteJid || '', fromMe: !!key.fromMe };
+    const normalizedRemote = safeNormalizeJid(key.remoteJid) || String(key.remoteJid || '').trim();
+    const normalizedParticipant = safeNormalizeJid(key.participant) || String(key.participant || '').trim();
+    this.id = { _serialized: serializedId({ ...key, remoteJid: normalizedRemote }), id: key.id || '', remote: normalizedRemote, fromMe: !!key.fromMe };
     this.mediaKey = key.id || '';
-    this.from = String(key.remoteJid || '').trim();
+    this.from = normalizedRemote;
     this.fromMe = !!key.fromMe;
     this.botGenerated = !!(key.id && transport?._botOutboundIds?.has(String(key.id)));
-    this.author = String(key.participant || (this.from.endsWith('@g.us') ? '' : this.from) || '').trim();
+    this.author = String(normalizedParticipant || (this.from.endsWith('@g.us') ? '' : this.from) || '').trim();
     this.senderId = this.author || this.from;
     this.customerId = this.from.endsWith('@g.us') ? this.author : this.from;
     this.groupId = this.from.endsWith('@g.us') ? this.from : '';
@@ -156,25 +216,63 @@ class BaileysMessageAdapter {
 
   async getQuotedMessage() {
     const ctx = getMessageContextInfo(this.raw);
-    const quoted = ctx?.quotedMessage || null;
-    const qkeys = quoted && typeof quoted === 'object' ? Object.keys(quoted) : [];
-    const qimage = quoted?.imageMessage || quoted?.viewOnceMessage?.message?.imageMessage || quoted?.viewOnceMessageV2?.message?.imageMessage || null;
-    console.log('[BAILEYS QUOTED RAW RESULT]', JSON.stringify({ commandId:this.raw?.key?.id || '', contextFound:!!ctx, contextKeys:ctx?Object.keys(ctx):[], quotedFound:!!quoted, quotedKeys:qkeys, imageMime:qimage?.mimetype || '', imageUrl:!!qimage?.url, mediaKey:!!qimage?.mediaKey, stanzaId:ctx?.stanzaId || '' }));
-    if (!quoted) return null;
-    const adapter = this.transport.makeQuotedAdapter(this.raw, ctx);
-    console.log('[BAILEYS QUOTED ADAPTER RESULT]', JSON.stringify({ hasMedia:adapter.hasMedia, mimetype:adapter.mimetype, body:adapter.body.slice(0,80), filename:adapter._mediaFilename }));
+    const rawQuoted = ctx?.quotedMessage || null;
+    const unwrappedQuoted = rawQuoted ? unwrapMessageContent({ message: rawQuoted }) : null;
+    const qkeys = unwrappedQuoted && typeof unwrappedQuoted === 'object' ? Object.keys(unwrappedQuoted) : [];
+    const qimage =
+      unwrappedQuoted?.imageMessage ||
+      (unwrappedQuoted?.documentMessage && /^image\//i.test(String(unwrappedQuoted.documentMessage.mimetype || '')) ? unwrappedQuoted.documentMessage : null) ||
+      null;
+    const normRemote = safeNormalizeJid(this.raw?.key?.remoteJid || this.from);
+    const normParticipant = safeNormalizeJid(ctx?.participant || this.raw?.key?.participant || '');
+    console.log('[BAILEYS QUOTED RAW RESULT]', JSON.stringify({
+      commandId: this.raw?.key?.id || '',
+      remoteJid: normRemote,
+      participant: normParticipant,
+      contextFound: !!ctx,
+      contextKeys: ctx ? Object.keys(ctx) : [],
+      quotedFound: !!unwrappedQuoted,
+      quotedKeys: qkeys,
+      imageMime: qimage?.mimetype || '',
+      imageUrl: !!qimage?.url,
+      mediaKey: !!qimage?.mediaKey,
+      stanzaId: ctx?.stanzaId || ''
+    }));
+    if (!unwrappedQuoted) return null;
+    const adapter = this.transport.makeQuotedAdapter(this.raw, {
+      ...ctx,
+      participant: normParticipant,
+      quotedMessage: unwrappedQuoted
+    });
+    console.log('[BAILEYS QUOTED ADAPTER RESULT]', JSON.stringify({
+      remoteJid: adapter.from,
+      senderId: adapter.senderId,
+      hasMedia: adapter.hasMedia,
+      mimetype: adapter.mimetype,
+      body: adapter.body.slice(0, 80),
+      filename: adapter._mediaFilename
+    }));
     return adapter;
   }
 
   get hasQuotedMsg() {
     const ctx = getMessageContextInfo(this.raw);
-    if (!ctx?.quotedMessage && String(this.body || '').trim().startsWith('/make')) {
-      const root = this.raw?.message || {};
-      console.log('[BAILEYS QUOTE DIAG] no quote context; messageKeys=' +
-        Object.keys(root).join(',') + ' contextKeys=' +
-        Object.keys(root.messageContextInfo || root.extendedTextMessage?.contextInfo || {}).join(','));
+    const rawQuoted = ctx?.quotedMessage || null;
+    const unwrappedQuoted = rawQuoted ? unwrapMessageContent({ message: rawQuoted }) : null;
+    const hasQuote = !!(unwrappedQuoted && typeof unwrappedQuoted === 'object' && Object.keys(unwrappedQuoted).length > 0);
+    if (!hasQuote && String(this.body || '').trim().startsWith('/make')) {
+      const unwrappedRoot = unwrapMessageContent(this.raw);
+      const activeCtx = ctx || extractContextFromContainer(unwrappedRoot) || {};
+      const normRemote = safeNormalizeJid(this.raw?.key?.remoteJid || this.from);
+      const normParticipant = safeNormalizeJid(activeCtx?.participant || this.raw?.key?.participant || '');
+      console.log('[BAILEYS QUOTE DIAG] no quote context; remoteJid=' + normRemote +
+        ' participant=' + (normParticipant || 'none') +
+        ' stanzaId=' + (activeCtx?.stanzaId || 'none') +
+        ' rawKeys=' + Object.keys(this.raw?.message || {}).join(',') +
+        ' unwrappedKeys=' + Object.keys(unwrappedRoot || {}).join(',') +
+        ' contextKeys=' + Object.keys(activeCtx || {}).join(','));
     }
-    return !!ctx?.quotedMessage;
+    return hasQuote;
   }
 }
 
@@ -210,11 +308,17 @@ class BaileysTransport {
   async _startLoop() {
     const authDir = path.resolve(__dirname, String(this.config.BAILEYS_AUTH_DIR || 'auth_info_baileys'));
     fs.mkdirSync(authDir, { recursive: true });
-    const { default: makeWASocket, useMultiFileAuthState, makeCacheableSignalKeyStore, Browsers } = loadBaileys();
+    const { default: makeWASocket, useMultiFileAuthState, makeCacheableSignalKeyStore, fetchLatestWaWebVersion, fetchLatestBaileysVersion, Browsers } = loadBaileys();
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
     this.authState=state;
+    let version;
+    try {
+      const latest = await (typeof fetchLatestWaWebVersion === 'function' ? fetchLatestWaWebVersion() : fetchLatestBaileysVersion());
+      if (Array.isArray(latest?.version)) version = latest.version;
+    } catch (_) {}
 
     const sock = makeWASocket({
+      ...(version ? { version } : {}),
       auth: {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, {
@@ -515,8 +619,18 @@ class BaileysTransport {
   }
 
   makeQuotedAdapter(raw, ctx) {
-    const remoteJid = raw?.key?.remoteJid || '';
-    const participant = String(ctx?.participant || '').trim();
+    const remoteJid = safeNormalizeJid(raw?.key?.remoteJid || '');
+    const rawParticipant = safeNormalizeJid(ctx?.participant || raw?.key?.participant || '');
+    let participant = rawParticipant;
+    if (participant.endsWith('@lid')) {
+      const mappedPhone = this.lidToPhone?.get(participant) || this.contacts?.get(participant)?.phoneNumber || '';
+      const digits = String(mappedPhone).replace(/\D/g, '');
+      if (digits) {
+        this.lidToPhone?.set(participant, digits);
+        this.phoneToLid?.set(digits + '@s.whatsapp.net', participant);
+      }
+    }
+    const unwrappedQuoted = unwrapMessageContent({ message: ctx?.quotedMessage || {} });
     const pseudo = {
       key: {
         remoteJid,
@@ -524,11 +638,10 @@ class BaileysTransport {
         participant: participant || remoteJid,
         fromMe: false
       },
-      message: ctx?.quotedMessage || {}
+      message: unwrappedQuoted
     };
     return new BaileysMessageAdapter(this, pseudo);
   }
-
   async getState() {
     return this.sock?.user ? 'CONNECTED' : 'DISCONNECTED';
   }

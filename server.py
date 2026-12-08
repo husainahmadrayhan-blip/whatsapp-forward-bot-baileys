@@ -32,6 +32,7 @@ from urllib.request import Request, urlopen
 from date_utils import normalize_date, date_matches
 from auth_store import pg_connection
 import review_store
+from captcha_ai.predict import normalize_dob_with_brn
 
 ROOT = Path(__file__).resolve().parent
 DEPLOY_MODE = os.environ.get('DEPLOY_MODE') == '1'
@@ -280,7 +281,8 @@ def fill_parent_documents(raw, data):
                     dob=dates[0][2]
                     if dob:break
             if not data[role]['brn']:data[role]['brn']=brn
-            if dob and not data[role]['birthDate']:data[role]['birthDate']=dob
+            if dob and not data[role]['birthDate']:
+                data[role]['birthDate'] = normalize_dob_with_brn(dob, brn)
             used.add(role)
             next_parent=len(used)
     return data

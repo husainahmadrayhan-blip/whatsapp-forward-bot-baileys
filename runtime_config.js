@@ -6,6 +6,34 @@ function clone(v){ return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
 function deepMerge(target, source){
   if (!source || typeof source !== 'object') return target;
   for (const [k,v] of Object.entries(source)) {
+    if (k === 'DELETED_OFFICE_IDS' && Array.isArray(v)) {
+      const deletedSet = new Set(v.map(x => String(x || '').trim().toUpperCase()).filter(Boolean));
+      target.DELETED_OFFICE_IDS = [...deletedSet];
+      if (target.OFFICES && typeof target.OFFICES === 'object') {
+        for (const id of deletedSet) {
+          delete target.OFFICES[id];
+        }
+      }
+      continue;
+    }
+    if (k === 'OFFICES' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const deletedSet = new Set(Array.isArray(target.DELETED_OFFICE_IDS) ? target.DELETED_OFFICE_IDS.map(x => String(x || '').trim().toUpperCase()) : []);
+      if (!target.OFFICES || typeof target.OFFICES !== 'object') target.OFFICES = {};
+      for (const [oid, oval] of Object.entries(v)) {
+        const normId = String(oid || '').trim().toUpperCase();
+        if (deletedSet.has(normId)) {
+          delete target.OFFICES[oid];
+          delete target.OFFICES[normId];
+          continue;
+        }
+        if (oval && typeof oval === 'object' && !Array.isArray(oval) && target.OFFICES[oid] && typeof target.OFFICES[oid] === 'object' && !Array.isArray(target.OFFICES[oid])) {
+          deepMerge(target.OFFICES[oid], oval);
+        } else {
+          target.OFFICES[oid] = clone(oval);
+        }
+      }
+      continue;
+    }
     if (v && typeof v === 'object' && !Array.isArray(v) && target[k] && typeof target[k] === 'object' && !Array.isArray(target[k])) deepMerge(target[k], v);
     else target[k] = clone(v);
   }

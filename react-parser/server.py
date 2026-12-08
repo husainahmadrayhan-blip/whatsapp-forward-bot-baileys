@@ -28,7 +28,7 @@ from rules import extract as rules_extract
 from address_geo import complete_addresses, DISTRICTS
 from address_choices import candidates as address_candidates, candidates_with_gemini, tree as address_tree
 from groq_bridge import GROQ_FIELDS, GROQ_CORE_FIELDS, extract as groq_extract, eligible_parent_year, supported as groq_supported, day as groq_day, api_error_detail, MODEL as GROQ_MODEL, ENDPOINT as GROQ_ENDPOINT
-from gemini_bridge import extract as gemini_extract, GEMINI_FIELDS
+from gemini_bridge import extract as gemini_extract, GEMINI_FIELDS, payload as gemini_payload, clean_field_value as gemini_clean_field_value, source_words_match as gemini_source_words_match
 from openrouter_bridge import extract as openrouter_extract
 from compatible_bridge import extract as compatible_extract
 from urllib.error import HTTPError, URLError
@@ -44,6 +44,71 @@ HOST = os.environ.get('HOST', '0.0.0.0' if DEPLOY_MODE else '127.0.0.1')
 PORT = int(os.environ.get('PORT', '10000' if DEPLOY_MODE else '0'))
 MAX_BYTES = 100_000
 VERSION='v153-office-three-address-json-fix-20261104'
+DIRECT_APPLY_DIR=ROOT/'direct-apply-sessions'
+DIRECT_APPLY_SESSIONS={}
+DIRECT_APPLY_LOCK=__import__('threading').Lock()
+DIRECT_APPLY_MAX_FILE=15*1024*1024
+DIRECT_APPLY_TTL_MS=2*60*60*1000
+DIRECT_APPLY_NODE_PORT=62533
+DIRECT_APPLY_NODE_PROCESS=None
+def _direct_apply_node_request(route,method='GET',body=None,timeout=60):
+    payload=None if body is None else json.dumps(body,ensure_ascii=False).encode('utf-8')
+    headers={'Content-Type':'application/json'} if payload is not None else {}
+    req=Request(f'http://127.0.0.1:{DIRECT_APPLY_NODE_PORT}{route}',data=payload,headers=headers,method=method)
+    try:
+        with urlopen(req,timeout=timeout) as response:
+            return response.status,json.loads(response.read().decode('utf-8') or '{}')
+    except HTTPError as error:
+        try:return error.code,json.loads(error.read().decode('utf-8') or '{}')
+        except Exception:return error.code,{'error':'Direct Apply engine HTTP '+str(error.code)}
+    except (URLError,TimeoutError,OSError) as error:
+        return 503,{'error':'Direct Apply Playwright/BDRIS engine unavailable: '+str(error)[:200]}
+def _direct_apply_node_health():
+    try:
+        with urlopen(f'http://127.0.0.1:{DIRECT_APPLY_NODE_PORT}/health',timeout=2) as response:
+            return response.status==200 and json.loads(response.read().decode('utf-8')).get('ok') is True
+    except Exception:return False
+def _ensure_direct_apply_node_worker():
+    global DIRECT_APPLY_NODE_PROCESS
+    if _direct_apply_node_health():return True
+    script=ROOT/'direct-apply-node.cjs'
+    if not script.is_file():return False
+    try:
+        check=subprocess.run(['node','--version'],capture_output=True,timeout=3,check=False)
+        if check.returncode!=0:return False
+        env={**os.environ,'DIRECT_APPLY_NODE_PORT':str(DIRECT_APPLY_NODE_PORT)}
+        DIRECT_APPLY_NODE_PROCESS=subprocess.Popen(['node',str(script)],cwd=str(ROOT),env=env,stdout=sys.stdout,stderr=sys.stderr)
+        deadline=time.monotonic()+8
+        while time.monotonic()<deadline:
+            if _direct_apply_node_health():return True
+            if DIRECT_APPLY_NODE_PROCESS.poll() is not None:return False
+            time.sleep(0.2)
+        return False
+    except Exception as error:
+        print('[Direct Apply engine startup]',str(error)[:300],flush=True);return False
+def _direct_apply_stage(rec,stage,status=None):
+    rec['currentStage']=stage;rec['updatedAt']=datetime.now().astimezone().isoformat()
+    if status is not None:rec['status']=status
+    rec.setdefault('stageHistory',[]).append({'stage':stage,'at':rec['updatedAt']})
+def _direct_apply_cleanup():
+    now=time.time()
+    expired=[]
+    with DIRECT_APPLY_LOCK:
+        for sid,rec in list(DIRECT_APPLY_SESSIONS.items()):
+            created=rec.get('createdAt','')
+            try:age=now-datetime.fromisoformat(created).timestamp()
+            except (ValueError,TypeError):age=now
+            if age>DIRECT_APPLY_TTL_MS/1000:
+                expired.append(rec);DIRECT_APPLY_SESSIONS.pop(sid,None)
+    base=DIRECT_APPLY_DIR.resolve()
+    for rec in expired:
+        if rec.get('browserStarted'):
+            _direct_apply_node_request('/session/close','POST',{'sessionId':rec.get('id','')},timeout=5)
+        for meta in (rec.get('files') or {}).values():
+            try:
+                target=Path(meta.get('path','')).resolve()
+                if target.is_relative_to(base):target.unlink(missing_ok=True)
+            except (OSError,ValueError):pass
 AI_USAGE_FILE=ROOT/'ai-usage-daily.json'
 AI_USAGE_LOCK=__import__('threading').Lock()
 def _load_ai_usage():
@@ -91,7 +156,7 @@ def _save_custom_offices(rows):
     tmp.write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(CUSTOM_OFFICES_FILE)
 
-AI_PROVIDERS=('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi')
+AI_PROVIDERS=('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini')
 AI_ENABLED_FILE=ROOT/'ai-providers-enabled.local'
 def enabled_ai_providers():
     try:
@@ -106,6 +171,9 @@ def local_ai_status():
     except FileNotFoundError:provider='auto'
     providers={}
     for name in AI_PROVIDERS:
+        if name=='playwright-gemini':
+            providers[name]={'configured':True,'source':'local-browser'}
+            continue
         try:saved=(ROOT/(name+'-key.local')).read_text(encoding='utf-8').strip()
         except FileNotFoundError:saved=''
         env=os.environ.get(name.upper()+'_API_KEY','').strip()
@@ -656,6 +724,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == '/api/bot-existing/current':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            bot_port=int(os.environ.get('BOT_BRIDGE_PORT','8791'))
+            try:
+                with urlopen(f'http://127.0.0.1:{bot_port}/api/otp/current',timeout=3) as response:
+                    payload=json.loads(response.read().decode('utf-8') or '{}')
+                return self.respond(200,{'ok':True,'source':'existing-bot-session','botPort':bot_port,**payload})
+            except Exception as error:
+                return self.respond(503,{'ok':False,'source':'existing-bot-session','error':'বিদ্যমান Bot-এর সঙ্গে সংযোগ হয়নি: '+str(error)[:180]})
         if path == '/api/ai-usage':
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             state=_load_ai_usage();today=datetime.now().astimezone().date().isoformat()
@@ -667,6 +744,29 @@ class Handler(BaseHTTPRequestHandler):
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             try:return self.respond(200,local_ai_status())
             except OSError:return self.respond(500,{'error':'AI key/settings পড়া যায়নি; folder permission পরীক্ষা করুন'})
+        if path == '/api/direct-apply/session':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            sid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+            with DIRECT_APPLY_LOCK:
+                rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Direct Apply session not found'})
+                view={k:v for k,v in rec.items() if k!='files'}
+                view['files']=[{'kind':k,'filename':v['filename'],'size':v['size'],'contentType':v['contentType']} for k,v in rec['files'].items()]
+                return self.respond(200,view)
+        if path == '/api/direct-apply/browser/status':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            sid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+            with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+            if not rec:return self.respond(404,{'error':'Session not found'})
+            if not rec.get('browserStarted'):return self.respond(200,{'ok':True,'status':rec.get('status'),'currentStage':rec.get('currentStage'),'browserStarted':False})
+            status,result=_direct_apply_node_request('/session/status?id='+sid,'GET',timeout=15)
+            if status<300:
+                with DIRECT_APPLY_LOCK:rec['browser']=result.get('playwright') or result.get('session',{}).get('browser');rec['browserStatus']=result.get('session',{}).get('state')
+            return self.respond(status,{**result,'localStage':rec.get('currentStage'),'localStatus':rec.get('status')})
+        if path == '/api/direct-apply/engine-health':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            return self.respond(200,{'ok':_direct_apply_node_health(),'port':DIRECT_APPLY_NODE_PORT})
         if path == '/api/health':
             return self.respond(200, {'ok': True, 'version': VERSION, 'installationId':installation_id()})
         if path.startswith('/api/') and not self.authorized(): return
@@ -697,6 +797,20 @@ class Handler(BaseHTTPRequestHandler):
             status=local_ai_status()
             ready=[name for name,info in status['providers'].items() if info.get('configured') and name in status.get('enabledProviders',AI_PROVIDERS)]
             return self.respond(200,{'providers':ready,'selected':status.get('provider','auto') if status.get('provider') in ready else (ready[0] if ready else '')})
+        elif path == '/api/testimonial-template':
+            if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
+            tpl_path = ROOT.parent / 'V153-Engine' / 'templates' / 'testimonial-generator.html'
+            if not tpl_path.is_file():
+                tpl_path = ROOT.parent / 'templates' / 'testimonial-generator.html'
+            if not tpl_path.is_file():
+                return self.respond(404,{'error':'testimonial-generator.html পাওয়া যায়নি'})
+            raw_html = tpl_path.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.send_header('Content-Length',str(len(raw_html)))
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
+            self.wfile.write(raw_html)
         elif path == '/api/version':
             self.respond(200, {'version': VERSION})
         elif path == '/api/offices/names':
@@ -714,6 +828,129 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.same_origin():return self.respond(403,{'error':'এই সাইট থেকেই অনুরোধ করুন'})
         path=urlsplit(self.path).path
+        if path == '/api/direct-apply/session':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>200000:return self.respond(413,{'error':'Session data size limit exceeded'})
+                body=json.loads(self.rfile.read(length))
+                if not isinstance(body,dict) or not isinstance(body.get('data'),dict):return self.respond(400,{'error':'Validated application JSON required'})
+                sid=uuid.uuid4().hex
+                rec={'id':sid,'createdAt':datetime.now().astimezone().isoformat(),'updatedAt':datetime.now().astimezone().isoformat(),'status':'prepared','currentStage':'data-validated','applicationNumber':'','error':'','data':body['data'],'consent':bool(body.get('consent')),'files':{},'reviewed':False,'browserStarted':False,'otpSent':False,'otpVerified':False,'officialDocs':{},'applicationResult':None,'submitIntent':False,'stageHistory':[{'stage':'data-validated','at':datetime.now().astimezone().isoformat()}]}
+                with DIRECT_APPLY_LOCK:DIRECT_APPLY_SESSIONS[sid]=rec
+                return self.respond(201,{k:v for k,v in rec.items() if k!='files'})
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/review':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>200000:return self.respond(413,{'error':'Review payload too large'})
+                body=json.loads(self.rfile.read(length));sid=str(body.get('sessionId',''))
+                data=body.get('data')
+                if not isinstance(data,dict):return self.respond(400,{'error':'Application data must be an object'})
+                consent=bool(body.get('consent'))
+                with DIRECT_APPLY_LOCK:
+                    rec=DIRECT_APPLY_SESSIONS.get(sid)
+                    if not rec:return self.respond(404,{'error':'Session not found'})
+                    if rec.get('browserStarted') or rec.get('submitIntent'):return self.respond(409,{'error':'Review locked after Playwright starts; create a new session to change data'})
+                    rec['data']=data;rec['consent']=consent;rec['reviewed']=consent
+                    rec['reviewedAt']=datetime.now().astimezone().isoformat()
+                    rec['status']='reviewed' if consent else 'review-pending'
+                    rec['currentStage']='review-approved' if consent else 'review-pending'
+                    rec['updatedAt']=rec['reviewedAt']
+                    rec.setdefault('stageHistory',[]).append({'stage':rec['currentStage'],'at':rec['reviewedAt']})
+                    view={k:v for k,v in rec.items() if k!='files'}
+                return self.respond(200,view)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/upload':
+            _direct_apply_cleanup()
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<2 or length>DIRECT_APPLY_MAX_FILE+300000:return self.respond(413,{'error':'Document size limit exceeded (15 MB)'})
+                body=json.loads(self.rfile.read(length));sid=str(body.get('sessionId',''));kind=str(body.get('kind',''))
+                if kind not in ('parent','medical'):return self.respond(400,{'error':'Document type must be parent or medical'})
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Direct Apply session not found'})
+                filename=str(body.get('filename','document'))[:180];contentType=str(body.get('contentType','application/octet-stream'))[:120]
+                encoded=body.get('dataBase64','')
+                if not isinstance(encoded,str):return self.respond(400,{'error':'File data invalid'})
+                raw=base64.b64decode(encoded,validate=True)
+                if not raw or len(raw)>DIRECT_APPLY_MAX_FILE:return self.respond(413,{'error':'File empty or exceeds 15 MB'})
+                if len(raw)>1024*1024:return self.respond(413,{'error':'Document must be 1 MB or smaller'})
+                if contentType!='image/jpeg' or not raw.startswith(b'\xff\xd8\xff'):return self.respond(415,{'error':'Only JPG/JPEG image documents are allowed'})
+                DIRECT_APPLY_DIR.mkdir(parents=True,exist_ok=True)
+                safeName=re.sub(r'[^A-Za-z0-9._-]','_',filename)[:100] or 'document.bin'
+                target=DIRECT_APPLY_DIR/(sid+'-'+kind+'-'+safeName);target.write_bytes(raw)
+                with DIRECT_APPLY_LOCK:
+                    rec['files'][kind]={'filename':filename,'size':len(raw),'contentType':contentType,'path':str(target)}
+                    rec['updatedAt']=datetime.now().astimezone().isoformat();rec['currentStage']=kind+'-document-saved';rec.setdefault('stageHistory',[]).append({'stage':rec['currentStage'],'at':rec['updatedAt'],'kind':kind})
+                return self.respond(201,{'ok':True,'kind':kind,'filename':filename,'size':len(raw),'currentStage':rec['currentStage']})
+            except (ValueError,TypeError,KeyError,binascii.Error) as error:return self.respond(400,{'error':'Upload validation failed: '+str(error)[:200]})
+        if path == '/api/direct-apply/browser/start':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('reviewed') or not rec.get('consent'):return self.respond(403,{'error':'Review and consent required'})
+                files=rec.get('files') or {}
+                if 'parent' not in files or 'medical' not in files:return self.respond(400,{'error':'আগে ২টি ডকুমেন্ট (Parent ও Medical/Certificate) Queue-তে দিন'})
+                if not _ensure_direct_apply_node_worker():return self.respond(503,{'error':'Direct Apply Playwright engine could not start'})
+                docs_payload=[]
+                for kind in ('parent','medical'):
+                    meta=files[kind];raw=Path(meta['path']).read_bytes()
+                    docs_payload.append({'kind':kind,'filename':meta['filename'],'contentType':meta['contentType'],'dataBase64':base64.b64encode(raw).decode('ascii')})
+                payload={'sessionId':sid,'data':rec['data'],'consent':True,'documents':docs_payload,'officeAddressType':str(body.get('officeAddressType','BIRTHPLACE'))}
+                status,result=_direct_apply_node_request('/session/start','POST',payload,timeout=150)
+                if status>=300:return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:
+                    rec['browserStarted']=True;rec['browser']=result;rec['documentsUploaded']=bool(result.get('documentsUploaded'))
+                    rec['previewReady']=bool(result.get('previewReady'))
+                    _direct_apply_stage(rec,'preview-ready','awaiting-phone')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError,OSError) as error:return self.respond(400,{'error':str(error)[:240]})
+        if path == '/api/direct-apply/otp/send':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('reviewed') or not rec.get('consent') or not rec.get('browserStarted') or not rec.get('documentsUploaded'):return self.respond(403,{'error':'আগে ২টি ডকুমেন্ট আপলোড ও Preview পেজ প্রস্তুত হতে হবে'})
+                status,result=_direct_apply_node_request('/otp/send','POST',{'sessionId':sid,'phone':body.get('phone')},timeout=45)
+                if status>=300:return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec['otpSent']=True;_direct_apply_stage(rec,'otp-requested','awaiting-otp')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/application/submit':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if not rec:return self.respond(404,{'error':'Session not found'})
+                if not rec.get('consent') or not rec.get('documentsUploaded') or not rec.get('otpSent'):return self.respond(403,{'error':'২টি ডকুমেন্ট আপলোড ও OTP পাঠানোর পর Submit করা যাবে'})
+                if rec.get('submitIntent'):return self.respond(409,{'error':'Submit already attempted; check official result before retry'})
+                if body.get('confirmSubmit') is not True:return self.respond(403,{'error':'Explicit final submit confirmation required'})
+                with DIRECT_APPLY_LOCK:rec['submitIntent']=True;_direct_apply_stage(rec,'final-submit-started','submitting')
+                status,result=_direct_apply_node_request('/application/submit','POST',{'sessionId':sid,'otp':body.get('otp'),'confirmSubmit':True},timeout=90)
+                if status>=300:
+                    with DIRECT_APPLY_LOCK:rec['submitIntent']=False;_direct_apply_stage(rec,'otp-submit-rejected','awaiting-otp')
+                    return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec['applicationResult']=result;_direct_apply_stage(rec,'final-submit-completed','completed')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
+        if path == '/api/direct-apply/browser/close':
+            if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
+            try:
+                body=json.loads(self.rfile.read(int(self.headers.get('Content-Length','0'))));sid=str(body.get('sessionId',''))
+                status,result=_direct_apply_node_request('/session/close','POST',{'sessionId':sid},timeout=15)
+                if status>=300:return self.respond(status,result)
+                with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
+                if rec:rec['browserClosed']=True;_direct_apply_stage(rec,'playwright-closed','closed')
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
         if path == '/api/local-ai-config':
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
             try:
@@ -950,7 +1187,7 @@ class Handler(BaseHTTPRequestHandler):
                 key_path = ROOT / (provider+'-key.local')
                 local_key = key_path.read_text(encoding='utf-8').strip() if key_path.is_file() else ''
                 if local_key: body['apiKey'] = local_key
-            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi'):
+            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini'):
                 return self.respond(400, {'error':'লেখা দিন'})
             # Keep the user's pasted text untouched for the UI/review.
             # Only a private parser copy may remove invisible WhatsApp direction
@@ -960,15 +1197,30 @@ class Handler(BaseHTTPRequestHandler):
             raw = parse_raw
             usage_provider=provider or 'rules'
             _record_ai_usage(usage_provider, original_raw, 'started')
-            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi'):
+            if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini'):
                 label = provider.title()
                 key=body.get('apiKey') or os.environ.get(provider.upper()+'_API_KEY','')
-                if provider and (not isinstance(key,str) or not key.strip()):
-                    return self.respond(400,{'error':label+' API key লিখুন অথবা Environment-এ সেট করুন'})
-                paths=list(GEMINI_FIELDS) if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi') else sorted(GROQ_FIELDS)
+                paths=list(GEMINI_FIELDS) if provider in ('gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini') else sorted(GROQ_FIELDS)
                 try:
+                    if provider and provider!='playwright-gemini' and (not isinstance(key,str) or not key.strip()):
+                        raise ValueError(label+' API key নেই; Local Rules fallback চালানো হচ্ছে')
                     if provider:
-                        if provider=='gemini':
+                        if provider=='playwright-gemini':
+                            prompt_payload=gemini_payload(raw,requested_fields=paths)
+                            prompt_text=prompt_payload['contents'][0]['parts'][0]['text']
+                            worker_request=Request('http://127.0.0.1:62629/extract',data=json.dumps({'prompt':prompt_text},ensure_ascii=False).encode('utf-8'),headers={'Content-Type':'application/json'},method='POST')
+                            with urlopen(worker_request,timeout=180) as worker_response: worker_result=json.loads(worker_response.read().decode('utf-8'))
+                            fields=worker_result.get('json',{}).get('fields',{})
+                            accepted,rejected={},[]
+                            for path in paths:
+                                item=fields.get(path)
+                                if not isinstance(item,dict): rejected.append(path); continue
+                                value,source=item.get('value',''),item.get('source','')
+                                value=gemini_clean_field_value(path,value)
+                                if not value: continue
+                                if not gemini_source_words_match(raw,path,value,source): rejected.append(path); continue
+                                accepted[path]=value
+                        elif provider=='gemini':
                             accepted,rejected=gemini_extract(raw,key.strip(),trace_id=self._parse_trace)
                         elif provider=='openrouter':
                             accepted,rejected=openrouter_extract(raw,key.strip())
@@ -980,7 +1232,27 @@ class Handler(BaseHTTPRequestHandler):
                             accepted,rejected=groq_extract(raw,paths,key.strip())
                 except (ValueError,TypeError,KeyError,URLError,HTTPError,TimeoutError) as error:
                     _record_ai_usage(usage_provider, original_raw, 'failed', str(error))
-                    return self.respond(502,{'error':label+' থেকে JSON তৈরি হয়নি: '+str(error)})
+                    # AI failure must not terminate parsing; continue with local Rules fallback.
+                    _record_ai_usage('rules', original_raw, 'started', 'AI failed; fallback started')
+                    fallback_rules, fallback_missing = rules_extract(raw)
+                    fallback_rules, fallback_reference_used = testimonial_rules(raw, fallback_rules)
+                    if fallback_reference_used:
+                        fallback_missing=[field for field in fallback_missing if not (
+                            field in ('person.nameBn','person.nameEn','person.birthDate','person.gender',
+                                      'father.nameBn','father.nameEn','mother.nameBn','mother.nameEn')
+                            and fallback_rules[field.split('.')[0]].get(field.split('.')[1]))]
+                    fallback_data, fallback_warnings = validate(raw, fallback_rules)
+                    fill_parent_documents(raw, fallback_data)
+                    fallback_year=int(fallback_data['person']['birthDate'][-4:]) if re.fullmatch(r'[0-9]{2}/[0-9]{2}/[0-9]{4}',fallback_data['person'].get('birthDate','')) else 0
+                    if fallback_year and fallback_year<=2012:
+                        for fallback_role in ('father','mother'):
+                            fallback_data[fallback_role]['brn']=fallback_data[fallback_role]['birthDate']=''
+                    fallback_warnings += missing_source_warnings(raw, fallback_data)
+                    fallback_result=parse_result(raw, fallback_data, fallback_warnings, 'rules-fallback', fallback_missing)
+                    fallback_result['providerStatus']=label+' ব্যর্থ; Local Rules fallback চালানো হয়েছে: '+str(error)
+                    fallback_result['aiOutput']={'provider':provider,'status':'failed','fallback':'rules'}
+                    _record_ai_usage('rules', original_raw, 'success', 'AI failed; local Rules fallback completed')
+                    return self.respond(200, fallback_result)
                 _record_ai_usage(usage_provider, original_raw, 'success', 'response received; accepted_fields='+str(len(accepted)))
                 proposal={role:{} for role in (*FIELDS,'birthPlace','permanentAddress','presentAddress')}
                 for field,value in accepted.items():
@@ -1129,6 +1401,7 @@ if __name__ == '__main__':
         with pg_connection():
             pass
     # A new free port prevents old parser windows from answering this app.
+    _ensure_direct_apply_node_worker()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     active_port = server.server_address[1]
     url = f'http://{HOST}:{active_port}/index.html?v=58'
@@ -1136,4 +1409,10 @@ if __name__ == '__main__':
     print(f'এই সার্ভারের নিজস্ব পোর্ট: {active_port}. বন্ধ করতে Ctrl+C.', flush=True)
     if not DEPLOY_MODE and os.environ.get('NO_BROWSER') != '1':
         Timer(0.8, lambda: webbrowser.open(url)).start()
-    server.serve_forever()
+    try:server.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:
+        if DIRECT_APPLY_NODE_PROCESS and DIRECT_APPLY_NODE_PROCESS.poll() is None:
+            DIRECT_APPLY_NODE_PROCESS.terminate()
+            try:DIRECT_APPLY_NODE_PROCESS.wait(timeout=5)
+            except subprocess.TimeoutExpired:DIRECT_APPLY_NODE_PROCESS.kill()

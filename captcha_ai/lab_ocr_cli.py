@@ -78,19 +78,33 @@ def parse_lab_expression(raw_text):
     return {'ok': False, 'expr': '', 'ans': '', 'rescued': True}
 
 
-def main():
+def _init_cli_paddle_engine():
     from paddleocr import PaddleOCR
 
-    engine = PaddleOCR(
-        text_detection_model_name='PP-OCRv5_mobile_det',
-        text_recognition_model_name='en_PP-OCRv5_mobile_rec',
-        use_doc_orientation_classify=False,
-        use_doc_unwarping=False,
-        use_textline_orientation=False,
-        enable_mkldnn=False,
-        cpu_threads=max(2, min(4, os.cpu_count() or 2)),
-        device='cpu',
-    )
+    rec_candidates = ['PP-OCRv5_server_rec', 'en_PP-OCRv5_mobile_rec']
+    det_candidates = ['PP-OCRv5_mobile_det']
+    threads = max(2, min(4, os.cpu_count() or 2))
+    for det_name in det_candidates:
+        for rec_name in rec_candidates:
+            try:
+                eng = PaddleOCR(
+                    text_detection_model_name=det_name,
+                    text_recognition_model_name=rec_name,
+                    use_doc_orientation_classify=False,
+                    use_doc_unwarping=False,
+                    use_textline_orientation=False,
+                    enable_mkldnn=False,
+                    cpu_threads=threads,
+                    device='cpu',
+                )
+                return eng, det_name, rec_name
+            except Exception as exc:
+                print(f"[CLI PaddleOCR init try {det_name}/{rec_name}] {exc}", file=sys.stderr)
+    raise RuntimeError("No PaddleOCR recognition model could be initialized")
+
+
+def main():
+    engine, active_det, active_rec = _init_cli_paddle_engine()
     dddd_engine = mpo._init_ddddocr()
 
     tmp_path = os.path.join(BASE_DIR, '_embedded_lab_paddle_tmp.png')
@@ -145,6 +159,8 @@ def main():
         raw_text = chosen_parsed['expr'] if (chosen_parsed['ok'] and not chosen_parsed['rescued']) else ' '.join(lines).strip()
         print(json.dumps({
             'ok': True,
+            'detModel': active_det,
+            'recModel': active_rec,
             'lines': lines,
             'rawText': raw_text,
             'expr': chosen_parsed['expr'],

@@ -2582,6 +2582,8 @@ function rememberApplicationForOfficeMatch(message, app) {
         groupId: app.groupId || canonicalGroupId(message) || '',
         officeId: app.officeId || '',
         officeName: app.officeName || '',
+        officeNumber: app.target ? cleanNumber(app.target) : '',
+        deliveredCount: Number(app.deliveredCount || 0),
         createdAt: app.createdAt || Date.now(),
         updatedAt: Date.now()
     };
@@ -2641,9 +2643,16 @@ async function sendMatchedOfficeCertificate(message, record, office, media) {
     if (!deliveryTarget) return false;
 
     const deliveryKey = `${record.customerChatId}:${record.applicationNumber}`;
-    const deliveryNo = (officeCertificateDeliveryCounts.get(deliveryKey) || 0) + 1;
-    officeCertificateDeliveryCounts.set(deliveryKey, Math.min(deliveryNo, 2));
-    const deliveryBn = toBanglaDigits(String(Math.min(deliveryNo, 2)));
+    const persistedCount = Number(record.deliveredCount || 0);
+    const prevCount = Math.max(officeCertificateDeliveryCounts.get(deliveryKey) || 0, persistedCount);
+    const deliveryNo = prevCount + 1;
+    const cappedNo = Math.min(deliveryNo, 2);
+    officeCertificateDeliveryCounts.set(deliveryKey, cappedNo);
+    record.deliveredCount = cappedNo;
+    record.updatedAt = Date.now();
+    officeMatchApplications.set(`${record.applicationNumber}:${record.customerChatId}`, record);
+    saveOfficeMatchApplications();
+    const deliveryBn = toBanglaDigits(String(cappedNo));
 
     // The matched certificate is delivered as media with the completion text in
     // the same message. No separate text-only delivery message is sent.
@@ -2727,10 +2736,21 @@ async function handleOfficeImageMatch(message) {
                 return true;
             }
 
-            // IMPORTANT: Office->Customer ownership is DOB-only and searches ALL
-            // saved Application + Format records. No Office/Zone filter and no
-            // 17-digit birth-registration-number matching is used here.
-            const records = [...officeMatchApplications.values()];
+            // Filter saved DOB-matched records by incoming office when office info is present,
+            // falling back to all records only if none carry office metadata.
+            const allRecords = [...officeMatchApplications.values()];
+            const incomingOfficeId = String(office?.id || '').trim();
+            const incomingOfficeNum = cleanNumber(office?.number || '');
+            const incomingOfficeName = String(office?.name || '').trim().toLowerCase();
+            const hasOfficeMeta = r => Boolean(String(r?.officeId || '').trim() || cleanNumber(r?.officeNumber || '') || String(r?.officeName || '').trim());
+            const matchesOffice = r => {
+                if (incomingOfficeId && String(r?.officeId || '').trim() === incomingOfficeId) return true;
+                if (incomingOfficeNum && cleanNumber(r?.officeNumber || '') === incomingOfficeNum) return true;
+                if (incomingOfficeName && String(r?.officeName || '').trim().toLowerCase() === incomingOfficeName) return true;
+                return false;
+            };
+            const officeFiltered = allRecords.filter(matchesOffice);
+            const records = officeFiltered.length ? officeFiltered : allRecords.filter(r => !hasOfficeMeta(r));
             const result = officeMatcher.chooseMatchByDob
                 ? officeMatcher.chooseMatchByDob(info, records, config)
                 : officeMatcher.chooseMatch(info, records, config);

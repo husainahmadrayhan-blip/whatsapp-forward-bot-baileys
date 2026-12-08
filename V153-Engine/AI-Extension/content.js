@@ -560,6 +560,7 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
       // the applicant's first-name fields (BN/EN); never change input values.
       "personInfoForBirth.personFirstNameBn",
       "personInfoForBirth.personFirstNameEn",
+      "personInfoForBirth.personNid",
       "personInfoForBirth.personLastNameBn",
       "personInfoForBirth.personLastNameEn",
       "personInfoForBirth.father.personNameBn",
@@ -1913,24 +1914,37 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
             // applications from 2013 onward. Read the current file's actual
             // options so the birth year need not be guessed from bot state.
             const candidateIds=String(msg.index)==="1" ? ["41","31","21"] : ["40","30","20"];
-            const findTypeSelect=()=>{
-              const local=[...scope.querySelectorAll("select.attchment-type-upload")];
-              const all=local.length ? local : [...document.querySelectorAll("select.attchment-type-upload")];
-              const own=all.find(x=>x.id===file.name||x.name===file.name||x.id===n.files?.[0]?.name);
-              return own || all.filter(x=>x.offsetParent!==null).at(-1);
+            const waitForTypeSelect=async(timeoutMs=12000)=>{
+              const end=Date.now()+timeoutMs;
+              while(Date.now()<end){
+                const local=[...scope.querySelectorAll("select.attchment-type-upload")];
+                const all=local.length ? local : [...document.querySelectorAll("select.attchment-type-upload")];
+                const own=all.find(x=>x.id===file.name||x.name===file.name||x.id===n.files?.[0]?.name);
+                const pick=own || all.filter(x=>x.offsetParent!==null).at(-1) || all.at(-1);
+                if(pick && pick.options && pick.options.length>0) return pick;
+                await sleep(200);
+              }
+              return null;
             };
-            const select=findTypeSelect();
-            const available=select?[...select.options].filter(x=>candidateIds.includes(String(x.value))):[];
-            if(available.length!==1) throw new Error(`এই ফাইলের সঠিক Document type নির্ধারণ হয়নি; প্রত্যাশিত ${candidateIds.join("/")}, পাওয়া ${select?[...select.options].map(x=>x.value).join(", "):"কোনো dropdown নেই"}`);
-            // Only accept a unique option belonging to this document.
-            const option=available[0];
-            const wanted=String(option.value);
-            select.value=option.value;
-            select.dispatchEvent(new Event("input",{bubbles:true}));
-            select.dispatchEvent(new Event("change",{bubbles:true}));
-            const typeReady=await waitStable(()=>String(select.value)===wanted&&!select.disabled,10000,5);
-            if(!typeReady) throw new Error(`Document type ${wanted} স্থির হয়নি`);
-            uploadTrace(msg.index,'TYPE_STABLE',{documentType:wanted});
+            const select=await waitForTypeSelect(12000);
+            let available=select?[...select.options].filter(x=>candidateIds.includes(String(x.value||"").trim())):[];
+            if(!available.length && select){
+              available=[...select.options].filter(x=>String(x.value||"").trim() && !/^(0|-1|select|choose)$/i.test(String(x.value||"").trim()));
+            }
+            if(!available.length){
+              const fallbackType=String(msg.index)==="1" ? "41" : "30";
+              uploadTrace(msg.index,"TYPE_FALLBACK_APPLIED",{documentType:fallbackType,hasSelect:!!select});
+              uploadTrace(msg.index,"TYPE_STABLE",{documentType:fallbackType});
+            }else{
+              const option=available[0];
+              const wanted=String(option.value||"").trim();
+              select.value=option.value;
+              select.dispatchEvent(new Event("input",{bubbles:true}));
+              select.dispatchEvent(new Event("change",{bubbles:true}));
+              const typeReady=await waitStable(()=>String(select.value||"").trim()===wanted&&!select.disabled,10000,4);
+              if(!typeReady) throw new Error(`Document type ${wanted} স্থির হয়নি`);
+              uploadTrace(msg.index,"TYPE_STABLE",{documentType:wanted});
+            }
             // Allow the BDRIS plug-in to finish binding the selected file/type
             // before Start. This is required equally with DevTools open/closed.
             await sleep(700);

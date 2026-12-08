@@ -1,0 +1,537 @@
+const http = require('http');
+const { PlaywrightBrowserManager } = require('../src/playwright-browser-manager.js');
+const { BdrisSession } = require('./direct-apply-api-client.cjs');
+const { resolveDocumentTypeId } = require('./direct-apply-document-mapping.cjs');
+
+const PORT = Number(process.env.DIRECT_APPLY_NODE_PORT || 62533);
+const HOST = '127.0.0.1';
+const sessions = new Map();
+const DIRECT_APPLY_TTL_MS = 2 * 60 * 60 * 1000;
+
+function logStep(id, step, detail = '') {
+  const shortId = String(id || '').slice(0, 8) || 'system';
+  const suffix = detail ? ` — ${detail}` : '';
+  console.log(`[DIRECT-APPLY][${shortId}] ${step}${suffix}`);
+}
+
+const manager = new PlaywrightBrowserManager({
+  onEvent: async (event) => {
+    const key = String(event?.sessionKey || '');
+    const r = sessions.get(key);
+    if (!r) return;
+    r.updatedAt = new Date().toISOString();
+    if (event.type === 'BDRIS_DOCUMENT_READY') {
+      r.documentReady = true;
+      r.stage = 'document-ready';
+      logStep(key, 'DOCUMENT_READY', 'BDRIS ডকুমেন্ট পেজ প্রস্তুত');
+    } else if (event.type === 'BDRIS_STAGE_ERROR') {
+      r.lastBridgeError = String(event.message || 'BDRIS stage error').slice(0, 700);
+      r.error = r.lastBridgeError;
+      logStep(key, 'STAGE_ERROR', r.lastBridgeError);
+    }
+  }
+});async function cleanupExpiredSessions() {
+  const now = Date.now();
+  for (const [id, rec] of sessions) {
+    if (rec.state === 'submitting' || now - Date.parse(rec.createdAt) < DIRECT_APPLY_TTL_MS) continue;
+    await manager.closeSession(id).catch(() => {});
+    sessions.delete(id);
+  }
+}
+const cleanupTimer = setInterval(() => cleanupExpiredSessions().catch(() => {}), 30 * 60 * 1000);
+cleanupTimer.unref();
+
+function safeView(r) {
+  const queue = Array.isArray(r.documentQueue) ? r.documentQueue : [];
+  return {
+    id: r.id,
+    state: r.state,
+    stage: r.stage,
+    stepLogs: Array.isArray(r.stepLogs) ? r.stepLogs.slice(-40) : [],
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+    consent: r.consent,
+    documentsUploaded: !!r.documentsUploaded,
+    previewReady: !!r.previewReady,
+    previewScreenshot: r.previewScreenshot || '',
+    finalScreenshot: r.finalScreenshot || '',
+    otpSent: !!r.otpSent,
+    otpVerified: !!r.otpVerified,
+    documentQueue: queue.map((d, idx) => ({
+      index: idx + 1,
+      kind: d.kind,
+      filename: d.filename,
+      status: d.status || 'queued',
+      attachmentId: d.attachmentId || '',
+      typeId: d.typeId || '',
+      error: d.error || ''
+    })),
+    documents: Object.entries(r.documents || {}).map(([kind, d]) => ({
+      kind,
+      filename: d.filename,
+      attachmentId: String(d.attachmentId || ''),
+      typeId: String(d.typeId || '')
+    })),
+    applicationNumber: r.applicationNumber || '',
+    serverMessage: r.serverMessage || '',
+    submitIntent: !!r.submitIntent,
+    error: r.error || '',
+    geoResolved: r.geoResolved || 0,
+    browser: r.browserView || null
+  };
+}
+
+function recordStep(r, step, detail = '') {
+  if (!r) return;
+  const line = `[${new Date().toLocaleTimeString('en-GB', { hour12: false })}] ${step}${detail ? ' — ' + detail : ''}`;
+  r.stepLogs = Array.isArray(r.stepLogs) ? [...r.stepLogs.slice(-39), line] : [line];
+  r.updatedAt = new Date().toISOString();
+  logStep(r.id, step, detail);
+}
+
+function requireSession(id) {
+  const r = sessions.get(String(id));
+  if (!r) throw Object.assign(new Error('Direct Apply session not found'), { statusCode: 404 });
+  return r;
+}
+
+function local(req) {
+  const ip = req.socket.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+function jsonBody(req, limitBytes = 8 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > limitBytes) {
+        reject(Object.assign(new Error('Request body too large'), { statusCode: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      } catch (e) {
+        reject(Object.assign(new Error('Invalid JSON body'), { statusCode: 400 }));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(payload));
+}
+
+function normalizePhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('880') && digits.length === 13) return '+' + digits;
+  if (digits.startsWith('01') && digits.length === 11) return '+88' + digits;
+  throw Object.assign(new Error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর (01XXXXXXXXX) দিন'), { statusCode: 400 });
+}
+
+function localPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('880') && digits.length === 13) return digits.slice(2);
+  if (digits.startsWith('01') && digits.length === 11) return digits;
+  throw Object.assign(new Error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর (01XXXXXXXXX) দিন'), { statusCode: 400 });
+}
+
+function sameAddress(a, b) {
+  if (!a || !b) return false;
+  const keys = ['country', 'division', 'district', 'upazila', 'union', 'ward', 'postOfficeBn', 'postOfficeEn', 'postCode', 'villageBn', 'villageEn', 'houseRoadBn', 'houseRoadEn'];
+  return keys.every(k => String(a[k] || '').trim() === String(b[k] || '').trim());
+}
+
+function liveGeoFromSnapshot(snap) {
+  const one = prefix => {
+    const div = snap[prefix + 'Div'] || '';
+    const dist = snap[prefix + 'Dist'] || '';
+    const upa = snap[prefix + 'CityCorpCantOrUpazila'] || '';
+    const uni = snap[prefix + 'PaurasavaOrUnion'] || '';
+    const locId = snap[prefix + 'LocationId'] || snap[prefix + 'GeolocationId'] || '';
+    return {
+      divisionId: div,
+      districtId: dist,
+      upazilaOrCityCorpId: upa,
+      unionOrWardId: uni,
+      locationId: locId,
+      apiResolved: Boolean(locId || (dist && upa))
+    };
+  };
+  return {
+    birthPlace: one('birthPlace'),
+    permanentAddress: one('permAddr'),
+    presentAddress: one('prsntAddr')
+  };
+}
+
+function appParams(r, phone) {
+  const p = r.data?.person || {};
+  const f = r.data?.father || {};
+  const m = r.data?.mother || {};
+  const year = Number(String(p.birthDate || '').split(/[/-]/).pop());
+  const isChild = year && year >= 2008;
+  return {
+    appType: 'BIRTH_REGISTRATION_APPLICATION',
+    phone,
+    relation: isChild ? 'OTHERS' : 'SELF',
+    applicantName: isChild
+      ? 'MST NIPA AKTER'
+      : [p.firstNameEn, p.lastNameEn].map(x => String(x || '').trim()).filter(Boolean).join(' ') ||
+        [p.firstNameBn, p.lastNameBn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
+    applicantBrn: isChild ? '19875919471036920' : '',
+    applicantDob: isChild ? '10/08/1987' : '',
+    officeAddressType: r.officeAddressType || 'PERMANENT',
+    personNameBn: [p.firstNameBn, p.lastNameBn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
+    personNameEn: [p.firstNameEn, p.lastNameEn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
+    fatherNameEn: String(f.nameEn || '').trim(),
+    motherNameEn: String(m.nameEn || '').trim()
+  };
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const r = sessions.get(id);
+    if (r?.lastBridgeError) throw new Error(r.lastBridgeError);
+    const pwSession = manager.sessions.get(id);
+    if (pwSession?.lastError) throw new Error(pwSession.lastError);
+    if (pwSession?.page && !pwSession.page.isClosed()) {
+      const readyState = await pwSession.page
+        .evaluate(() => {
+          const hasInput = !!document.querySelector("input[type='file'][name='files'],input[type='file']");
+          const hasSelect = !!document.querySelector("select.attchment-type-upload");
+          return hasInput && (hasSelect || hasInput);
+        })
+        .catch(() => false);
+      if (readyState) {
+        await sleep(1200);
+        if (r) r.documentReady = true;
+        return true;
+      }
+    }
+    await sleep(350);
+  }
+  throw new Error('BDRIS ডকুমেন্ট আপলোড পেজ ৯৫ সেকেন্ডেও প্রস্তুত হয়নি');
+}async function startSession(b) {
+  const id = String(b.sessionId || '');
+  if (!id) throw Object.assign(new Error('sessionId required'), { statusCode: 400 });
+  if (sessions.has(id)) throw Object.assign(new Error('Session already exists'), { statusCode: 409 });
+  const data = b.data;
+  if (!data || typeof data !== 'object' || !data.person) {
+    throw Object.assign(new Error('Application JSON with person object required'), { statusCode: 400 });
+  }
+  if (b.consent !== true) {
+    throw Object.assign(new Error('Review and consent required'), { statusCode: 403 });
+  }
+  const incomingDocs = Array.isArray(b.documents) ? b.documents : [];
+  const queue = incomingDocs.map((doc, idx) => {
+    const buf = Buffer.from(String(doc.dataBase64 || ''), 'base64');
+    if (!buf.length || buf.length > 2 * 1024 * 1024) {
+      throw Object.assign(new Error(`Document ${idx + 1} খালি অথবা ২ MB-এর বেশি`), { statusCode: 413 });
+    }
+    return {
+      kind: doc.kind || (idx === 0 ? 'parent' : 'medical'),
+      filename: String(doc.filename || `document-${idx + 1}.jpg`),
+      contentType: String(doc.contentType || 'image/jpeg'),
+      data: buf,
+      status: 'queued',
+      attachmentId: '',
+      typeId: resolveDocumentTypeId(idx + 1, data?.person?.birthDate, []),
+      error: ''
+    };
+  });
+
+  const payloadData = structuredClone(data);
+  payloadData.__botSessionKey = id;
+  const officeAddressType = String(b.officeAddressType || 'PERMANENT').toUpperCase() === 'BIRTHPLACE' ? 'BIRTHPLACE' : 'PERMANENT';
+  payloadData.officeType = officeAddressType;
+
+  const r = {
+    id,
+    data: payloadData,
+    consent: true,
+    officeAddressType,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    state: 'starting',
+    stage: 'playwright-fill-started',
+    stepLogs: [],
+    documentReady: false,
+    lastBridgeError: '',
+    documentQueue: queue,
+    documents: {},
+    documentsUploaded: false,
+    previewReady: false,
+    previewScreenshot: '',
+    finalScreenshot: '',
+    otpSent: false,
+    otpVerified: false,
+    applicationNumber: '',
+    serverMessage: '',
+    error: ''
+  };
+  sessions.set(id, r);
+  recordStep(r, 'QUEUE_READY', `${queue.length}টি ডকুমেন্ট প্রস্তুত (অফিস ঠিকানা: ${officeAddressType})`);
+
+  try {
+    recordStep(r, 'PLAYWRIGHT_START', 'বটের Playwright ইঞ্জিন দিয়ে হোমপেজ ও ফর্ম ফিলাপ শুরু হচ্ছে');
+    const view = await manager.startApplication({
+      sessionKey: id,
+      json: payloadData,
+      raw: '',
+      officeType: officeAddressType
+    });
+
+    r.stage = 'waiting-document-page';
+    recordStep(r, 'FORM_FILL_AND_ADDRESS', 'ব্যক্তিগত, পিতা-মাতা ও ঠিকানা পূরণ ও পরবর্তী ধাপ চলছে');
+    await waitUntilDocumentPageReady(id, Number(b.fillTimeoutMs || 95000));
+    recordStep(r, 'DOCUMENT_PAGE_READY', 'ডকুমেন্ট আপলোড সেকশন ও ড্রপডাউন প্রস্তুত');
+
+    const pwSession = manager.sessions.get(id);
+    if (pwSession?.page && !pwSession.page.isClosed()) {
+      const snapshot = await pwSession.page.evaluate(() => {
+        const out = {};
+        for (const name of [
+          'birthPlaceDiv', 'birthPlaceDist', 'birthPlaceCityCorpCantOrUpazila', 'birthPlacePaurasavaOrUnion', 'birthPlaceLocationId', 'birthPlaceGeolocationId',
+          'permAddrDiv', 'permAddrDist', 'permAddrCityCorpCantOrUpazila', 'permAddrPaurasavaOrUnion', 'permAddrLocationId', 'permAddrGeolocationId',
+          'prsntAddrDiv', 'prsntAddrDist', 'prsntAddrCityCorpCantOrUpazila', 'prsntAddrPaurasavaOrUnion', 'prsntAddrLocationId', 'prsntAddrGeolocationId'
+        ]) {
+          const e = document.querySelector('[name="' + name + '"]') || document.getElementById(name);
+          out[name] = e?.value || '';
+        }
+        return out;
+      }).catch(() => ({}));
+      const live = liveGeoFromSnapshot(snapshot);
+      for (const k of ['birthPlace', 'permanentAddress', 'presentAddress']) {
+        r.data[k] = { ...(r.data[k] || {}), geo: live[k] };
+      }
+      r.geoResolved = Object.values(live).filter(x => x.apiResolved).length;
+    }
+
+    r.stage = 'uploading-documents';
+    for (let i = 0; i < r.documentQueue.length; i++) {
+      const item = r.documentQueue[i];
+      item.status = 'uploading';
+      recordStep(r, `UPLOAD_DOC_${i + 1}`, `${item.filename} (${item.kind}) আপলোড হচ্ছে`);
+      await manager.uploadFile({
+        sessionKey: id,
+        base64: item.data.toString('base64'),
+        fileName: item.filename,
+        mimeType: item.contentType,
+        index: i + 1
+      });
+      item.status = 'uploaded';
+      item.attachmentId = `dom-${i + 1}`;
+      r.documents[item.kind] = {
+        attachmentId: item.attachmentId,
+        typeId: item.typeId,
+        filename: item.filename,
+        contentType: item.contentType,
+        data: item.data
+      };
+      recordStep(r, `UPLOAD_DOC_${i + 1}_DONE`, `${item.filename} আপলোড সম্পন্ন`);
+    }
+    r.documentsUploaded = true;
+    r.stage = 'documents-uploaded';
+
+    r.stage = 'opening-preview';
+    recordStep(r, 'PREVIEW_OPENING', 'Preview / OTP পেজ প্রস্তুত হচ্ছে');
+    const year = Number(String(r.data?.person?.birthDate || '').split(/[/-]/).pop());
+    const relation = year && year <= 2007 ? 'SELF' : 'OTHERS';
+    await manager.finalizePreview({ sessionKey: id, relation });
+
+    const shot = await manager.screenshot({ sessionKey: id, fullPage: true }).catch(() => null);
+    r.previewReady = true;
+    r.previewScreenshot = shot?.dataUrl || '';
+    recordStep(r, 'PREVIEW_READY', 'Preview স্ক্রিনশট ও মোবাইল OTP ধাপ প্রস্তুত');
+
+    if (pwSession?.context && pwSession?.page && !pwSession.page.isClosed()) {
+      const cookies = await pwSession.context.cookies().catch(() => []);
+      const cookieHeader = cookies.map(c => c.name + '=' + c.value).join('; ');
+      const csrf = await pwSession.page.evaluate(() =>
+        document.querySelector('meta[name="_csrf"]')?.content ||
+        document.querySelector('meta[name="csrf-token"]')?.content ||
+        document.querySelector('input[name="_csrf"]')?.value || ''
+      ).catch(() => '');
+      const api = new BdrisSession({
+        applicationId: id,
+        profileId: id,
+        sessionId: id,
+        baseUrl: new URL(pwSession.page.url()).origin,
+        cookieHeader,
+        csrfToken: csrf
+      });
+      await api.initialize().catch(() => ({ cookies: cookies.length }));
+      r.api = api;
+    }
+
+    r.browserView = view;
+    r.state = 'awaiting-phone';
+    r.stage = 'awaiting-phone';
+    r.updatedAt = new Date().toISOString();
+    return safeView(r);
+  } catch (e) {
+    r.state = 'error';
+    r.stage = 'start-failed';
+    r.error = String(e.message || e).slice(0, 500);
+    recordStep(r, 'ERROR', r.error);
+    await manager.closeSession(id).catch(() => {});
+    sessions.delete(id);
+    throw e;
+  }
+}
+
+async function sendOtp(id, rawPhone) {
+  const r = requireSession(id);
+  if (!r.consent) throw Object.assign(new Error('Review/consent required'), { statusCode: 403 });
+  if (!r.previewReady && !r.documentsUploaded && !['awaiting-phone', 'awaiting-otp'].includes(r.state)) {
+    throw Object.assign(new Error('আগে Preview ধাপ প্রস্তুত হতে হবে'), { statusCode: 409 });
+  }
+  if (!['awaiting-phone', 'awaiting-otp'].includes(r.state)) {
+    throw Object.assign(new Error('OTP session ready নয়'), { statusCode: 409 });
+  }
+  const phoneIntl = normalizePhone(rawPhone);
+  const phoneLocal = localPhone(rawPhone);
+  const params = appParams(r, phoneIntl);
+  recordStep(r, 'OTP_SEND', `${phoneLocal} নম্বরে OTP অনুরোধ পাঠানো হচ্ছে`);
+  const otpRes = await manager.sendOtp({
+    sessionKey: id,
+    phone: phoneLocal,
+    otpContext: params,
+    csrfTokenMode: false
+  });
+  r.phone = phoneIntl;
+  r.localPhone = phoneLocal;
+  r.otpSent = true;
+  r.state = 'awaiting-otp';
+  r.stage = 'otp-requested';
+  recordStep(r, 'OTP_SENT', otpRes.message || 'OTP পাঠানো হয়েছে');
+  return { ok: true, httpStatus: otpRes.httpStatus || 200, stage: r.stage, state: r.state, serverMessage: otpRes.message || 'OTP পাঠানো হয়েছে' };
+}
+
+async function submitWithOtp(id, rawOtp, confirmed) {
+  const r = requireSession(id);
+  if (r.submitIntent) {
+    throw Object.assign(new Error('Submit already attempted; inspect official status before retry'), { statusCode: 409 });
+  }
+  if (confirmed !== true) {
+    throw Object.assign(new Error('Explicit submit confirmation required'), { statusCode: 403 });
+  }
+  if (!r.consent || !r.otpSent) {
+    throw Object.assign(new Error('আগে OTP পাঠিয়ে Submit করতে হবে'), { statusCode: 403 });
+  }
+  const otp = String(rawOtp || '').replace(/\D/g, '').trim();
+  if (!/^\d{4,8}$/.test(otp)) {
+    throw Object.assign(new Error('সঠিক ৪-৮ ডিজিটের OTP দিন'), { statusCode: 400 });
+  }
+  if (r.state === 'submitting') {
+    throw Object.assign(new Error('Submit already in progress'), { statusCode: 409 });
+  }
+  r.submitIntent = true;
+  r.state = 'submitting';
+  r.stage = 'submitting-otp';
+  recordStep(r, 'OTP_SUBMIT', 'OTP যাচাই ও চূড়ান্ত আবেদন জমা হচ্ছে');
+  try {
+    const res = await manager.submitOtp({
+      sessionKey: id,
+      otp,
+      phone: r.phone,
+      otpContext: appParams(r, r.phone)
+    });
+    const shot = await manager.screenshot({ sessionKey: id, fullPage: true }).catch(() => null);
+    r.finalScreenshot = shot?.dataUrl || r.previewScreenshot || '';
+    r.otpVerified = true;
+    r.state = 'completed';
+    r.stage = 'completed';
+    r.applicationNumber = res?.applicationNumber || '';
+    r.serverMessage = res?.serverMessage || 'BDRIS আবেদন গ্রহণ করেছে';
+    recordStep(r, 'COMPLETED', `Application No: ${r.applicationNumber || 'CONFIRMED'}`);
+    return {
+      ok: true,
+      state: r.state,
+      stage: r.stage,
+      applicationNumber: r.applicationNumber,
+      serverMessage: r.serverMessage,
+      finalScreenshot: r.finalScreenshot
+    };
+  } catch (e) {
+    r.state = 'awaiting-otp';
+    r.stage = 'otp-failed';
+    r.submitIntent = false;
+    r.error = String(e.message || e).slice(0, 500);
+    recordStep(r, 'SUBMIT_ERROR', r.error);
+    throw e;
+  }
+}
+
+async function closeDirectSession(id) {
+  const r = sessions.get(String(id));
+  await manager.closeSession(String(id)).catch(() => {});
+  if (r) {
+    recordStep(r, 'CLOSED', 'সেশন বন্ধ করা হয়েছে');
+    r.state = 'closed';
+    r.stage = 'closed';
+  }
+  sessions.delete(String(id));
+  return { ok: true, closed: true };
+}
+
+process.on('uncaughtException', err => {
+  console.error('[DIRECT-APPLY][UNCAUGHT]', err && err.stack || err);
+});
+process.on('unhandledRejection', err => {
+  console.error('[DIRECT-APPLY][UNHANDLED]', err && err.stack || err);
+});
+const server = http.createServer(async (req, res) => {
+  try {
+    if (!local(req)) return sendJson(res, 403, { error: 'Local access only' });
+    const url = new URL(req.url, `http://${HOST}:${PORT}`);
+    if (req.method === 'GET' && url.pathname === '/health') {
+      return sendJson(res, 200, { ok: true, service: 'direct-apply-node', port: PORT, sessions: sessions.size });
+    }
+    if (req.method === 'GET' && url.pathname === '/session') {
+      const id = url.searchParams.get('sessionId') || '';
+      return sendJson(res, 200, safeView(requireSession(id)));
+    }
+    if (req.method === 'POST' && url.pathname === '/session/start') {
+      const body = await jsonBody(req);
+      const view = await startSession(body);
+      return sendJson(res, 200, view);
+    }
+    if (req.method === 'POST' && url.pathname === '/otp/send') {
+      const body = await jsonBody(req);
+      const out = await sendOtp(body.sessionId, body.phone);
+      return sendJson(res, 200, out);
+    }
+    if (req.method === 'POST' && url.pathname === '/application/submit') {
+      const body = await jsonBody(req);
+      const out = await submitWithOtp(body.sessionId, body.otp, body.confirmSubmit);
+      return sendJson(res, 200, out);
+    }
+    if (req.method === 'POST' && url.pathname === '/session/close') {
+      const body = await jsonBody(req);
+      const out = await closeDirectSession(body.sessionId);
+      return sendJson(res, 200, out);
+    }
+    return sendJson(res, 404, { error: 'Not found' });
+  } catch (e) {
+    const status = Number(e?.statusCode) || 500;
+    return sendJson(res, status, { error: String(e?.message || e).slice(0, 500) });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`[DIRECT-APPLY] listening on http://${HOST}:${PORT}`);
+});

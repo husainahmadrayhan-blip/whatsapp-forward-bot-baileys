@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=path.join(__dirname,'V153-Engine','react-parser');
-const IDS=['gemini'];
-const MODELS={freellmapi:'auto:fast',gemini:'gemini-3.8-flash',groq:'llama-3.1-8b-instant',openrouter:'openrouter/free',mistral:'mistral-small-latest',cloudflare:'@cf/meta/llama-3.1-8b-instruct',sambanova:'Meta-Llama-3.3-70B-Instruct'};
+const IDS=['gemini','groq'];
+const MODELS={freellmapi:'auto:fast',gemini:'gemini-3.5-flash-lite',groq:'openai/gpt-oss-20b',openrouter:'openrouter/free',mistral:'mistral-small-latest',cloudflare:'@cf/meta/llama-3.1-8b-instruct',sambanova:'Meta-Llama-3.3-70B-Instruct'};
 function read(name){try{return fs.readFileSync(path.join(ROOT,name),'utf8').trim()}catch(error){if(error.code!=='ENOENT')console.warn('[AI CONFIG READ FAILED]',name,error.code);return ''}}
 function routerConfig(cfg={}){
  const u=new URL(cfg.baseUrl||'http://127.0.0.1:3001/v1');
@@ -53,8 +53,99 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
   return runTask({task,hasImages:images.length>0,legacyGeminiKey,operation:async(provider,key,cfg)=>{
    let url,body,headers={'Content-Type':'application/json'};
    if(provider==='gemini'){
-    url='https://generativelanguage.googleapis.com/v1beta/models/'+cfg.model+':generateContent';headers['x-goog-api-key']=key;
-    body={contents:[{parts:[{text:String(prompt||'')},...parts]}],generationConfig:{responseMimeType:'application/json',temperature:0}};
+    const geminiModels = Array.from(new Set([
+     String(process.env.GEMINI_MODEL || '').trim(),
+     cfg.model,
+     'gemini-3.5-flash-lite',
+     'gemini-3.7-flash',
+     'gemini-3.8-flash'
+    ].filter(Boolean)));
+    const gemTimeout = task === 'make-captcha' ? 20000 : Math.min(Number(cfg.timeoutMs || 150000), 45000);
+    let lastGeminiErr = null;
+    for (const mName of geminiModels) {
+     url = 'https://generativelanguage.googleapis.com/v1beta/models/' + mName + ':generateContent';
+     headers['x-goog-api-key'] = key;
+     body = { contents: [{ parts: [{ text: String(prompt || '') }, ...parts] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
+     let resp = null;
+     for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+       resp = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(gemTimeout), redirect: 'follow' });
+       if (resp.status !== 503 || attempt === 1) break;
+       log.warn('[AI GATEWAY] Gemini temporary 503 on ' + mName + '; retry ' + (attempt + 1) + '/1');
+       await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
+      } catch (fetchErr) {
+       lastGeminiErr = fetchErr;
+       resp = null;
+       log.warn('[AI GATEWAY] Gemini attempt ' + (attempt + 1) + ' failed on ' + mName + ': ' + (fetchErr?.name || fetchErr?.message || fetchErr));
+       if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 700));
+      }
+     }
+     if (!resp) continue;
+     if (!resp.ok) {
+      let detail = '';
+      try {
+       const raw = String(await resp.text()).slice(0, 5000);
+       let parsed;
+       try { parsed = JSON.parse(raw); } catch {}
+       detail = String(parsed?.error?.message || parsed?.error || raw).replaceAll(key, '[hidden]').replace(/(?:AIza|gsk_|sk-or-v1-)[A-Za-z0-9_-]+/g, '[hidden]').replace(/Bearer\s+[^\s<>]+/gi, 'Bearer [hidden]').replace(/<[^>]*>/g, ' ').replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 350);
+      } catch {}
+      const e = Error((detail || 'Provider HTTP error') + ' [model=' + mName + ']');
+      e.status = resp.status;
+      lastGeminiErr = e;
+      if ([404, 429, 500, 502, 503, 504].includes(resp.status) && mName !== geminiModels[geminiModels.length - 1]) {
+       log.warn('[AI GATEWAY] Gemini model ' + mName + ' returned ' + resp.status + '; trying next model');
+       continue;
+      }
+      throw e;
+     }
+     const json = await resp.json();
+     const text = (json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+     return parseJson(text);
+    }
+    throw (lastGeminiErr || Error('Gemini network/response timeout'));
+   }else if(provider==='groq'){
+    const groqModels = Array.from(new Set([
+     String(process.env.GROQ_MODEL || '').trim(),
+     cfg.model,
+     'openai/gpt-oss-20b',
+     'openai/gpt-oss-120b',
+     'qwen/qwen3.8-27b'
+    ].filter(Boolean)));
+    url='https://api.groq.com/openai/v1/chat/completions';
+    headers.Authorization='Bearer '+key;
+    const text=String(prompt||'')+'\nReturn one JSON object only. Copy source information exactly; never invent values. Unclear fields must be empty.';
+    const content=images.length?[{type:'text',text},...images.map(p=>{const i=p.inlineData||p.inline_data;return {type:'image_url',image_url:{url:'data:'+(i.mimeType||i.mime_type||'image/jpeg')+';base64,'+i.data}}})]:text;
+    let lastGroqErr = null;
+    for (const gm of groqModels) {
+     body={model:gm,messages:[{role:'user',content}],temperature:0,response_format:{type:'json_object'}};
+     let resp;
+     try {
+      resp=await fetchImpl(url,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(cfg.timeoutMs),redirect:'follow'});
+     } catch (err) {
+      lastGroqErr = err;
+      log.warn('[AI GATEWAY] Groq attempt failed on ' + gm + ': ' + (err?.name || err?.message || err));
+      continue;
+     }
+     if(!resp.ok){
+      let detail='';
+      try{const raw=String(await resp.text()).slice(0,8192);let parsed;try{parsed=JSON.parse(raw)}catch{}
+       detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:gsk_|sk-or-v1-|AIza)[A-Za-z0-9_-]+/gi,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f<>]/g,' ').trim().slice(0,350);
+      }catch{}
+      const hint={401:'Key গ্রহণ হয়নি',403:'Access blocked: account/IP/VPN/proxy যাচাই করুন',404:'Endpoint/model পাওয়া যায়নি',429:'Rate/quota limit; পরে চেষ্টা করুন',503:'Provider সাময়িক ব্যস্ত'}[resp.status]||'Provider response সমস্যা';
+      const requestId=String(resp.headers?.get?.('x-request-id')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
+      detail=hint+(detail?' | '+detail:'')+(requestId?' | request ID: '+requestId:'')+' [model='+gm+']';
+      const e=Error(detail||'Provider HTTP error');e.status=resp.status;lastGroqErr=e;
+      if([404,429,500,502,503,504].includes(resp.status) && gm!==groqModels[groqModels.length-1]){
+       log.warn('[AI GATEWAY] Groq model ' + gm + ' returned ' + resp.status + '; trying next model');
+       continue;
+      }
+      throw e;
+     }
+     const json=await resp.json();
+     const textOut=json.choices?.[0]?.message?.content;
+     return parseJson(textOut);
+    }
+    throw (lastGroqErr || Error('Groq network/response timeout'));
    }else{
     url=provider==='freellmapi'?cfg.baseUrl+'/chat/completions':provider==='groq'?'https://api.groq.com/openai/v1/chat/completions':provider==='openrouter'?'https://openrouter.ai/api/v1/chat/completions':provider==='mistral'?'https://api.mistral.ai/v1/chat/completions':provider==='sambanova'?'https://api.sambanova.ai/v1/chat/completions':'https://api.cloudflare.com/client/v4/accounts/'+cfg.accountId+'/ai/v1/chat/completions';
     headers.Authorization='Bearer '+key;
@@ -62,29 +153,23 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
     const content=images.length?[{type:'text',text},...images.map(p=>{const i=p.inlineData||p.inline_data;return {type:'image_url',image_url:{url:'data:'+(i.mimeType||i.mime_type||'image/jpeg')+';base64,'+i.data}}})]:text;
     body={model:cfg.model,messages:[{role:'user',content}],temperature:0};
     if(!['cloudflare','sambanova'].includes(provider))body.response_format={type:'json_object'};
+    const response=await fetchImpl(url,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(cfg.timeoutMs),redirect:provider==='freellmapi'?'error':'follow'});
+    if(!response.ok){
+     let detail='';
+     if(provider==='groq'){
+      try{const raw=String(await response.text()).slice(0,8192);let parsed;try{parsed=JSON.parse(raw)}catch{}
+       detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:gsk_|sk-or-v1-|AIza)[A-Za-z0-9_-]+/gi,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f<>]/g,' ').trim().slice(0,350);
+      }catch{}
+      const hint={401:'Key গ্রহণ হয়নি',403:'Access blocked: account/IP/VPN/proxy যাচাই করুন',404:'Endpoint/model পাওয়া যায়নি',429:'Rate/quota limit; পরে চেষ্টা করুন',503:'Provider সাময়িক ব্যস্ত'}[response.status]||'Provider response সমস্যা';
+      const requestId=String(response.headers?.get?.('x-request-id')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
+      detail=hint+(detail?' | '+detail:'')+(requestId?' | request ID: '+requestId:'');
+     }else{try{const raw=String(await response.text()).slice(0,5000);let parsed;try{parsed=JSON.parse(raw)}catch{};detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:AIza|gsk_|sk-or-v1-)[A-Za-z0-9_-]+/g,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,350);}catch{}}
+     const e=Error(detail||'Provider HTTP error');e.status=response.status;throw e;
+    }
+    const json=await response.json();
+    const textOut=json.choices?.[0]?.message?.content;
+    return parseJson(textOut);
    }
-   let response;
-   for(let attempt=0;attempt<(provider==='gemini'&&task!=='make-captcha'?3:1);attempt++){
-    response=await fetchImpl(url,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(cfg.timeoutMs),redirect:provider==='freellmapi'?'error':'follow'});
-    if(response.status!==503||attempt===2)break;
-    log.warn('[AI GATEWAY] Gemini temporary 503; retry '+(attempt+1)+'/2');
-    await new Promise(resolve=>setTimeout(resolve,1500*(attempt+1)));
-   }
-   if(!response.ok){
-    let detail='';
-    if(provider==='groq'){
-     try{const raw=String(await response.text()).slice(0,8192);let parsed;try{parsed=JSON.parse(raw)}catch{}
-      detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:gsk_|sk-or-v1-|AIza)[A-Za-z0-9_-]+/gi,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f<>]/g,' ').trim().slice(0,350);
-     }catch{}
-     const hint={401:'Key গ্রহণ হয়নি',403:'Access blocked: account/IP/VPN/proxy যাচাই করুন',404:'Endpoint/model পাওয়া যায়নি',429:'Rate/quota limit; পরে চেষ্টা করুন',503:'Provider সাময়িক ব্যস্ত'}[response.status]||'Provider response সমস্যা';
-     const requestId=String(response.headers?.get?.('x-request-id')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
-     detail=hint+(detail?' | '+detail:'')+(requestId?' | request ID: '+requestId:'');
-    }else{try{const raw=String(await response.text()).slice(0,5000);let parsed;try{parsed=JSON.parse(raw)}catch{};detail=String(parsed?.error?.message||parsed?.error||raw).replaceAll(key,'[hidden]').replace(/(?:AIza|gsk_|sk-or-v1-)[A-Za-z0-9_-]+/g,'[hidden]').replace(/Bearer\s+[^\s<>]+/gi,'Bearer [hidden]').replace(/<[^>]*>/g,' ').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,350);}catch{}}
-    const e=Error(detail||'Provider HTTP error');e.status=response.status;throw e;
-   }
-   const json=await response.json();
-   const text=provider==='gemini'?(json.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join(''):json.choices?.[0]?.message?.content;
-   return parseJson(text);
   }});
  }
  return {runTask,generateJson};
