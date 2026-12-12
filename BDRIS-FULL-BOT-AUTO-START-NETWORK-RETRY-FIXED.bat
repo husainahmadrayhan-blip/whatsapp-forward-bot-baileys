@@ -48,41 +48,11 @@ call "%THIS_BAT%" --run
 exit /b %ERRORLEVEL%
 
 :RUN_BOT
-if not exist "%MAIN_BAT%" exit /b 1
-if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
 cd /d "%~dp0"
-
-call :LOG "===== AUTO START RUNNER STARTED ====="
-call :LOG "Project folder: %~dp0"
-
-REM Start Windows WLAN service. Windows uses saved Wi-Fi auto-connect profiles.
-sc start WlanSvc >nul 2>&1
-
-if not "%WIFI_PROFILE%"=="" (
-    call :LOG "Requesting saved Wi-Fi profile: %WIFI_PROFILE%"
-    netsh wlan connect name="%WIFI_PROFILE%" >> "%LOG_FILE%" 2>&1
-)
-
-:WAIT_NETWORK
-call :CHECK_NETWORK
-if "%NETWORK_OK%"=="1" goto NETWORK_READY
-call :LOG "Internet not ready. Checking again in 15 seconds..."
-timeout /t 15 /nobreak >nul
-goto WAIT_NETWORK
-
-:NETWORK_READY
-call :LOG "Internet connection confirmed."
-
-:BOT_LOOP
-call :LOG "Starting RUN-ALL-WINDOWS.bat..."
-call "%MAIN_BAT%"
-set "BOT_EXIT=%ERRORLEVEL%"
-call :LOG "Bot launcher exited with code %BOT_EXIT%. Restarting in 15 seconds..."
-timeout /t 15 /nobreak >nul
-
-call :CHECK_NETWORK
-if not "%NETWORK_OK%"=="1" goto WAIT_NETWORK
-goto BOT_LOOP
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
+call :LOG "Legacy auto-start redirected to unified npm run dev."
+call npm run dev
+exit /b %ERRORLEVEL%
 
 :CHECK_NETWORK
 set "NETWORK_OK=0"

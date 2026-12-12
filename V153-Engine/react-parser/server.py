@@ -46,7 +46,7 @@ import freellmapi_config
 ROOT = Path(__file__).resolve().parent
 DEPLOY_MODE = os.environ.get('DEPLOY_MODE') == '1'
 HOST = os.environ.get('HOST', '0.0.0.0' if DEPLOY_MODE else '127.0.0.1')
-PORT = int(os.environ.get('PORT', '10000' if DEPLOY_MODE else '62529'))
+PORT = int(os.environ.get('PORT', '10000' if DEPLOY_MODE else '62829'))
 MAX_BYTES = 100_000
 VERSION='v59-playwright-live-status'
 DIRECT_APPLY_DIR=ROOT/'direct-apply-sessions'
@@ -606,7 +606,7 @@ def probe_provider_key(provider,key,transport=urlopen,account_id='',router_confi
     result={'provider':provider,'model':model,'modelAvailable':model in available,'modelsCount':len(available)}
     if provider=='gemini':
         # Model listing verifies the key; transient generateContent failures are not invalid keys.
-        candidates=list(dict.fromkeys([model,'gemini-2.5-flash-lite','gemini-2.5-flash']))
+        candidates=list(dict.fromkeys([model,'gemini-3.1-flash-lite','gemini-2.5-flash-lite']))
         transient=None
         for candidate in candidates:
             if candidate not in available: continue
@@ -713,7 +713,7 @@ def explicit_fallback(raw, result, warnings):
         match = re.match(r'^\s*(?:জন্ম\s*তারিখ|জন্মতারিখ|জন্ম\s*সাল|date\s*of\s*birth|birth\s*date|dob)\s*[:：ঃ=\-]?\s*(.*)$', line, re.I)
         if match and current_role=='person' and not result['person']['birthDate']:
             result['person']['birthDate'] = normalize_date(match.group(1))
-        match = re.match(r'^\s*(?:বাবা\s*[-–]?\s*মায়ের?\s*)?(?:কত\s*তম\s*সন্তান|সন্তান\s*(?:নং|নম্বর|ক্রম|সংখ্যা)?|child\s*(?:order|no|number))\s*[:：ঃ=\-]?\s*([০-৯0-9]+)(?:\s*(?:ম|য়|য়|তম|st|nd|rd|th))?(?=\s|$|[/,;])',line,re.I)
+        match = re.match(r'^\s*[★*♦️💠●▪•]*\s*(?:বাবা\s*[-–]?\s*মায়ের?\s*)?(?:কত\s*তম\s*সন্তান|সন্তান\s*(?:নং|নম্বর|ক্রম|সংখ্যা)?|child\s*(?:order|no|number))\s*[:：ঃ=\-]?\s*([০-৯0-9]+)(?:\s*(?:ম|য়|য়|তম|st|nd|rd|th))?(?=\s|$|[/,;])',line,re.I)
         if match and not result['person']['childOrder']:
             result['person']['childOrder'] = str(int(match.group(1).translate(BN_TO_ASCII)))
         for role, pattern in (
@@ -772,8 +772,7 @@ def validate(raw, extracted, use_rule_fallback=True):
         result['person'][field]=normalize_bn_name(result['person'][field])
     for role in ('father','mother'):
         result[role]['nameBn']=normalize_bn_name(result[role]['nameBn'])
-    if not result['person']['childOrder']:
-        result['person']['childOrder'] = '8'
+    # Never fabricate an applicant child-order value when the source is missing.
     return result,warnings
 
 def fill_parent_documents(raw, data):
@@ -1025,8 +1024,9 @@ def apply_fixed_output_rules(data):
     return data
 
 def parse_result(raw, data, warnings, method, missing, geo_hints=None):
-    # Apply the same user-approved defaults on every response path.
-    data['person']['childOrder'] = data['person'].get('childOrder') or '8'
+    # Established application default: use child order 8 when source has no valid explicit value.
+    order = str(data['person'].get('childOrder') or '').translate(BN_TO_ASCII).strip()
+    data['person']['childOrder'] = order if re.fullmatch(r'(?:[1-9]|1[01])', order) else '8'
     data['father']['nationality'] = '1'
     data['mother']['nationality'] = '1'
     if (data['father'].get('nameBn') or data['father'].get('nameEn')) and not re.search(
@@ -1214,7 +1214,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body,dict) or not isinstance(body.get('data'),dict):return self.respond(400,{'error':'Validated application JSON required'})
                 sid=uuid.uuid4().hex
                 apply_parent_text_to_data(body['data'],body)
-                rec={'id':sid,'createdAt':datetime.now().astimezone().isoformat(),'updatedAt':datetime.now().astimezone().isoformat(),'status':'prepared','currentStage':'data-validated','applicationNumber':'','error':'','data':body['data'],'consent':bool(body.get('consent')),'files':{},'reviewed':False,'browserStarted':False,'otpSent':False,'otpVerified':False,'officialDocs':{},'applicationResult':None,'submitIntent':False,'stageHistory':[{'stage':'data-validated','at':datetime.now().astimezone().isoformat()}]}
+                rec={'id':sid,'createdAt':datetime.now().astimezone().isoformat(),'updatedAt':datetime.now().astimezone().isoformat(),'status':'prepared','currentStage':'data-validated','applicationNumber':'','error':'','data':body['data'],'raw':str(body.get('raw') or ''),'consent':bool(body.get('consent')),'files':{},'reviewed':False,'browserStarted':False,'otpSent':False,'otpVerified':False,'officialDocs':{},'applicationResult':None,'submitIntent':False,'stageHistory':[{'stage':'data-validated','at':datetime.now().astimezone().isoformat()}]}
                 with DIRECT_APPLY_LOCK:DIRECT_APPLY_SESSIONS[sid]=rec
                 return self.respond(201,{k:v for k,v in rec.items() if k!='files'})
             except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
@@ -1233,6 +1233,12 @@ class Handler(BaseHTTPRequestHandler):
                     if not rec:return self.respond(404,{'error':'Session not found'})
                     if rec.get('browserStarted') or rec.get('submitIntent'):return self.respond(409,{'error':'Review locked after Playwright starts; create a new session to change data'})
                     apply_parent_text_to_data(data,body)
+                    submitted_raw=body.get('raw')
+                    if submitted_raw is not None:
+                        if not isinstance(submitted_raw,str) or len(submitted_raw.encode('utf-8'))>MAX_BYTES:
+                            return self.respond(400,{'error':'??? ????? Format ???? ?? ?? ?????? ???? ????????'})
+                        if submitted_raw.strip(): rec['raw']=submitted_raw
+                    print('[DIRECT APPLY RAW] stage=review session=%s rawLength=%s' % (sid[:8],len(str(rec.get('raw') or ''))),flush=True)
                     rec['data']=data;rec['consent']=consent;rec['reviewed']=consent
                     rec['reviewedAt']=datetime.now().astimezone().isoformat()
                     rec['status']='reviewed' if consent else 'review-pending'
@@ -1281,7 +1287,7 @@ class Handler(BaseHTTPRequestHandler):
                 for kind in ('parent','medical'):
                     meta=files[kind];raw=Path(meta['path']).read_bytes()
                     docs_payload.append({'kind':kind,'filename':meta['filename'],'contentType':meta['contentType'],'dataBase64':base64.b64encode(raw).decode('ascii')})
-                payload={'sessionId':sid,'data':rec['data'],'consent':True,'documents':docs_payload,'officeAddressType':str(body.get('officeAddressType','BIRTHPLACE'))}
+                payload={'sessionId':sid,'data':rec['data'],'raw':rec.get('raw',''),'consent':True,'documents':docs_payload,'officeAddressType':str(body.get('officeAddressType','BIRTHPLACE'))}
                 status,result=_direct_apply_node_request('/session/start','POST',payload,timeout=150)
                 if status>=300:
                     with DIRECT_APPLY_LOCK:
@@ -1441,7 +1447,7 @@ class Handler(BaseHTTPRequestHandler):
                     local_port=self.server.server_address[1]
                     payload=json.dumps({'raw':raw,'provider':internal_provider,'useLocalSavedKey':True,'addressMode':'plain'},ensure_ascii=False).encode('utf-8')
                     request=Request(f'http://127.0.0.1:{local_port}/api/parse',data=payload,headers={'Content-Type':'application/json','Origin':f'http://127.0.0.1:{local_port}'},method='POST')
-                    with urlopen(request,timeout=16) as response: parsed=json.loads(response.read().decode('utf-8'))
+                    with urlopen(request,timeout=65) as response: parsed=json.loads(response.read().decode('utf-8'))
                     if not isinstance(parsed,dict) or not isinstance(parsed.get('data'),dict):
                         return self.respond(502,{'error':'Parser থেকে যাচাইযোগ্য JSON পাওয়া যায়নি'})
                     data=parsed['data']
@@ -1460,7 +1466,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(502,{'error':'Local Parser ব্যর্থ: '+str(error)[:240]})
         # Parser execution may be called by the paired Bot over Tailscale using
         # the shared bearer token. Review/admin/key-management APIs remain local-only.
-        is_remote_parse = path == '/api/parse' and self._is_trusted_remote_api_client()
+        is_remote_parse = path in ('/api/parse','/api/hybrid-review') and self._is_trusted_remote_api_client()
         if not public_review and not self._is_local_client() and not is_remote_parse:
             return self.respond(403, {'error':'শুধু local PC অথবা authenticated Bot Parser API অনুমোদিত'})
         if path == '/api/reviews' or re.fullmatch(r'/api/reviews/[A-Za-z0-9_-]{20,80}/(?:approve|approve-auto)',path):
@@ -1530,6 +1536,78 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as error:
                 print('Review database error:',type(error).__name__,flush=True)
                 return self.respond(503,{'error':'Review database সংযোগ হয়নি'})
+        if path == '/api/hybrid-review':
+            self._parse_started=time.monotonic();self._parse_trace=uuid.uuid4().hex[:12]
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<1 or length>MAX_BYTES:return self.respond(413,{'error':'ইনপুটের আকার সীমার বাইরে'})
+                body=json.loads(self.rfile.read(length))
+                raw=body.get('raw')
+                if not isinstance(raw,str) or not raw.strip():return self.respond(400,{'error':'মূল Format দিন'})
+                original_raw=raw
+                raw=re.sub(r'[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]','',raw)
+                # Isolated Hybrid Test: Local Rules remains the base; AI may review only these seven fields.
+                hybrid_fields=('person.nameBn','person.nameEn','person.birthDate',
+                               'father.nameBn','father.nameEn','mother.nameBn','mother.nameEn')
+                extracted,missing=rules_extract(raw)
+                extracted,assist_meta=local_rules_assist(raw,extracted)
+                data,warnings=validate(raw,extracted,use_rule_fallback=True)
+                fill_parent_documents(raw,data)
+                local_candidates={
+                    'person.nameBn':' '.join(x for x in (data['person'].get('firstNameBn',''),data['person'].get('lastNameBn','')) if x).strip(),
+                    'person.nameEn':' '.join(x for x in (data['person'].get('firstNameEn',''),data['person'].get('lastNameEn','')) if x).strip(),
+                    'person.birthDate':str(data['person'].get('birthDate') or ''),
+                    'father.nameBn':str(data['father'].get('nameBn') or ''),
+                    'father.nameEn':str(data['father'].get('nameEn') or ''),
+                    'mother.nameBn':str(data['mother'].get('nameBn') or ''),
+                    'mother.nameEn':str(data['mother'].get('nameEn') or ''),
+                }
+                key=body.get('apiKey') or os.environ.get('GEMINI_API_KEY','')
+                key_path=ROOT/'gemini-key.local'
+                if not key and key_path.is_file():key=key_path.read_text(encoding='utf-8').strip()
+                accepted,rejected={},[]
+                ai_error=''
+                if not isinstance(key,str) or not key.strip():
+                    ai_error='Gemini API key পাওয়া যায়নি; Local Rules-এর ফল অপরিবর্তিত রাখা হয়েছে'
+                else:
+                    try:
+                        accepted,rejected=gemini_extract(raw,key.strip(),trace_id=self._parse_trace,requested_fields=hybrid_fields)
+                    except Exception as error:
+                        ai_error='Gemini Review ব্যর্থ: '+str(error)[:220]
+                # Merge only source-validated values returned by Gemini; absent/ambiguous values never erase Local Rules.
+                for path_name,value in accepted.items():
+                    if path_name not in hybrid_fields or not isinstance(value,str) or not value.strip():continue
+                    role,field=path_name.split('.',1);value=value.strip()
+                    if path_name=='person.nameBn':
+                        data['person']['firstNameBn'],data['person']['lastNameBn']=split_name(normalize_bn_name(value))
+                    elif path_name=='person.nameEn':
+                        data['person']['firstNameEn'],data['person']['lastNameEn']=split_name(value)
+                    elif path_name=='person.birthDate':
+                        normalized=groq_day(value)
+                        if normalized:data['person']['birthDate']=normalized
+                    elif role in ('father','mother') and field in ('nameBn','nameEn'):
+                        data[role][field]=normalize_bn_name(value) if field=='nameBn' else value
+                result=parse_result(raw,data,warnings,'hybrid-review',missing)
+                result['localRules']={'assist':assist_meta}
+                result['hybridReview']={
+                    'mode':'isolated-seven-field-test',
+                    'fields':list(hybrid_fields),
+                    'localCandidates':local_candidates,
+                    'aiAccepted':sorted(accepted.keys()),
+                    'aiRejected':sorted(rejected),
+                    'aiError':ai_error,
+                    'mergePolicy':'source-validated corrections only; blank/ambiguous AI values do not overwrite Local Rules'
+                }
+                result['providerStatus']='Hybrid Review Test: Local Rules base + Gemini source-validated review'
+                if ai_error:result['warnings'].append(ai_error)
+                _record_ai_usage('hybrid-review',original_raw,'success' if accepted else ('failed' if ai_error else 'success'),
+                                 'accepted_fields='+str(len(accepted))+(('; '+ai_error) if ai_error else ''))
+                return self.respond(200,result)
+            except (ValueError,TypeError,KeyError) as error:
+                return self.respond(400,{'error':str(error)})
+            except Exception as error:
+                print('[HYBRID REVIEW ERROR '+self._parse_trace+'] '+type(error).__name__+': '+str(error)[:240],flush=True)
+                return self.respond(500,{'error':'Hybrid Review Test ব্যর্থ; পুরোনো Parser Flow অপরিবর্তিত আছে'})
         if urlsplit(self.path).path == '/api/provider/test':
             try:
                 length=int(self.headers.get('Content-Length','0'))
@@ -1618,6 +1696,11 @@ class Handler(BaseHTTPRequestHandler):
                             accepted,rejected=gemini_extract(raw,key.strip(),trace_id=self._parse_trace)
                         elif provider=='groq':
                             accepted,rejected=groq_extract(raw,paths,key.strip())
+                        elif provider=='openrouter':
+                            accepted,rejected=openrouter_extract(raw,paths,key.strip())
+                        elif provider in ('mistral','cloudflare','sambanova','freellmapi'):
+                            account_id=(ROOT/'cloudflare-account.local').read_text(encoding='utf-8').strip() if provider=='cloudflare' and (ROOT/'cloudflare-account.local').is_file() else ''
+                            accepted,rejected=compatible_extract(raw,key.strip(),provider,account_id=account_id)
                         elif provider=='deepseek-ext':
                             accepted,rejected=deepseek_ext_extract(raw,key.strip())
                         else:
@@ -1746,10 +1829,10 @@ if __name__ == '__main__':
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError as error:
-        if not DEPLOY_MODE and PORT == 62529:
+        if not DEPLOY_MODE and PORT == 62829:
             raise SystemExit(
-                'Dashboard port 62529 is already in use. Close the older React Parser '
-                'server (or identify its PID with: netstat -ano | findstr :62529), '
+                'Dashboard port 62829 is already in use. Close the older React Parser '
+                'server (or identify its PID with: netstat -ano | findstr :62829), '
                 'then start this server again. The app will not silently switch ports.'
             ) from error
         raise

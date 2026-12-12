@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const ocrUsage=require('./ocr_usage_tracker');
 const ROOT=path.join(__dirname,'V153-Engine','react-parser');
 const IDS=['gemini','groq'];
 const MODELS={freellmapi:'auto:fast',gemini:'gemini-3.5-flash-lite',groq:'openai/gpt-oss-20b',openrouter:'openrouter/free',mistral:'mistral-small-latest',cloudflare:'@cf/meta/llama-3.1-8b-instruct',sambanova:'Meta-Llama-3.3-70B-Instruct'};
@@ -18,7 +19,7 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
  const states=new Map(),lastSuccess=new Map();let reportedSignature='';
  async function runTask({task='format',hasImages=false,legacyGeminiKey='',operation}){
   const cfg=settingsProvider(),selected=cfg.selected;
-  const order=selected==='rules'&&task==='format'?[]:IDS.includes(selected)?[selected]:IDS;
+  const order=hasImages?['gemini']:(selected==='rules'&&task==='format'?[]:IDS.includes(selected)?[selected]:IDS);
   const signature=crypto.createHash('sha256').update(JSON.stringify([selected,cfg.keys,cfg.accountId,cfg.freellmapi,legacyGeminiKey])).digest('hex');
   if(signature!==reportedSignature){reportedSignature=signature;log.log('[AI CONFIG] selected='+selected+' configured='+IDS.filter(p=>String(cfg.keys?.[p]||'').trim()).join(',')+' (live settings)');}
   const healthy=lastSuccess.get(task);
@@ -50,16 +51,21 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
  }
  async function generateJson({task='json',prompt,parts=[],legacyGeminiKey=''}){
   const images=imageParts(parts);
-  return runTask({task,hasImages:images.length>0,legacyGeminiKey,operation:async(provider,key,cfg)=>{
+  if(images.length) ocrUsage.recordImageJob(task,images.length);
+  try {
+  const result=await runTask({task,hasImages:images.length>0,legacyGeminiKey,operation:async(provider,key,cfg)=>{
    let url,body,headers={'Content-Type':'application/json'};
    if(provider==='gemini'){
+    // Gemini 2.5 Flash was retired. Ignore stale GEMINI_OCR_MODEL overrides
+    // that point to retired model IDs and use currently supported OCR-capable models.
+    const configuredGeminiModel = String(process.env.GEMINI_OCR_MODEL || '').trim();
     const geminiModels = Array.from(new Set([
-     String(process.env.GEMINI_MODEL || '').trim(),
+     configuredGeminiModel,
      cfg.model,
      'gemini-3.5-flash-lite',
-     'gemini-3.7-flash',
-     'gemini-3.8-flash'
-    ].filter(Boolean)));
+     'gemini-3.1-flash-lite',
+     'gemini-2.5-flash-lite'
+    ].filter(Boolean))).filter(m => !/^gemini-2\.5-flash$/i.test(m));
     const gemTimeout = task === 'make-captcha' ? 20000 : Math.min(Number(cfg.timeoutMs || 150000), 45000);
     let lastGeminiErr = null;
     for (const mName of geminiModels) {
@@ -82,6 +88,7 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
      }
      if (!resp) continue;
      if (!resp.ok) {
+      if(images.length) ocrUsage.recordAiAttempt({task,model:mName,outcome:'failed'});
       let detail = '';
       try {
        const raw = String(await resp.text()).slice(0, 5000);
@@ -100,7 +107,8 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
      }
      const json = await resp.json();
      const text = (json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-     return parseJson(text);
+     try { const parsed=parseJson(text); if(images.length) ocrUsage.recordAiAttempt({task,model:mName,outcome:'success'}); return parsed; }
+     catch(parseErr) { if(images.length) ocrUsage.recordAiAttempt({task,model:mName,outcome:'failed'}); throw parseErr; }
     }
     throw (lastGeminiErr || Error('Gemini network/response timeout'));
    }else if(provider==='groq'){
@@ -171,6 +179,9 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
     return parseJson(textOut);
    }
   }});
+  if(images.length) ocrUsage.recordAiJobResult(task,'success');
+  return result;
+  } catch(error) { if(images.length) ocrUsage.recordAiJobResult(task,'failed'); throw error; }
  }
  return {runTask,generateJson};
 }

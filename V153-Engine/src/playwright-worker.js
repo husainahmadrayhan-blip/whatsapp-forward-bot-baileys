@@ -5,7 +5,7 @@
 const { PlaywrightBrowserManager } = require('./playwright-browser-manager');
 
 const METHODS = new Set([
-  'discardExistingSessions', 'startApplication', 'dispatch', 'uploadFile',
+  'discardExistingSessions', 'restorePersistedSessions', 'startApplication', 'dispatch', 'uploadFile',
   'finalizePreview', 'createManualOtpKeeper', 'sendOtp', 'submitOtp', 'screenshot', 'status',
   'closeSession', 'close', 'ensureKeeperSession', 'refreshKeeperCsrf'
 ]);

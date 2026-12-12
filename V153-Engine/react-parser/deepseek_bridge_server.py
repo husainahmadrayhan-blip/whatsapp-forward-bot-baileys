@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 BRIDGE_HOST = '127.0.0.1'
-BRIDGE_PORT = 62534
+BRIDGE_PORT = 62834
 ROOT = Path(__file__).resolve().parent
 TOKEN_FILE = ROOT / 'deepseek-ext-key.local'
 

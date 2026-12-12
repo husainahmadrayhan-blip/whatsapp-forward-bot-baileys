@@ -10,7 +10,7 @@ const DIRECT_APPLY_TTL_MS = 2 * 60 * 60 * 1000;
 
 function logStep(id, step, detail = '') {
   const shortId = String(id || '').slice(0, 8) || 'system';
-  const suffix = detail ? ` — ${detail}` : '';
+  const suffix = detail ? ` â€” ${detail}` : '';
   console.log(`[DIRECT-APPLY][${shortId}] ${step}${suffix}`);
 }
 
@@ -23,7 +23,7 @@ const manager = new PlaywrightBrowserManager({
     if (event.type === 'BDRIS_DOCUMENT_READY') {
       r.documentReady = true;
       r.stage = 'document-ready';
-      logStep(key, 'DOCUMENT_READY', 'BDRIS ডকুমেন্ট পেজ প্রস্তুত');
+      logStep(key, 'DOCUMENT_READY', 'BDRIS à¦¡à¦•à§à¦®à§‡à¦¨à§à¦Ÿ à¦ªà§‡à¦œ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤');
     } else if (event.type === 'BDRIS_STAGE_ERROR') {
       r.lastBridgeError = String(event.message || 'BDRIS stage error').slice(0, 700);
       r.error = r.lastBridgeError;
@@ -83,7 +83,7 @@ function safeView(r) {
 
 function recordStep(r, step, detail = '') {
   if (!r) return;
-  const line = `[${new Date().toLocaleTimeString('en-GB', { hour12: false })}] ${step}${detail ? ' — ' + detail : ''}`;
+  const line = `[${new Date().toLocaleTimeString('en-GB', { hour12: false })}] ${step}${detail ? ' â€” ' + detail : ''}`;
   r.stepLogs = Array.isArray(r.stepLogs) ? [...r.stepLogs.slice(-39), line] : [line];
   r.updatedAt = new Date().toISOString();
   logStep(r.id, step, detail);
@@ -133,14 +133,14 @@ function normalizePhone(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('880') && digits.length === 13) return '+' + digits;
   if (digits.startsWith('01') && digits.length === 11) return '+88' + digits;
-  throw Object.assign(new Error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর (01XXXXXXXXX) দিন'), { statusCode: 400 });
+  throw Object.assign(new Error('à¦¸à¦ à¦¿à¦• à§§à§§ à¦¸à¦‚à¦–à§à¦¯à¦¾à¦° à¦¬à¦¾à¦‚à¦²à¦¾à¦¦à§‡à¦¶à¦¿ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° (01XXXXXXXXX) à¦¦à¦¿à¦¨'), { statusCode: 400 });
 }
 
 function localPhone(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('880') && digits.length === 13) return digits.slice(2);
   if (digits.startsWith('01') && digits.length === 11) return digits;
-  throw Object.assign(new Error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর (01XXXXXXXXX) দিন'), { statusCode: 400 });
+  throw Object.assign(new Error('à¦¸à¦ à¦¿à¦• à§§à§§ à¦¸à¦‚à¦–à§à¦¯à¦¾à¦° à¦¬à¦¾à¦‚à¦²à¦¾à¦¦à§‡à¦¶à¦¿ à¦®à§‹à¦¬à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦° (01XXXXXXXXX) à¦¦à¦¿à¦¨'), { statusCode: 400 });
 }
 
 function sameAddress(a, b) {
@@ -202,33 +202,56 @@ function sleep(ms) {
 
 async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
   const deadline = Date.now() + timeoutMs;
+  let stableReadyChecks = 0;
   while (Date.now() < deadline) {
     const r = sessions.get(id);
     if (r?.lastBridgeError) throw new Error(r.lastBridgeError);
     const pwSession = manager.sessions.get(id);
     if (pwSession?.lastError) throw new Error(pwSession.lastError);
-    if (pwSession?.page && !pwSession.page.isClosed()) {
-      const readyState = await pwSession.page
-        .evaluate(() => {
-          const hasInput = !!document.querySelector("input[type='file'][name='files'],input[type='file']");
-          const hasSelect = !!document.querySelector("select.attchment-type-upload");
-          return hasInput && (hasSelect || hasInput);
-        })
-        .catch(() => false);
-      if (readyState) {
-        await sleep(1200);
-        if (r) r.documentReady = true;
-        return true;
+
+    // Match the WhatsApp Bot gate: the content bridge must explicitly report
+    // BDRIS_DOCUMENT_READY after its complete form/address flow and
+    // openAttachmentsWhenReady() have finished. A generic file input alone
+    // can exist before the actual document step is ready.
+    if (pwSession?.state === 'documents' && pwSession?.page && !pwSession.page.isClosed()) {
+      const dom = await pwSession.page.evaluate(() => {
+        const input = document.querySelector("input[type='file'][name='files'],input[type='file']");
+        return {
+          hasFileInput: !!input,
+          inputCount: document.querySelectorAll("input[type='file']").length,
+          url: location.href
+        };
+      }).catch(() => ({ hasFileInput: false, inputCount: 0, url: '' }));
+      if (dom.hasFileInput) {
+        stableReadyChecks++;
+        if (stableReadyChecks >= 2) {
+          if (r) {
+            r.documentReady = true;
+            r.documentReadyAt = new Date().toISOString();
+          }
+          logStep(id, 'DOCUMENT_READY_CONFIRMED', 'Bot-এর BDRIS_DOCUMENT_READY signal + file input দুইবার যাচাই হয়েছে');
+          return true;
+        }
+      } else {
+        stableReadyChecks = 0;
       }
+    } else {
+      stableReadyChecks = 0;
     }
     await sleep(350);
   }
-  throw new Error('BDRIS ডকুমেন্ট আপলোড পেজ ৯৫ সেকেন্ডেও প্রস্তুত হয়নি');
-}async function startSession(b) {
+  const pwSession = manager.sessions.get(id);
+  throw new Error(pwSession?.state === 'documents'
+    ? 'BDRIS_DOCUMENT_READY signal এসেছে, কিন্তু file input পাওয়া যায়নি'
+    : 'BDRIS-এর BDRIS_DOCUMENT_READY signal ৯৫ সেকেন্ডেও আসেনি; নিরাপত্তার জন্য ডকুমেন্ট Upload শুরু করা হয়নি');
+}
+async function startSession(b) {
   const id = String(b.sessionId || '');
   if (!id) throw Object.assign(new Error('sessionId required'), { statusCode: 400 });
   if (sessions.has(id)) throw Object.assign(new Error('Session already exists'), { statusCode: 409 });
   const data = b.data;
+  const sourceRaw = typeof b.raw === 'string' ? b.raw : '';
+  console.log(`[DIRECT-APPLY RAW] stage=node-start session=${id.slice(0,8)} rawLength=${sourceRaw.length}`);
   if (!data || typeof data !== 'object' || !data.person) {
     throw Object.assign(new Error('Application JSON with person object required'), { statusCode: 400 });
   }
@@ -239,7 +262,7 @@ async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
   const queue = incomingDocs.map((doc, idx) => {
     const buf = Buffer.from(String(doc.dataBase64 || ''), 'base64');
     if (!buf.length || buf.length > 2 * 1024 * 1024) {
-      throw Object.assign(new Error(`Document ${idx + 1} খালি অথবা ২ MB-এর বেশি`), { statusCode: 413 });
+      throw Object.assign(new Error(`Document ${idx + 1} à¦–à¦¾à¦²à¦¿ à¦…à¦¥à¦¬à¦¾ à§¨ MB-à¦à¦° à¦¬à§‡à¦¶à¦¿`), { statusCode: 413 });
     }
     return {
       kind: doc.kind || (idx === 0 ? 'parent' : 'medical'),
@@ -283,21 +306,21 @@ async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
     error: ''
   };
   sessions.set(id, r);
-  recordStep(r, 'QUEUE_READY', `${queue.length}টি ডকুমেন্ট প্রস্তুত (অফিস ঠিকানা: ${officeAddressType})`);
+  recordStep(r, 'QUEUE_READY', `${queue.length}à¦Ÿà¦¿ à¦¡à¦•à§à¦®à§‡à¦¨à§à¦Ÿ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ (à¦…à¦«à¦¿à¦¸ à¦ à¦¿à¦•à¦¾à¦¨à¦¾: ${officeAddressType})`);
 
   try {
-    recordStep(r, 'PLAYWRIGHT_START', 'বটের Playwright ইঞ্জিন দিয়ে হোমপেজ ও ফর্ম ফিলাপ শুরু হচ্ছে');
+    recordStep(r, 'PLAYWRIGHT_START', 'à¦¬à¦Ÿà§‡à¦° Playwright à¦‡à¦žà§à¦œà¦¿à¦¨ à¦¦à¦¿à§Ÿà§‡ à¦¹à§‹à¦®à¦ªà§‡à¦œ à¦“ à¦«à¦°à§à¦® à¦«à¦¿à¦²à¦¾à¦ª à¦¶à§à¦°à§ à¦¹à¦šà§à¦›à§‡');
     const view = await manager.startApplication({
       sessionKey: id,
       json: payloadData,
-      raw: '',
+      raw: sourceRaw,
       officeType: officeAddressType
     });
 
     r.stage = 'waiting-document-page';
-    recordStep(r, 'FORM_FILL_AND_ADDRESS', 'ব্যক্তিগত, পিতা-মাতা ও ঠিকানা পূরণ ও পরবর্তী ধাপ চলছে');
+    recordStep(r, 'FORM_FILL_AND_ADDRESS', 'à¦¬à§à¦¯à¦•à§à¦¤à¦¿à¦—à¦¤, à¦ªà¦¿à¦¤à¦¾-à¦®à¦¾à¦¤à¦¾ à¦“ à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦ªà§‚à¦°à¦£ à¦“ à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦§à¦¾à¦ª à¦šà¦²à¦›à§‡');
     await waitUntilDocumentPageReady(id, Number(b.fillTimeoutMs || 95000));
-    recordStep(r, 'DOCUMENT_PAGE_READY', 'ডকুমেন্ট আপলোড সেকশন ও ড্রপডাউন প্রস্তুত');
+    recordStep(r, 'DOCUMENT_PAGE_READY', 'à¦¡à¦•à§à¦®à§‡à¦¨à§à¦Ÿ à¦†à¦ªà¦²à§‹à¦¡ à¦¸à§‡à¦•à¦¶à¦¨ à¦“ à¦¡à§à¦°à¦ªà¦¡à¦¾à¦‰à¦¨ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤');
 
     const pwSession = manager.sessions.get(id);
     if (pwSession?.page && !pwSession.page.isClosed()) {
@@ -324,7 +347,7 @@ async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
     for (let i = 0; i < r.documentQueue.length; i++) {
       const item = r.documentQueue[i];
       item.status = 'uploading';
-      recordStep(r, `UPLOAD_DOC_${i + 1}`, `${item.filename} (${item.kind}) আপলোড হচ্ছে`);
+      recordStep(r, `UPLOAD_DOC_${i + 1}`, `${item.filename} (${item.kind}) à¦†à¦ªà¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡`);
       await manager.uploadFile({
         sessionKey: id,
         base64: item.data.toString('base64'),
@@ -341,13 +364,13 @@ async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
         contentType: item.contentType,
         data: item.data
       };
-      recordStep(r, `UPLOAD_DOC_${i + 1}_DONE`, `${item.filename} আপলোড সম্পন্ন`);
+      recordStep(r, `UPLOAD_DOC_${i + 1}_DONE`, `${item.filename} à¦†à¦ªà¦²à§‹à¦¡ à¦¸à¦®à§à¦ªà¦¨à§à¦¨`);
     }
     r.documentsUploaded = true;
     r.stage = 'documents-uploaded';
 
     r.stage = 'opening-preview';
-    recordStep(r, 'PREVIEW_OPENING', 'Preview / OTP পেজ প্রস্তুত হচ্ছে');
+    recordStep(r, 'PREVIEW_OPENING', 'Preview / OTP à¦ªà§‡à¦œ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦¹à¦šà§à¦›à§‡');
     const year = Number(String(r.data?.person?.birthDate || '').split(/[/-]/).pop());
     const relation = year && year <= 2007 ? 'SELF' : 'OTHERS';
     await manager.finalizePreview({ sessionKey: id, relation });
@@ -355,7 +378,7 @@ async function waitUntilDocumentPageReady(id, timeoutMs = 95000) {
     const shot = await manager.screenshot({ sessionKey: id, fullPage: true }).catch(() => null);
     r.previewReady = true;
     r.previewScreenshot = shot?.dataUrl || '';
-    recordStep(r, 'PREVIEW_READY', 'Preview স্ক্রিনশট ও মোবাইল OTP ধাপ প্রস্তুত');
+    recordStep(r, 'PREVIEW_READY', 'Preview à¦¸à§à¦•à§à¦°à¦¿à¦¨à¦¶à¦Ÿ à¦“ à¦®à§‹à¦¬à¦¾à¦‡à¦² OTP à¦§à¦¾à¦ª à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤');
 
     if (pwSession?.context && pwSession?.page && !pwSession.page.isClosed()) {
       const cookies = await pwSession.context.cookies().catch(() => []);
@@ -397,15 +420,15 @@ async function sendOtp(id, rawPhone) {
   const r = requireSession(id);
   if (!r.consent) throw Object.assign(new Error('Review/consent required'), { statusCode: 403 });
   if (!r.previewReady && !r.documentsUploaded && !['awaiting-phone', 'awaiting-otp'].includes(r.state)) {
-    throw Object.assign(new Error('আগে Preview ধাপ প্রস্তুত হতে হবে'), { statusCode: 409 });
+    throw Object.assign(new Error('à¦†à¦—à§‡ Preview à¦§à¦¾à¦ª à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦¹à¦¤à§‡ à¦¹à¦¬à§‡'), { statusCode: 409 });
   }
   if (!['awaiting-phone', 'awaiting-otp'].includes(r.state)) {
-    throw Object.assign(new Error('OTP session ready নয়'), { statusCode: 409 });
+    throw Object.assign(new Error('OTP session ready à¦¨à§Ÿ'), { statusCode: 409 });
   }
   const phoneIntl = normalizePhone(rawPhone);
   const phoneLocal = localPhone(rawPhone);
   const params = appParams(r, phoneIntl);
-  recordStep(r, 'OTP_SEND', `${phoneLocal} নম্বরে OTP অনুরোধ পাঠানো হচ্ছে`);
+  recordStep(r, 'OTP_SEND', `${phoneLocal} à¦¨à¦®à§à¦¬à¦°à§‡ OTP à¦…à¦¨à§à¦°à§‹à¦§ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à¦šà§à¦›à§‡`);
   const otpRes = await manager.sendOtp({
     sessionKey: id,
     phone: phoneLocal,
@@ -417,8 +440,8 @@ async function sendOtp(id, rawPhone) {
   r.otpSent = true;
   r.state = 'awaiting-otp';
   r.stage = 'otp-requested';
-  recordStep(r, 'OTP_SENT', otpRes.message || 'OTP পাঠানো হয়েছে');
-  return { ok: true, httpStatus: otpRes.httpStatus || 200, stage: r.stage, state: r.state, serverMessage: otpRes.message || 'OTP পাঠানো হয়েছে' };
+  recordStep(r, 'OTP_SENT', otpRes.message || 'OTP à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡');
+  return { ok: true, httpStatus: otpRes.httpStatus || 200, stage: r.stage, state: r.state, serverMessage: otpRes.message || 'OTP à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à§Ÿà§‡à¦›à§‡' };
 }
 
 async function submitWithOtp(id, rawOtp, confirmed) {
@@ -430,11 +453,11 @@ async function submitWithOtp(id, rawOtp, confirmed) {
     throw Object.assign(new Error('Explicit submit confirmation required'), { statusCode: 403 });
   }
   if (!r.consent || !r.otpSent) {
-    throw Object.assign(new Error('আগে OTP পাঠিয়ে Submit করতে হবে'), { statusCode: 403 });
+    throw Object.assign(new Error('à¦†à¦—à§‡ OTP à¦ªà¦¾à¦ à¦¿à§Ÿà§‡ Submit à¦•à¦°à¦¤à§‡ à¦¹à¦¬à§‡'), { statusCode: 403 });
   }
   const otp = String(rawOtp || '').replace(/\D/g, '').trim();
   if (!/^\d{4,8}$/.test(otp)) {
-    throw Object.assign(new Error('সঠিক ৪-৮ ডিজিটের OTP দিন'), { statusCode: 400 });
+    throw Object.assign(new Error('à¦¸à¦ à¦¿à¦• à§ª-à§® à¦¡à¦¿à¦œà¦¿à¦Ÿà§‡à¦° OTP à¦¦à¦¿à¦¨'), { statusCode: 400 });
   }
   if (r.state === 'submitting') {
     throw Object.assign(new Error('Submit already in progress'), { statusCode: 409 });
@@ -442,7 +465,7 @@ async function submitWithOtp(id, rawOtp, confirmed) {
   r.submitIntent = true;
   r.state = 'submitting';
   r.stage = 'submitting-otp';
-  recordStep(r, 'OTP_SUBMIT', 'OTP যাচাই ও চূড়ান্ত আবেদন জমা হচ্ছে');
+  recordStep(r, 'OTP_SUBMIT', 'OTP à¦¯à¦¾à¦šà¦¾à¦‡ à¦“ à¦šà§‚à§œà¦¾à¦¨à§à¦¤ à¦†à¦¬à§‡à¦¦à¦¨ à¦œà¦®à¦¾ à¦¹à¦šà§à¦›à§‡');
   try {
     const res = await manager.submitOtp({
       sessionKey: id,
@@ -456,7 +479,7 @@ async function submitWithOtp(id, rawOtp, confirmed) {
     r.state = 'completed';
     r.stage = 'completed';
     r.applicationNumber = res?.applicationNumber || '';
-    r.serverMessage = res?.serverMessage || 'BDRIS আবেদন গ্রহণ করেছে';
+    r.serverMessage = res?.serverMessage || 'BDRIS à¦†à¦¬à§‡à¦¦à¦¨ à¦—à§à¦°à¦¹à¦£ à¦•à¦°à§‡à¦›à§‡';
     recordStep(r, 'COMPLETED', `Application No: ${r.applicationNumber || 'CONFIRMED'}`);
     return {
       ok: true,
@@ -480,7 +503,7 @@ async function closeDirectSession(id) {
   const r = sessions.get(String(id));
   await manager.closeSession(String(id)).catch(() => {});
   if (r) {
-    recordStep(r, 'CLOSED', 'সেশন বন্ধ করা হয়েছে');
+    recordStep(r, 'CLOSED', 'à¦¸à§‡à¦¶à¦¨ à¦¬à¦¨à§à¦§ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡');
     r.state = 'closed';
     r.stage = 'closed';
   }

@@ -1,6 +1,8 @@
-﻿$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Continue'
+$monitorMutex = New-Object System.Threading.Mutex($false, 'Global\BDRISParserTailscaleMonitor')
+if (-not $monitorMutex.WaitOne(0)) { exit 0 }
 $ParserDir = $PSScriptRoot
-$Port = 50315
+$Port = 62829
 $FunnelPort = 8443
 $LogDir = Join-Path $ParserDir 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null

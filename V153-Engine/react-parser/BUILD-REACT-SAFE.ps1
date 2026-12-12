@@ -60,7 +60,7 @@ try {
 
   # Never replace static assets while a client has an established connection to the Dashboard.
   $connections = @()
-  try { $connections = @(Get-NetTCPConnection -LocalPort 62529 -State Established -ErrorAction SilentlyContinue) } catch {}
+  try { $connections = @(Get-NetTCPConnection -LocalPort 62829 -State Established -ErrorAction SilentlyContinue) } catch {}
   if ($connections.Count -gt 0 -and $hasGoodDist) {
     Write-Host '[REACT] Active Dashboard connection detected. Keeping the current UI live; the verified update is staged for the next idle startup.' -ForegroundColor Yellow
     Write-Output 'DEFERRED'

@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 from gemini_bridge import GEMINI_FIELDS, clean_field_value, source_words_match, ADDRESS_ROLES, clean
 
 DEFAULT_HOST = '127.0.0.1'
-DEFAULT_PORT = 62534
+DEFAULT_PORT = 62834
 TIMEOUT = 150
 
 

@@ -311,7 +311,7 @@ async function probeRemoteParser(origin) {
 function isFixedLocalParserOrigin(origin) {
   try {
     const url = new URL(origin);
-    return ['localhost','127.0.0.1'].includes(url.hostname) && Number(url.port || (url.protocol === 'https:' ? 443 : 80)) === 62529;
+    return ['localhost','127.0.0.1'].includes(url.hostname) && Number(url.port || (url.protocol === 'https:' ? 443 : 80)) === 62829;
   } catch (_) { return false; }
 }
 
@@ -346,7 +346,7 @@ function canBindPort(port) {
 function killStalePortListenersOnWindows(port) {
   if (process.platform !== 'win32') return [];
   const killedPids = [];
-  const cmdStr = "$targetPort = 62529; $pids = @(); try { $pids += (Get-NetTCPConnection -LocalPort $targetPort -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess) } catch {} if (-not $pids -or $pids.Count -eq 0) {   try {     $lines = netstat -ano -p TCP | Select-String -Pattern (\":\" + $targetPort + \"\\s+.*LISTENING\\s+(\\d+)$\");     foreach ($m in $lines) { if ($m.Matches.Count -gt 0) { $pids += [int]$m.Matches[0].Groups[1].Value } }   } catch {} } $uniq = $pids | Where-Object { $_ -and $_ -gt 4 -and $_ -ne $PID } | Select-Object -Unique; foreach ($procId in $uniq) {   $p = Get-CimInstance Win32_Process -Filter (\"ProcessId=\" + $procId) -ErrorAction SilentlyContinue;   if (-not $p) { continue; }   $cmd = [string]$p.CommandLine;   $name = [string]$p.Name;   $isReactParser = ($cmd -match \"react-parser\" -and $cmd -match \"server\\.py\") -or ($name -match \"^(python|py)(\\.exe)?$\" -and $cmd -match \"62529|react-parser\");   if ($isReactParser) {     Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue;     Write-Output (\"KILLED_PID:\" + $procId + \":\" + $name);   } }".replace('62529', String(Number(port)));
+  const cmdStr = "$targetPort = 62829; $pids = @(); try { $pids += (Get-NetTCPConnection -LocalPort $targetPort -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess) } catch {} if (-not $pids -or $pids.Count -eq 0) {   try {     $lines = netstat -ano -p TCP | Select-String -Pattern (\":\" + $targetPort + \"\\s+.*LISTENING\\s+(\\d+)$\");     foreach ($m in $lines) { if ($m.Matches.Count -gt 0) { $pids += [int]$m.Matches[0].Groups[1].Value } }   } catch {} } $uniq = $pids | Where-Object { $_ -and $_ -gt 4 -and $_ -ne $PID } | Select-Object -Unique; foreach ($procId in $uniq) {   $p = Get-CimInstance Win32_Process -Filter (\"ProcessId=\" + $procId) -ErrorAction SilentlyContinue;   if (-not $p) { continue; }   $cmd = [string]$p.CommandLine;   $name = [string]$p.Name;   $isReactParser = ($cmd -match \"react-parser\" -and $cmd -match \"server\\.py\") -or ($name -match \"^(python|py)(\\.exe)?$\" -and $cmd -match \"62829|react-parser\");   if ($isReactParser) {     Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue;     Write-Output (\"KILLED_PID:\" + $procId + \":\" + $name);   } }".replace('62829', String(Number(port)));
   const res = spawnSync('powershell.exe', ['-NoProfile', '-Command', cmdStr], {
     windowsHide: true,
     encoding: 'utf8',
@@ -360,7 +360,7 @@ function killStalePortListenersOnWindows(port) {
   return killedPids;
 }
 
-async function freeLocalPort(preferred=62529){
+async function freeLocalPort(preferred=62829){
   if (await canBindPort(preferred)) {
     return preferred;
   }
@@ -409,10 +409,10 @@ async function startEmbeddedParserInternal(options = {}) {
   }
   if(!fs.existsSync(server)) throw new Error('Embedded React parser server.py পাওয়া যায়নি');
   if(discoveredOrigin && await probe(discoveredOrigin)){openParserBrowser(discoveredOrigin);return discoveredOrigin;}
-  const preferred='http://127.0.0.1:62529';
+  const preferred='http://127.0.0.1:62829';
   if(await probe(preferred)){discoveredOrigin=preferred;if(shouldOpenBrowser)openParserBrowser(preferred);return preferred;}
   // V155 fixed-port policy: never adopt a different local port.
-  const port=await freeLocalPort(62529);
+  const port=await freeLocalPort(62829);
   const origin='http://127.0.0.1:'+port;
   if(!embeddedParserProcess || embeddedParserProcess.exitCode!==null){
     let python='python3', pythonArgs=[server];
@@ -580,7 +580,7 @@ async function reviewApi(path, method, body) {
 async function createReview(session){ const data=structuredClone(session.data||{}); const result=session.parserResult&&typeof session.parserResult==='object'?session.parserResult:{data,addressCandidates:[]}; return reviewApi('/api/reviews','POST',{raw:String(session.raw||''),result,data,office:String(session.reviewCommand?.office?.name||session.officeName||'BDRIS আবেদন').slice(0,200)}); }
 async function getReview(token){ return reviewApi('/api/reviews/'+encodeURIComponent(token),'GET'); }
 async function autoApproveReview(token){ return reviewApi('/api/reviews/'+encodeURIComponent(token)+'/approve-auto','POST',{consent:'reaction'}); }
-function siteUrl(){ const configured=configuredOrigin(); return discoveredOrigin || (configured && !isFixedLocalParserOrigin(configured) ? configured : 'http://127.0.0.1:62529'); }
+function siteUrl(){ const configured=configuredOrigin(); return discoveredOrigin || (configured && !isFixedLocalParserOrigin(configured) ? configured : 'http://127.0.0.1:62829'); }
 async function reviewSiteUrl(options={}){
   const origin=await localOrigin();
   return await publicReviewTunnel.startPublicReviewTunnel(origin,options);

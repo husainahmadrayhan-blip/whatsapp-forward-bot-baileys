@@ -629,7 +629,8 @@ function chooseMatch(info, records, config = {}) {
 
     const newest = new Map();
     for (const r of sameDob) {
-        const jid = String(r.customerChatId || r.customerId || r.applicationNumber || '').trim();
+        const savedLid = String(r.customerId || '').trim();
+        const jid = (savedLid.endsWith('@lid') ? savedLid : String(r.customerChatId || r.customerId || r.applicationNumber || '')).trim();
         if (!jid) continue;
         const old = newest.get(jid);
         if (!old || Number(r.updatedAt || r.createdAt || 0) > Number(old.updatedAt || old.createdAt || 0)) newest.set(jid, r);

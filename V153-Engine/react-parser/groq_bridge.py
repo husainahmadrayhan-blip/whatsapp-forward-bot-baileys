@@ -11,10 +11,12 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from rules import sequential_names
 from date_utils import normalize_date, date_matches
+from gemini_bridge import GEMINI_FIELDS, clean_field_value as gemini_clean_field_value, source_words_match as gemini_source_words_match
 
 ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 # Explicit Groq chat-model allowlist, based on the current Groq model catalogue.
 MODEL = 'openai/gpt-oss-20b'
+# Keep the Groq model that produced the matching, correct output in the user's sample.
 GROQ_MODELS=('openai/gpt-oss-20b','openai/gpt-oss-120b','qwen/qwen3.8-27b')
 # Minimum spacing between outbound chat-completion requests across threads.
 GROQ_REQUEST_INTERVAL=2.0
@@ -84,10 +86,10 @@ def api_error_detail(error, key=''):
         return safe(reason)+' | '+hints.get(status,'Provider response যাচাই করুন।')+(' | '+'; '.join(extras) if extras else '')
     except (ValueError,TypeError,OSError):return 'Provider error-এর বিস্তারিত পড়া যায়নি'
 
-GROQ_CORE_FIELDS = frozenset(('person.nameBn','person.nameEn','person.birthDate','person.gender',
+GROQ_CORE_FIELDS = frozenset(('person.nameBn','person.nameEn','person.birthDate','person.gender','person.childOrder',
                               'father.nameBn','father.nameEn','mother.nameBn','mother.nameEn'))
 GROQ_PARENT_FIELDS = frozenset(('father.brn','father.birthDate','mother.brn','mother.birthDate'))
-GROQ_FIELDS = GROQ_CORE_FIELDS | GROQ_PARENT_FIELDS
+GROQ_FIELDS = frozenset(GEMINI_FIELDS)  # Keep Groq's requested field contract identical to Gemini/Cloudflare.
 NAME_LABEL = {
     'person': re.compile(r'^(?:নাম|name|আবেদনকারীর\s*নাম|applicant)', re.I),
     'father': re.compile(r'পিতা|বাবা|father', re.I),
@@ -164,7 +166,14 @@ def supported(raw,path,value,source):
         if gender=='FEMALE':return bool(FEMALE.search(source)) and not bool(MALE.search(source))
         if gender=='MALE':return bool(MALE.search(source)) and not bool(FEMALE.search(source))
         return False
-    return False
+    if field=='childOrder':
+        digits=value.translate(DIGITS)
+        return (bool(re.fullmatch(r'[1-9][0-9]?',digits))
+                and bool(re.search(r'সন্তান|ক্রম|order|child',source,re.I))
+                and digits in source.translate(DIGITS))
+    # All remaining shared-schema fields (including the three address groups)
+    # use the same source-evidence validator as Gemini and Cloudflare.
+    return gemini_source_words_match(raw, path, value, source)
 
 
 def _strip_mojibake_and_controls(text):
@@ -243,8 +252,7 @@ def payload(raw,missing,model=None):
         'additionalProperties':False,
     }
 
-    # Gemini-style, source-first extraction prompt adapted to Groq's supported
-    # field set. Address/Geo fields remain under the local Geo engine.
+    # Gemini-style, source-first extraction prompt with the exact shared Gemini/Cloudflare field schema.
     prompt = '''You are a strict source-first information extraction engine for the Bangladesh Birth Registration System (BDRIS).
 
 MISSION
@@ -281,7 +289,7 @@ FIELD-SPECIFIC RULES
 - father.birthDate and mother.birthDate belong only to the respective parent. Never move a parent's date to the applicant or vice versa. Normalize a date to DD/MM/YYYY only when its role is clear.
 - person.gender must be MALE or FEMALE only when explicitly stated or unambiguously labelled. Never infer gender from a name.
 - father.brn and mother.brn must each be exactly 17 digits and tied to the correct parent using the whole record. An unlabeled 17-digit value may be used only when surrounding context establishes its owner. Do not confuse BRN with NID, phone, application or other identifiers.
-- Never return NID, passport, address, nationality, child order or Geo fields in this Groq pass. Those are handled elsewhere.
+- person.childOrder is the applicant's birth order. Extract only when the source explicitly labels it with সন্তান/কততম সন্তান/ক্রম/child order and the exact number is present. Never infer it from other numbers.
 
 SOURCE AND DATA INTEGRITY
 1. Use ONLY information present in the original text. Never guess, infer unsupported details, fill defaults or create facts.
@@ -300,6 +308,7 @@ No explanation, no analysis, no reasoning text, no Markdown, no code fence, and 
 
 REQUESTED FIELDS (return ONLY these exact keys): ''' + ', '.join(missing)
 
+    prompt += '\n\nSHARED FIELD CONTRACT: Return every requested field path exactly once under root.fields. This provider uses the same complete field list and {value, source} object schema as Gemini and Cloudflare. Address groups birthPlace, permanentAddress and presentAddress must preserve only explicitly supplied components; do not infer or complete locality values.\n'
     prompt += '\n\n' + COMMON_AI_POLICY
     return {
         'model':model or MODEL,

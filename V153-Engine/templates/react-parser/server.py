@@ -217,7 +217,7 @@ def probe_provider_key(provider,key,transport=urlopen,account_id='',router_confi
     result={'provider':provider,'model':model,'modelAvailable':model in available,'modelsCount':len(available)}
     if provider=='gemini':
         # Model listing verifies the key; transient generateContent failures are not invalid keys.
-        candidates=list(dict.fromkeys([model,'gemini-2.5-flash-lite','gemini-2.5-flash']))
+        candidates=list(dict.fromkeys([model,'gemini-3.1-flash-lite','gemini-2.5-flash-lite']))
         transient=None
         for candidate in candidates:
             if candidate not in available: continue

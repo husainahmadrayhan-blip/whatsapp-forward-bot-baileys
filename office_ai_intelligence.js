@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULT_GEMINI_MODEL = process.env.OFFICE_AI_GEMINI_MODEL || 'gemini-3.8-flash';
+const DEFAULT_GEMINI_MODEL = process.env.OFFICE_AI_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const DEFAULT_XAI_MODEL = process.env.OFFICE_AI_XAI_MODEL || 'grok-4.3';
 
 function cfg(config, key, fallback='') {
@@ -32,6 +32,8 @@ function parseJsonText(text,label){
 }
 async function aiRequest(config,prompt,inlineData=null){
   if(!enabled(config)) return null;
+  // Image OCR always uses the Gemini Vision model chain first; CPU PaddleOCR is the caller's fallback.
+  if(inlineData?.data){const result=await require('./ai_provider_gateway').generateJson({task:'office-image-ocr',prompt:String(prompt||''),parts:[{inlineData:{mimeType:inlineData.mimetype||'image/jpeg',data:String(inlineData.data)}}],legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')});return result.value;}
   if(provider(config)!=='xai'||!activeKey(config)){const result=await require('./ai_provider_gateway').generateJson({task:'office-ai',prompt:String(prompt||''),parts:inlineData?.data?[{inlineData:{mimeType:inlineData.mimetype||'image/jpeg',data:String(inlineData.data)}}]:[],legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')});return result.value;}
   const p=provider(config), model=activeModel(config), timeoutMs=Number(config?.OFFICE_AI_TIMEOUT_MS||25000);
   const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -127,14 +129,22 @@ ${String(text||'')}`);
   return /^\d{2}\/\d{2}\/\d{4}$/.test(dob)?dob:null;
 }
 
-async function extractOfficeImageDob(config, media){
+async function extractOfficeImageIdentity(config, media){
   if(!enabled(config) || !media?.data) return null;
-  const out=await aiRequest(config, `Read ONLY the date of birth from this Bangladesh birth-registration office image.
-The DOB is the main value. It is normally near labels such as Birth, Date of Birth, Det of brt, or below/near the Birth Registration Number.
-Return DD/MM/YYYY. Do not use issue/registration/print dates. Do not guess.
-Return JSON only: {"dob":string|null,"confidence":number}`, media);
+  const out=await aiRequest(config, `Read the registered person's identity from this Bangladesh birth-registration certificate image. Return JSON only: {"brn":"","dob":"DD/MM/YYYY","nameBn":"","nameEn":"","confidence":0}.\nBRN exactly 17 digits. DOB must be Date of Birth, never issue/registration/print date. Return the same registered person's Bangla and English names only, not father/mother names. Never invent or transliterate a missing script; unreadable fields stay empty.`, media);
+  const brn=String(out?.brn||'').replace(/[^0-9]/g,'');
   const dob=String(out?.dob||'').trim();
-  return /^\d{2}\/\d{2}\/\d{4}$/.test(dob)?{dob,confidence:Number(out?.confidence||0)}:null;
+  const nameBn=String(out?.nameBn||'').trim();
+  const nameEn=String(out?.nameEn||'').trim();
+  const validDob=new RegExp('^(?:[0-9]{2}/[0-9]{2}/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})$').test(dob);
+  if(brn.length!==17 || !validDob || !nameBn || !nameEn) throw new Error('AI identity incomplete or invalid');
+  if(dob.slice(-4)!==brn.slice(0,4)) throw new Error('AI BRN/DOB birth-year mismatch');
+  return {brn,dob,nameBn,nameEn,confidence:Number(out?.confidence||0)};
 }
 
-module.exports={enabled,resolveOffice,classifyFormat,normalizeDob,extractOfficeImageDob};
+async function extractOfficeImageDob(config, media){
+  const identity=await extractOfficeImageIdentity(config,media);
+  return identity?{dob:identity.dob,confidence:identity.confidence}:null;
+}
+
+module.exports={enabled,resolveOffice,classifyFormat,normalizeDob,extractOfficeImageDob,extractOfficeImageIdentity};

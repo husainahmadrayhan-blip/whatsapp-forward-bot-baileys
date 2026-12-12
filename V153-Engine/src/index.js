@@ -217,7 +217,9 @@ const TESSERACT_PATH = String(process.env.TESSERACT_PATH || '').trim();
 let stateSaveCounter = 0;
 let stateSaveLastWarning = 0;
 const userV153SuccessCounts = new Map();
-const CIRCLED_DIGITS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
+const { IdentityCounts } = require('../../identity_counts');
+const sharedIdentityCounts = new IdentityCounts();
+const CIRCLED_DIGITS = Array.from({length:10},(_,d)=>String.fromCodePoint(0x30+d,0xFE0F,0x20E3));
 function formatCircledSerial(num) {
   const n = Math.max(1, Number(num) || 1);
   return String(n).split('').map(ch => CIRCLED_DIGITS[Number(ch)] || ch).join('');
@@ -286,11 +288,9 @@ function loadState() {
     }
     for (const [key, value] of saved.applications || []) {
       if((value?.doc||0)<2) value.preparedUploadStarted=false;
-      // Persisted application rows are loaded for audit/state cleanup only.
-      // V155 startup policy abandons every previous application; no Page or
-      // BrowserContext is recovered after a Bot restart.
+      // Preserve active state; startup reattaches the detached Playwright context.
       value.profileLeaseActive = false;
-      value.recoveryPending = false;
+      value.recoveryPending = !['completed','cancelled','abandoned-on-restart'].includes(String(value.state || ''));
       applicationSessions.set(key, value);
     }
     for (const [jid, value] of saved.sessions || []) {
@@ -340,52 +340,30 @@ function loadState() {
 loadState();
 
 async function abandonPersistedPlaywrightSessions() {
-  // Do not attempt BrowserContext/Page recovery after Bot restart.
-  // Old applications remain in the audit registry, but are terminal and cannot
-  // receive OTP/Submit actions. A fresh command creates a fresh application.
-  try {
-    const discarded = await playwrightManager.discardExistingSessions();
-    console.log(`[V154 SESSION] previous BrowserContexts discarded=${discarded.discarded} host=${discarded.host}`);
-  } catch (error) {
-    console.warn('[V154 SESSION] old BrowserContext cleanup skipped:', error.message);
-  }
-  const active = [...applicationSessions.values()].filter(item =>
-    item && item.sessionKey &&
-    !['completed','cancelled','abandoned-on-restart'].includes(String(item.state || ''))
-  );
-  const abandonedAt = Date.now();
-  let abandoned = 0;
-  for (const application of active) {
-    const key = String(application.sessionKey);
-    application.profileLeaseActive = false;
-    application.recoveryPending = false;
-    application.state = 'abandoned-on-restart';
-    application.abandonedAt = abandonedAt;
-    application.abandonReason = 'Bot restarted; previous Playwright session is not restored by design';
-    application.lastRecoveryError = '';
-    application.retryReady = false;
-    applicationSessions.set(key, application);
-
-    const jid = application.jid;
-    if (jid) {
-      const workflow = sessions.get(jid);
-      if (workflow && String(workflow.sessionKey || '') === key) {
-        sessions.set(jid, {
-          state: 'idle',
-          abandonedPreviousSessionKey: key,
-          abandonedPreviousAt: abandonedAt
-        });
+  const active = [...new Map([...applicationSessions.values()].filter(item => item && item.sessionKey && !['completed','cancelled','abandoned-on-restart'].includes(String(item.state || ''))).map(item => [String(item.sessionKey),item])).values()];
+  let result = { restored:0, missing:active.length, host:'no-active-applications' };
+  try { result = await playwrightManager.restorePersistedSessions(active); }
+  catch(error) { console.warn('[V154 SESSION RESTORE] startup recovery failed:',error.message); }
+  for (const app of active) {
+    const key=String(app.sessionKey);
+    const restored=Array.isArray(result.restoredKeys) && result.restoredKeys.includes(key) && result.host==='connected';
+    if(restored) {
+      app.profileLeaseActive=true; app.recoveryPending=false; app.recoveredAt=Date.now(); app.lastRecoveryError='';
+      if(app.jid) {
+        if(/^awaiting-|^submitting-otp$/.test(String(app.state||''))) activeOtpSessions.set(app.jid,app);
+        else if(!['uploaded','completed','cancelled'].includes(String(app.state||''))) activeDocuments.set(app.jid,app);
       }
-      activeDocuments.delete(jid);
-      activeOtpSessions.delete(jid);
-      readyQueues.delete(jid);
+      console.log('[V154 SESSION] preserved session='+key.slice(0,8)+' state='+app.state);
+    } else {
+      app.profileLeaseActive=false; app.recoveryPending=true;
+      app.lastRecoveryError=result.host==='unavailable'?'Playwright Browser Host পাওয়া যায়নি; saved state রাখা হয়েছে':'আগের BrowserContext পাওয়া যায়নি; saved state রাখা হয়েছে';
+      console.warn('[V154 SESSION] kept recoverable session='+key.slice(0,8)+'; page not found');
     }
-    abandoned++;
-    console.log(`[V154 SESSION] abandoned old application ${key}; fresh application commands are enabled`);
+    applicationSessions.set(key,app);
   }
   persistState();
-  console.log(`[V154 SESSION] startup policy: restore disabled, abandoned=${abandoned}; new Playwright sessions will start on new application commands`);
-  return { abandoned };
+  console.log('[V154 SESSION] startup recovery restored='+result.restored+' missing='+result.missing+' host='+result.host+'; active applications are not auto-cancelled');
+  return result;
 }
 
 // V151: process commands sent by the WhatsApp account itself, but never re-process
@@ -489,8 +467,10 @@ function currentMainOfficeRegistry(){
     if(Array.isArray(value)){value.forEach(x=>collect(x,depth+1));return;}
     const id=String(value.id||value.officeId||value.office_id||'').trim();
     const name=String(value.name||value.officeName||value.office_name||'').trim();
-    const number=String(value.number||value.phone||value.whatsapp||value.officeNumber||value.office_number||'').trim();
-    if((id||name)&&number)rows.push({...value,id,name,number});
+    const whatsappIds=Array.isArray(value.whatsappIds)?value.whatsappIds.map(x=>String(x||'').trim()).filter(Boolean):[];
+    const groupId=whatsappIds.find(x=>/@g\.us$/i.test(x))||'';
+    const number=String(value.number||value.phone||value.whatsapp||value.officeNumber||value.office_number||groupId||'').trim();
+    if((id||name)&&number)rows.push({...value,id,name,number,whatsappIds});
     for(const [key,item] of Object.entries(value)){
       if(item&&typeof item==='object')collect(item,depth+1);
       else if(/^(?:ZON[_-]?\d+|zone?[_-]?\d+)$/i.test(key)&&typeof item==='string'&&/^\+?(?:880|0)?1\d{9}$/.test(item.replace(/[-\s]/g,'')))rows.push({id:key,name:key,number:item});
@@ -531,7 +511,8 @@ function isTextOnlyReactionOffice(office, row = {}) {
   );
   return values.some(value =>
     /(?:^|[^a-z0-9])(?:zone?|zon|অঞ্চল|জোন|জন|জুন)\s*[-_\/ ]?\s*0?1(?![0-9])/iu.test(value) ||
-    /(?:^|[^a-z0-9])(?:zone?|zon|অঞ্চল|জোন|জন|জুন)\s*[-_\/ ]?\s*0?7(?![0-9])/iu.test(value)
+    /(?:^|[^a-z0-9])(?:zone?|zon|অঞ্চল|জোন|জন|জুন)\s*[-_\/ ]?\s*0?7(?![0-9])/iu.test(value) ||
+    /(?:^|[^a-z0-9])(?:zone?|zon|অঞ্চল|জোন|জন|জুন)\s*[-_\/ ]?\s*0?8(?![0-9])/iu.test(value)
   );
 }
 
@@ -541,7 +522,18 @@ function resolveReactionOffice(session){
   const id=String(wanted.id||'').trim();
   const candidates=[id,wanted.name,wanted.address?.area,session?.officeLabel,session?.officeName,session?.officeId,...(Array.isArray(wanted.keywords)?wanted.keywords:[])].filter(Boolean);
   const validPhone=n=>/^(?:01\d{9}|8801\d{9})$/.test(String(n||'').replace(/\D/g,''));
-  const valid=rows.filter(x=>validPhone(x.number));
+  const validGroup=row=>{
+    const wids=Array.isArray(row?.whatsappIds)?row.whatsappIds:[];
+    return /@g\.us$/i.test(String(row?.number||'')) || wids.some(x=>/@g\.us$/i.test(String(x||'')));
+  };
+  const targetToken=row=>{
+    const wids=Array.isArray(row?.whatsappIds)?row.whatsappIds:[];
+    const grp=wids.find(x=>/@g\.us$/i.test(String(x||''))) || (/@g\.us$/i.test(String(row?.number||'')) ? String(row.number).trim() : '');
+    if(grp) return grp;
+    const digits=String(row?.number||'').replace(/\D/g,'');
+    return validPhone(digits) ? digits.replace(/^880/,'0') : '';
+  };
+  const valid=rows.filter(x=>validPhone(x.number)||validGroup(x));
   console.log('[V301 OFFICE REGISTRY]',JSON.stringify({all:rows.length,valid:valid.length,offices:valid.map(x=>({id:x.id,name:x.name,zone:officeZoneNumber(x.id)||officeZoneNumber(x.name),last4:String(x.number).replace(/\D/g,'').slice(-4)}))}));
   console.log('[V301 OFFICE REQUEST]',JSON.stringify({officeId:id,officeName:wanted.name||'',area:wanted.address?.area||'',officeLabel:session?.officeLabel||'',officeName2:session?.officeName||'',officeId2:session?.officeId||'',candidates:candidates.map(x=>String(x).slice(0,90))}));
   const exact=valid.filter(x=>id&&String(x.id||'').trim().toLowerCase()===id.toLowerCase());
@@ -577,9 +569,9 @@ function resolveReactionOffice(session){
   // For offices without a zone number, permit only a uniquely matching exact name.
   const live=matches.filter(x=>x.liveNumber!==undefined||x.fallbackNumber!==undefined);
   if(live.length)matches=live;
-  const numbers=[...new Set(matches.map(x=>String(x.number).replace(/\D/g,'').replace(/^880/,'0')))];
+  const numbers=[...new Set(matches.map(targetToken).filter(Boolean))];
   console.log('[REACTION OFFICE RESOLVE]',JSON.stringify({wantedId:id,wantedName:wanted.name,registryCount:rows.length,matched:matches.map(x=>x.id||x.name),validNumbers:numbers.length}));
-  console.log('[V301 OFFICE MATCH STAGES]',JSON.stringify({exact:exact.map(x=>x.id),candidateZones:[...new Set(candidates.map(officeZoneNumber).filter(x=>x!==null))],matches:matches.map(x=>({id:x.id,name:x.name,last4:String(x.number).replace(/\D/g,'').slice(-4)})),uniqueNumbers:numbers.length}));
+  console.log('[V301 OFFICE MATCH STAGES]',JSON.stringify({exact:exact.map(x=>x.id),candidateZones:[...new Set(candidates.map(officeZoneNumber).filter(x=>x!==null))],matches:matches.map(x=>({id:x.id,name:x.name,last4:String(targetToken(x)).replace(/\D/g,'').slice(-4)})),uniqueNumbers:numbers.length}));
   if(numbers.length!==1){
     console.warn('[REACTION OFFICE NOT RESOLVED]',JSON.stringify({wantedId:id,wantedName:wanted.name,reason:numbers.length?'ambiguous':'missing-number'}));
     return null;
@@ -695,13 +687,25 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
     try{
       const office=resolveReactionOffice({...row.session,officeLabel:row.officeLabel,officeName:row.officeName,officeId:row.officeId});
       if(!office)throw new Error('নির্বাচিত Office শনাক্ত হয়নি অথবা একাধিক ভিন্ন Office মিলে গেছে; CMD-এর [V301 OFFICE MATCH STAGES] দেখুন।');
-      const target=(String(office.number).replace(/\D/g,'').replace(/^0/,'880'))+'@s.whatsapp.net';
+      const rawOfficeTarget=String(office.number||'').trim();
+      const target=/@(?:g\.us|lid|c\.us|s\.whatsapp\.net)$/i.test(rawOfficeTarget)
+        ? rawOfficeTarget.replace(/@c\.us$/i,'@s.whatsapp.net')
+        : ((rawOfficeTarget.replace(/\D/g,'').replace(/^0/,'880'))+'@s.whatsapp.net');
       const person=row.session?.data?.person||{};
       const name=row.nameBn||person.nameBn||[person.firstNameBn,person.lastNameBn].filter(Boolean).join(' ')||'';
       const english=row.nameEn||person.nameEn||[person.firstNameEn,person.lastNameEn].filter(Boolean).join(' ')||'';
       const dob=row.birthDate||person.birthDate||'';
       const officeLabel=String(row.officeLabel||office.name||office.id||'').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
+       if(row.officeGlobalSerial==null){
+         const officeSerialKey=String(office.id||office.number||target).trim();
+         row.officeGlobalSerial=sharedIdentityCounts.increment('OFFICE_APPLICATION_SERIAL',officeSerialKey,'GLOBAL');
+         row.officeGlobalSerialReservedAt=Date.now();
+         persistState();
+       }
+      const officeSerialEmoji=String(row.officeGlobalSerial).split('').map(ch=>CIRCLED_DIGITS[Number(ch)]||ch).join('');
       const details=[
+        `\uD83C\uDFE2 \u0985\u09ab\u09bf\u09b8 \u09b8\u09bf\u09b0\u09bf\u09df\u09be\u09b2: ${officeSerialEmoji}`,
+
         `আবেদন নম্বর: ${row.applicationNumber}`,
         `নাম: ${name||'পাওয়া যায়নি'}`,
         `English name: ${english||'পাওয়া যায়নি'}`,
@@ -3816,9 +3820,19 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             otpSession.applicationNumber=result.applicationNumber; otpSession.finalScreenshotPath=result.screenshotPath||otpSession.finalScreenshotPath||''; delete otpSession.receivedOtp; delete otpSession.otpExpiresAt;
             applicationSessions.set(otpSession.sessionKey,otpSession);activeOtpSessions.delete(jid);persistState();
             await requestPlaywright(jid,'CLEANUP_SESSION',{sessionKey:otpSession.sessionKey,closeApplication:true},10000).catch(error=>console.warn('Completed tab cleanup হয়নি:',error.message));
-            const quickFinalMessage=await send(jid,`✅ ${result.applicationNumber||'BDRIS সফল'}`);
+            const person = otpSession.data?.person || {};
+            const name = person.nameBn || person.nameEn || [person.firstNameBn,person.lastNameBn].filter(Boolean).join(' ') || '';
+            const dob = person.birthDate || '';
+            const english = person.nameEn || [person.firstNameEn,person.lastNameEn].filter(Boolean).join(' ');
+            const office = otpSession.reviewCommand?.office;
+            const zone = office && String(office.address?.area||office.name).match(/(?:\u0985\u099e\u09cd\u099a\u09b2|zone|zon)\s*[-–]?\s*([\u09e6-\u09ef0-9]+)/i);
+            const officeShort = office ? (zone ? 'Zon-'+normalizeDigits(zone[1]).padStart(2,'0')+
+              (office.address?.ward ? '/'+normalizeDigits(office.address.ward).padStart(2,'0') : '') : office.name) : '';
+            const officeNameLabel = String(office?.name || otpSession.reviewCommand?.officeLabel || office?.id || '').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
+            const userCounter = recordUserV153Success(jid, otpSession.sessionKey);
+            const quickFinalMessage = await send(jid, `\u2705 ${result.applicationNumber || 'BDRIS \u09b8\u09ab\u09b2'}\n\u09a8\u09be\u09ae: ${name || '-'}\nDOB: ${dob || '-'}\n\u0985\u09ab\u09bf\u09b8: ${officeNameLabel || '-'}${userCounter.count ? `\n${userCounter.badge} (\u09ae\u09cb\u099f \u09b8\u09ab\u09b2: ${userCounter.count})` : ''}`);
             const quickFinalId=String(quickFinalMessage?.key?.id||'');
-            if(quickFinalId&&result.applicationNumber){submittedApplicationReactionMap.set(quickFinalId,{jid,applicationNumber:result.applicationNumber,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${quickFinalId} → ${result.applicationNumber}`);}
+            if(quickFinalId&&result.applicationNumber){submittedApplicationReactionMap.set(quickFinalId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${quickFinalId} -> ${result.applicationNumber}`);}
             await activateNextDocumentSession(jid);
           }catch(error){
             otpSession.state='awaiting-otp'; otpSession.retryReady=true; otpSession.lastSubmitError=String(error?.message||'BDRIS Submit ব্যর্থ'); delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
@@ -3915,8 +3929,10 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
               (office.address?.ward ? '/'+normalizeDigits(office.address.ward).padStart(2,'0') : '') : office.name) : '';
             const officeNameLabel = String(office?.name || otpSession.reviewCommand?.officeLabel || office?.id || '').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
             const userCounter = recordUserV153Success(jid, otpSession.sessionKey);
-            const serialLine = userCounter.count ? `\n${userCounter.badge} (মোট সফল: ${userCounter.count})` : '';
-            const finalSubmittedMessage = await send(jid, `✅ ${result.applicationNumber || 'BDRIS সফল'}\nনাম: ${name || '-'}\nDOB: ${dob || '-'}\nঅফিস: ${officeNameLabel || '-'}${serialLine}`);
+            const finalSubmittedMessage = await send(jid, `✅ ${result.applicationNumber || 'BDRIS সফল'}\nনাম: ${name || '-'}\nDOB: ${dob || '-'}\nঅফিস: ${officeNameLabel || '-'}`);
+            if (userCounter.count) {
+                await send(jid, `${userCounter.badge} (মোট সফল: ${userCounter.count})`);
+            }
             const finalMessageId=String(finalSubmittedMessage?.key?.id||'');
             if(finalMessageId && result.applicationNumber){submittedApplicationReactionMap.set(finalMessageId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${finalMessageId} → ${result.applicationNumber}`);}
             await activateNextDocumentSession(jid);

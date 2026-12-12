@@ -63,7 +63,7 @@ function mapReactJsonToApiFields(json = {}) {
   put('personInfoForBirth.personLastNameEn', lastEn);
   put('personInfoForBirth.personBirthDate', person.birthDate);
   const order = text(person.childOrder).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
-  put('personInfoForBirth.thChild', order ? String(parseInt(order, 10)) : '1');
+  put('personInfoForBirth.thChild', order ? String(parseInt(order, 10)) : '8');
   put('personInfoForBirth.gender', person.gender);
   put('personInfoForBirth.personNid', person.nid);
 

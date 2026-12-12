@@ -49,30 +49,8 @@ pause
 exit /b 0
 
 :RUN
-set "LOG_DIR=%~dp0logs"
-if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
-set "LOG=%LOG_DIR%\windows-autostart.log"
 cd /d "%~dp0"
-echo [%date% %time%] Auto-start triggered.>>"%LOG%"
-
-REM Start Tailscale service if installed. It is safe if already running.
-sc.exe start Tailscale >>"%LOG%" 2>&1
-
-:WAIT_NET
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { if (Test-NetConnection '1.1.1.1' -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
-if errorlevel 1 (
-  echo [%date% %time%] Internet not ready; retrying in 15 seconds.>>"%LOG%"
-  timeout /t 15 /nobreak >nul
-  goto WAIT_NET
-)
-echo [%date% %time%] Internet ready. Starting fixed-port launcher.>>"%LOG%"
-call "%~dp0RUN-ALL-WINDOWS.bat" >>"%LOG%" 2>&1
-set "RC=%ERRORLEVEL%"
-echo [%date% %time%] RUN-ALL-WINDOWS exit code: %RC%.>>"%LOG%"
-if not "%RC%"=="0" (
-  echo [%date% %time%] Startup failed; retrying in 60 seconds.>>"%LOG%"
-  timeout /t 60 /nobreak >nul
-  goto WAIT_NET
-)
-echo [%date% %time%] Startup commands sent. Child service windows remain running.>>"%LOG%"
-exit /b 0
+if not exist "%~dp0logs" mkdir "%~dp0logs" >nul 2>&1
+echo [%date% %time%] Legacy startup redirected to unified npm run dev.>>"%~dp0logs\windows-autostart.log"
+call npm run dev
+exit /b %ERRORLEVEL%

@@ -7,16 +7,36 @@ class IdentityCounts {
     this.days = new Map();
     this.load();
   }
-  day() { return new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Dhaka'}); }
+  day() { return new Date(Date.now() - 3*60*60*1000).toLocaleDateString('en-CA', {timeZone:'Asia/Dhaka'}); }
   key(type, id, extra='') { return `${type}:${String(id||'').trim()}:${String(extra||'').trim()}`; }
   increment(type, id, extra='') {
-    const day = this.day();
-    const data = this.days.get(day) || { counts:{}, updatedAt:Date.now() };
-    const k = this.key(type,id,extra);
-    data.counts[k] = Number(data.counts[k]||0)+1;
-    data.updatedAt = Date.now();
-    this.days.set(day,data); this.save();
-    return data.counts[k];
+    // V5.6 and the isolated V153 worker share this JSON ledger. Use an
+    // exclusive lock and reload the latest snapshot before every increment
+    // so concurrent processes cannot overwrite each other's counters.
+    const lock = this.file + '.lock';
+    let fd = null;
+    for (let attempt=0; attempt<300; attempt++) {
+      try { fd = fs.openSync(lock, 'wx'); break; }
+      catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        try { const stat=fs.statSync(lock); if(Date.now()-stat.mtimeMs>15000) fs.unlinkSync(lock); } catch (_) {}
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);
+      }
+    }
+    if (fd === null) throw new Error('Identity counter lock timeout');
+    try {
+      try { const latest=JSON.parse(fs.readFileSync(this.file,'utf8')); for(const [dayKey,value] of Object.entries(latest.days||{})) this.days.set(dayKey,value); } catch (_) {}
+      const day = this.day();
+      const data = this.days.get(day) || { counts:{}, updatedAt:Date.now() };
+      const k = this.key(type,id,extra);
+      data.counts[k] = Number(data.counts[k]||0)+1;
+      data.updatedAt = Date.now();
+      this.days.set(day,data); this.save();
+      return data.counts[k];
+    } finally {
+      try { fs.closeSync(fd); } catch (_) {}
+      try { fs.unlinkSync(lock); } catch (_) {}
+    }
   }
   get(type,id,extra='') { return (this.days.get(this.day())?.counts?.[this.key(type,id,extra)]) || 0; }
   load() { try { if (fs.existsSync(this.file)) { const d=JSON.parse(fs.readFileSync(this.file,'utf8')); for (const [k,v] of Object.entries(d.days||{})) this.days.set(k,v); } } catch(e) { console.log('⚠️ Identity count load:',e.message); } }

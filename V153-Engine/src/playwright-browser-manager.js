@@ -231,6 +231,9 @@ class PlaywrightBrowserManager {
       Object.defineProperty(window, '__v154BridgeSend', { configurable: true, writable: true, value: (...args) => window[bindingName](...args) });
       window.name = `BDRIS_BOT:${key}`;
     }, { bindingName: session.bridgeBindingName, key: session.sessionKey });
+    await page.evaluate(({ bindingName }) => {
+      Object.defineProperty(window, '__v154BridgeSend', { configurable: true, writable: true, value: (...args) => window[bindingName](...args) });
+    }, { bindingName: session.bridgeBindingName }).catch(() => {});
     await session.context.addInitScript(() => {
       const listeners = [];
       window.__v154RegisterListener = fn => {
@@ -300,6 +303,39 @@ class PlaywrightBrowserManager {
     });
   }
 
+
+  async restorePersistedSessions(applications = []) {
+    const active = (Array.isArray(applications) ? applications : []).filter(app => app && app.sessionKey && !['completed','cancelled','abandoned-on-restart'].includes(String(app.state || '')));
+    const wanted = new Map(active.map(app => [String(app.sessionKey), app]));
+    if (!wanted.size) return { restored: 0, missing: 0, host: 'no-active-applications' };
+    const browser = await this.ensureBrowser().catch(error => { console.warn('[V154 SESSION RESTORE] host unavailable:', error.message); return null; });
+    if (!browser) return { restored: 0, missing: wanted.size, host: 'unavailable' };
+    let restored = 0;
+    const restoredKeys = [];
+    for (const context of browser.contexts()) for (const page of context.pages()) {
+      if (page.isClosed()) continue;
+      const marker = await page.evaluate(() => ({ name: String(window.name || ''), key: String(sessionStorage.getItem('bdrisBotSessionKey') || ''), url: String(location.href || '') })).catch(() => null);
+      if (!marker) continue;
+      const key = (marker.name.startsWith('BDRIS_BOT:') ? marker.name.slice(10) : '') || marker.key;
+      const app = wanted.get(key);
+      if (!app || this.sessions.has(key) || !/bdris[.]gov[.]bd/i.test(marker.url)) continue;
+      const data = app.data && typeof app.data === 'object' ? app.data : {};
+      const session = { sessionKey:key, context, page, createdAt:Number(app.createdAt || Date.now()), officeType:String(app.officeType || data.officeType || 'BIRTHPLACE'), state:String(app.state || 'recovered'), closed:false, json:data, raw:String(app.raw || ''), originalViewport:{width:1779,height:1601}, uploadViewportActive:false, pendingFillData:null, recoveryRestoredAt:Date.now() };
+      this.sessions.set(key,session);
+      try {
+        await this.attachBridge(session);
+        await this.ensureContentBridge(session);
+        this.sessionQueue.active.add(key);
+        wanted.delete(key); restoredKeys.push(key); restored++;
+        console.log('[V154 SESSION RESTORE] attached session=' + key.slice(0,8) + ' state=' + session.state);
+      } catch(error) {
+        this.sessions.delete(key); this.sessionQueue.active.delete(key);
+        console.warn('[V154 SESSION RESTORE] reattach failed session=' + key.slice(0,8) + ': ' + error.message);
+      }
+    }
+    for (const key of wanted.keys()) console.warn('[V154 SESSION RESTORE] live BrowserContext not found session=' + key.slice(0,8));
+    return { restored, restoredKeys, missing:wanted.size, host:'connected' };
+  }
 
   async discardExistingSessions() {
     const endpoint = await this.readHostEndpoint();

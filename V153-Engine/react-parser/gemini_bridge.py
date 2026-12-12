@@ -1,5 +1,6 @@
 """Gemini source-first extractor: extract the complete non-address BDRIS payload."""
 import json
+import os
 from common_ai_policy import COMMON_AI_POLICY
 import uuid
 import time
@@ -12,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from date_utils import normalize_date, date_matches
 
-MODELS=('gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash','gemini-2.0-flash-lite')
+MODELS=('gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite')
 MODEL=MODELS[0]
 ENDPOINT='https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent'
 _model_cooldowns={}

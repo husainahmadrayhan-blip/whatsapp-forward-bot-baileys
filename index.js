@@ -1,4 +1,42 @@
-﻿const { BaileysTransport } = require('./baileys_transport');
+﻿// Prevent a second standalone V5 bot process from opening another WhatsApp socket.
+const V5_INSTANCE_LOCK = require('path').join(__dirname, '.v5-master-bot.lock');
+function acquireV5InstanceLock() {
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const fd = require('fs').openSync(V5_INSTANCE_LOCK, 'wx');
+            require('fs').writeFileSync(fd, String(process.pid), 'utf8');
+            require('fs').closeSync(fd);
+            process.on('exit', () => {
+                try {
+                    const owner = Number(require('fs').readFileSync(V5_INSTANCE_LOCK, 'utf8').trim());
+                    if (owner === process.pid) require('fs').unlinkSync(V5_INSTANCE_LOCK);
+                } catch (_) {}
+            });
+            return true;
+        } catch (error) {
+            if (error.code !== 'EEXIST') throw error;
+            let owner = 0;
+            try { owner = Number(require('fs').readFileSync(V5_INSTANCE_LOCK, 'utf8').trim()); } catch (_) {}
+            if (owner > 0) {
+                try { process.kill(owner, 0); } catch (probeError) {
+                    if (probeError.code === 'ESRCH') {
+                        try { require('fs').unlinkSync(V5_INSTANCE_LOCK); } catch (_) {}
+                        continue;
+                    }
+                    console.error('[V5 INSTANCE LOCK] cannot verify existing owner; refusing unsafe second start:', owner, probeError.message);
+                    process.exit(1);
+                }
+                console.error('[V5 INSTANCE LOCK] another V5 bot is already running (pid=' + owner + '); this instance will exit.');
+                process.exit(0);
+            }
+            try { require('fs').unlinkSync(V5_INSTANCE_LOCK); } catch (_) {}
+        }
+    }
+    throw new Error('Unable to acquire V5 bot instance lock');
+}
+acquireV5InstanceLock();
+
+const { BaileysTransport } = require('./baileys_transport');
 // User-requested office ID mapping
 const USER_OFFICE_ID_MAPPING = {
   "94296443215928@lid": "অঞ্চল-০৯ / Zon-09",
@@ -25,11 +63,15 @@ const textToJson = require('./text_to_json');
 const { OrderSystem } = require('./order_system');
 const { SixDigitCodeMonitor } = require('./six_digit_code_monitor');
 const { IdentityCounts } = require('./identity_counts');
+const ocrUsage = require('./ocr_usage_tracker');
 const caseStore = require('./case_store');
+const { prepareApplicationCollage } = require('./application_document_collage');
 const adminStore = require('./admin_store');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { OfficeSubmissionGuard } = require('./office_submission_guard');
+const officeSubmissionGuard = new OfficeSubmissionGuard();
 
 // ============================================================
 // BAILEYS TRANSPORT
@@ -229,9 +271,20 @@ function documentIdentity(message) {
 }
 
 function applicationBatchKey(app) {
-    return `${app.customerId || app.sender || ''}::${app.groupId || app.source || ''}::${app.applicationNumber || ''}`;
+    // Batch identity is owner + source/group + Application Number + assigned Office.
+    // DOB/name are never identity keys; different Application Numbers never merge.
+    return `${app.customerId || app.sender || ''}::${app.groupId || app.source || ''}::${app.applicationNumber || ''}::${app.officeId || app.officeCode || app.target || ''}`;
 }
 
+function resolveOfficeTarget(officeObj) {
+    if (!officeObj) return '';
+    // The configured office phone number is the primary delivery target.
+    // Use a mapped WhatsApp group only when no personal office number exists.
+    const officeNumber = String(officeObj.number || '').trim();
+    if (officeNumber) return officeNumber;
+    const groupTarget = (officeObj.whatsappIds || []).find(id => /@g\.us$/i.test(String(id || '').trim()));
+    return String(groupTarget || '').trim();
+}
 function ensureApplicationOfficeForDocuments(app, message) {
     if (!app) return app;
     // Preserve an explicit Office already parsed from the Application.
@@ -242,7 +295,7 @@ function ensureApplicationOfficeForDocuments(app, message) {
         const parsed = findOffice(String(app.officeName), { allowShort: true });
         if (parsed) {
             app.officeName = parsed.name;
-            app.target = parsed.number;
+            app.target = resolveOfficeTarget(parsed);
             app.officeId = parsed.id;
         }
     }
@@ -250,7 +303,7 @@ function ensureApplicationOfficeForDocuments(app, message) {
         const explicit = findOffice(String(message.body || ''), { allowShort: true });
         if (explicit) {
             app.officeName = explicit.name;
-            app.target = explicit.number;
+            app.target = resolveOfficeTarget(explicit);
             app.officeId = explicit.id;
         }
     }
@@ -300,7 +353,8 @@ function getApplicationBatch(app) {
             applicationNumber: app.applicationNumber,
             items: [],
             startedAt: Date.now(),
-            processing: false
+            processing: false,
+            lastQueuedAt: 0
         };
         applicationDocumentBatches.set(key, batch);
     }
@@ -453,87 +507,24 @@ function takePreApplicationDocumentsForApplication(app, message) {
 
 async function attachPreApplicationDocuments(app, message) {
     if (!app || !message) return 0;
-
     const items = takePreApplicationDocumentsForApplication(app, message);
     if (!items.length) return 0;
-
     const batch = getApplicationBatch(app);
-    const existingIds = new Set(
-        batch.items
-            .map(item => item?.identity)
-            .filter(Boolean)
-            .map(String)
-    );
-
+    const existingIds = new Set(batch.items.map(x => String(x?.identity || '')).filter(Boolean));
     let attached = 0;
-    const rejected = [];
-
     for (const item of items) {
-        if (!item?.message) continue;
-        if (batch.items.length >= (config.MAX_DOCUMENTS || 6)) break;
-
-        // A document that arrived BEFORE the Application Number is not trusted
-        // merely because it came from the same chat. Read the document and
-        // verify its DOB against the later Application DOB first.
-        let accepted = false;
-        let documentDob = null;
-        try {
-            const media = await downloadMediaWithRetry(item.message);
-            const info = await officeMatcher.analyzeMedia(media, config);
-            documentDob = officeMatcher.normalizeBirthDate(info.birthDate);
-
-            const applicationDobs = officeMatcher.normalizeBirthDateVariants
-                ? officeMatcher.normalizeBirthDateVariants(app.birthDate)
-                : [officeMatcher.normalizeBirthDate(app.birthDate)].filter(Boolean);
-            if (applicationDobs.length && documentDob && applicationDobs.includes(documentDob)) {
-                accepted = true;
-            } else if (!applicationDobs.length && documentDob) {
-                // If the Application did not contain a DOB, safely enrich it
-                // from the document instead of guessing between applications.
-                app.birthDate = `${documentDob.slice(8, 10)}/${documentDob.slice(5, 7)}/${documentDob.slice(0, 4)}`;
-                accepted = true;
-            }
-        } catch (e) {
-            console.log(`⚠️ PRE-APPLICATION DOCUMENT OCR FAILED → ${app.applicationNumber}: ${e.message}`);
-        }
-
-        if (!accepted) {
-            rejected.push({ item, documentDob });
-            console.log(
-                `⛔ PRE-APPLICATION DOCUMENT DOB MISMATCH → ${app.applicationNumber} → ` +
-                `app=${officeMatcher.normalizeBirthDate(app.birthDate) || 'missing'} → ` +
-                `doc=${documentDob || 'missing'}`
-            );
-            continue;
-        }
-
+        if (!item?.message || batch.items.length >= (config.MAX_DOCUMENTS || 6)) continue;
         const identity = item.identity ? String(item.identity) : documentIdentity(item.message);
         if (identity && existingIds.has(identity)) continue;
-
-        batch.items.push({
-            message: item.message,
-            identity,
-            mediaKey: item.mediaKey || null,
-            queuedAt: item.queuedAt || Date.now()
-        });
-
+        batch.items.push({ message: item.message, identity, mediaKey: item.mediaKey || null, queuedAt: Number(item.queuedAt || Date.now()) });
         if (identity) existingIds.add(identity);
         attached++;
     }
-
-    if (rejected.length) {
-        // Do not silently re-use an already rejected document for another
-        // Application. It stays out of the application batch.
-        console.log(`ðŸ›¡ï¸ PRE-APPLICATION DOCUMENTS NOT ATTACHED → ${rejected.length}`);
-    }
-
     if (attached) {
-        console.log(
-            `🔗 PRE-APPLICATION DOCUMENTS DOB-VERIFIED → ` +
-            `${app.applicationNumber} → ${attached}/${config.MAX_DOCUMENTS || 6}`
-        );
+        batch.lastQueuedAt = Date.now();
+        batch.completed = false;
+        console.log('🔗 PRE-APPLICATION DOCUMENTS ATTACHED BY TIMELINE → ' + app.applicationNumber + ' → ' + attached);
     }
-
     return attached;
 }
 
@@ -561,6 +552,9 @@ function queueApplicationDocument(app, message) {
         mediaKey: mediaKey ? String(mediaKey) : null,
         queuedAt: Date.now()
     });
+    batch.lastQueuedAt = Date.now();
+    batch.completed = false;
+    console.log('📥 APPLICATION DOCUMENT QUEUED → ' + app.applicationNumber + ' → ' + batch.items.length);
     return true;
 }
 
@@ -580,149 +574,67 @@ function isOfficeDocumentForwardingDisabled(app) {
            /(?:^|[^\p{L}\p{N}])(?:zone?|জোন|অঞ্চল|জন|জুন)\s*[-/ ]?\s*0?7(?![\p{L}\p{N}])/iu.test(label);
 }
 
+function buildApplicationCollageCaption(app) {
+    const name = String(app.nameBn || app.name || app.nameEn || '').trim();
+    const dob = String(app.birthDate || app.dob || '').trim();
+    const office = String(app.officeName || app.zone || app.officeId || '').trim();
+    return ['Application: ' + String(app.applicationNumber || '').trim(), 'Name: ' + (name || '-'), 'DOB: ' + (dob || '-'), 'Office: ' + (office || '-')].join('\n');
+}
 async function processApplicationBatch(app) {
     const batch = applicationDocumentBatches.get(applicationBatchKey(app));
-    if (!batch || batch.processing || !batch.items.length) return;
-
-    // HARD INVARIANT: never send a document to Office unless the Application
-    // Number has been successfully accepted and the Application is complete.
-    if (!isApplicationAcceptedForDocuments(app)) {
-        console.log(
-            `⛔ DOCUMENT BLOCKED → APPLICATION NOT ACCEPTED → ${app?.applicationNumber || 'NONE'}`
-        );
-        return;
-    }
-
+    if (!batch || !batch.items.length) return;
+    const idleMs = Math.max(12000, Number(config.DOCUMENT_BATCH_WAIT_MS || 15000));
+    while (batch.items.length && Date.now() - Number(batch.lastQueuedAt || batch.startedAt) < idleMs) await new Promise(resolve => setTimeout(resolve, Math.min(500, idleMs)));
+    if (batch.processing || !batch.items.length) return;
+    if (!isApplicationAcceptedForDocuments(app)) { console.log('DOCUMENT BLOCKED: APPLICATION NOT ACCEPTED: ' + (app?.applicationNumber || 'NONE')); return; }
     batch.processing = true;
     try {
-        // Zone-01 and Zone-07 are text-only Offices: keep sending the accepted
-        // Application information, but discard queued customer Documents here.
-        // This guard is deliberately after acceptance and before every media send.
         if (isOfficeDocumentForwardingDisabled(app)) {
-            if (!app.officeSerial) {
-                app.officeSerial = nextOfficeSerial(app.target);
-                app.officeSerialReservedAt = Date.now();
-            }
-            if (!app.officeApplicationSent) {
-                const applicationSent = await sendApplicationToOffice(app);
-                if (!applicationSent) {
-                    console.log(`⛔ DOCUMENT BLOCKED → TEXT-ONLY OFFICE APPLICATION HEADER FAILED → ${app.applicationNumber}`);
-                    return;
-                }
-            }
-            const blockedCount = batch.items.length;
-            batch.items.length = 0;
-            batch.completed = true;
-            app.documentForwardingDisabled = true;
-            app.updatedAt = Date.now();
-            saveCanonicalApplication(null, app);
-            console.log(`ðŸ›¡ï¸ OFFICE DOCUMENT FORWARDING DISABLED → ${app.officeName || app.officeId} → ${app.applicationNumber} → skipped ${blockedCount} document(s); Application text retained`);
-            return;
+            if (!app.officeSerial) { await ensureApplicationSerial(app); saveCanonicalApplication(batch.items[0]?.message || null, app); }
+            if (!app.officeApplicationSent && !(await sendApplicationToOffice(app))) { console.log('DOCUMENT BLOCKED: TEXT-ONLY OFFICE HEADER FAILED: ' + app.applicationNumber); return; }
+            const skipped = batch.items.length; batch.items.length = 0; batch.completed = true; app.documentForwardingDisabled = true; app.updatedAt = Date.now(); saveCanonicalApplication(null, app);
+            console.log('OFFICE DOCUMENT FORWARDING DISABLED: ' + app.applicationNumber + ': skipped ' + skipped + ' document(s); Application text retained'); return;
         }
+        if (!app.officeSerial) { app.officeSerial = nextOfficeSerial(app.officeId || app.target); app.officeSerialReservedAt = Date.now(); saveCanonicalApplication(batch.items[0]?.message || null, app); }
+        const accepted = [];
+        const seenHashes = new Set(Array.isArray(app.forwardedDocumentHashes) ? app.forwardedDocumentHashes : []);
+        for (const item of batch.items) {
+            if (!item?.message) continue;
+            let media; let mediaHash;
+            try { media = await downloadMediaWithRetry(item.message); mediaHash = crypto.createHash('sha256').update(Buffer.from(media.data, 'base64')).digest('hex'); }
+            catch (error) { console.log('DOCUMENT DOWNLOAD FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
+            if (seenHashes.has(mediaHash)) { console.log('DUPLICATE DOCUMENT CONTENT IGNORED: ' + app.applicationNumber); continue; }
+            seenHashes.add(mediaHash); accepted.push({ item, media, mediaHash });
+        }
+        if (!accepted.length) { batch.items.length = 0; batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app)); return; }
+        let collage;
+        try { collage = await prepareApplicationCollage(accepted.map(x => x.media), app); }
+        catch (error) { console.log('APPLICATION COLLAGE FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
+        const caption = buildApplicationCollageCaption(app);
+        if (!app.officeCollageSent) {
+            try { await sendMediaSafely(app.target, collage, { caption }); app.officeCollageSent = true; app.officeCollageSentAt = Date.now(); console.log('APPLICATION COLLAGE SENT TO OFFICE: ' + app.applicationNumber + ' (' + accepted.length + ' documents)'); }
+            catch (error) { console.log('APPLICATION COLLAGE OFFICE SEND FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
+        }
+        // Office documents must go ONLY to the assigned Office target.
+        // Never echo customer documents back to the sender/self chat.
+        console.log('OFFICE COLLAGE ROUTE CONFIRMED: ' + app.applicationNumber + ' -> ' + app.target);
 
-        // Application completion alone NEVER sends to Office and NEVER consumes
-        // a serial. The first valid Document triggers the Office submission.
-        while (batch.items.length && Number(app.documentCount || 0) < (config.MAX_DOCUMENTS || 6)) {
-            if (!app.officeSerial) {
-                app.officeSerial = nextOfficeSerial(app.target);
-                app.officeSerialReservedAt = Date.now();
-                console.log(`🔢 OFFICE SERIAL RESERVED → ${app.officeName} → ${String(app.officeSerial).padStart(2, '0')} → ${app.applicationNumber}`);
-                saveCanonicalApplication(batch.items[0]?.message || null, app);
-            }
-            if (!app.officeApplicationSent) {
-                const headerSent = await sendApplicationToOffice(app);
-                if (!headerSent) {
-                    console.log(`⛔ DOCUMENT BLOCKED → OFFICE APPLICATION HEADER FAILED → ${app.applicationNumber}`);
-                    break;
-                }
-                saveCanonicalApplication(batch.items[0]?.message || null, app);
-            }
-            const item = batch.items[0];
-            if (!item?.message) {
-                batch.items.shift();
-                continue;
-            }
-
-            // Message IDs stop duplicate event delivery.  A customer can also
-            // send the same file again as a new WhatsApp message, so compare
-            // the actual media bytes before sending anything to an office.
-            let media;
-            let mediaHash;
-            try {
-                media = await downloadMediaWithRetry(item.message);
-                mediaHash = crypto.createHash('sha256')
-                    .update(Buffer.from(media.data, 'base64'))
-                    .digest('hex');
-            } catch (error) {
-                console.log(`❌ DOCUMENT HASH/DOWNLOAD FAILED → ${app.applicationNumber}: ${error.message}`);
-                break;
-            }
-            app.forwardedDocumentHashes = Array.isArray(app.forwardedDocumentHashes)
-                ? app.forwardedDocumentHashes : [];
-            if (app.forwardedDocumentHashes.includes(mediaHash)) {
-                batch.items.shift();
-                console.log(`⏭️ DUPLICATE DOCUMENT CONTENT IGNORED → ${app.applicationNumber}`);
-                continue;
-            }
-
-            // Exact marker before every actual Office file.
-            const documentNo = Number(app.documentCount || 0) + 1;
-            const fileHeaderSent = await sendOfficeFileHeader(app, documentNo);
-            if (!fileHeaderSent) {
-                console.log(`❌ DOCUMENT ${documentNo} BLOCKED → OFFICE FILE MARKER FAILED → ${app.applicationNumber}`);
-                break;
-            }
-
-            const forwarded = await forwardMedia(
-                item.message,
-                app.target,
-                app.officeSerial,
-                documentNo,
-                app
-            );
-
-            if (!forwarded) {
-                console.log(`❌ DOCUMENT ${documentNo} NOT FORWARDED → ${app.applicationNumber}`);
-                break;
-            }
-
-            batch.items.shift();
-            app.documentCount = documentNo;
-            app.forwardedDocumentHashes.push(mediaHash);
-            // Every accepted document is counted independently by source identity.
-            countMessageIdentity(item.message, isGroupMessage(item.message) ? 'GROUP' : 'PERSONAL', app.applicationNumber);
+        app.forwardedDocumentHashes = Array.isArray(app.forwardedDocumentHashes) ? app.forwardedDocumentHashes : [];
+        for (const entry of accepted) {
+            app.forwardedDocumentHashes.push(entry.mediaHash); const documentNo = Number(app.documentCount || 0) + 1; app.documentCount = documentNo;
+            countMessageIdentity(entry.item.message, isGroupMessage(entry.item.message) ? 'GROUP' : 'PERSONAL', app.applicationNumber);
             identityCounts.increment('OFFICE', app.officeId || app.target, app.applicationNumber);
-            // Case Management is authoritative for the Office dashboard; this
-            // does not alter or delete the original WhatsApp message.
-            try {
-                caseStore.attachCustomerDocument(app, media, documentNo);
-            } catch (caseError) {
-                console.log(`⚠️ Case document attach failed → ${app.applicationNumber}: ${caseError.message}`);
-            }
-            app.status = documentNo >= (config.MAX_DOCUMENTS || 6)
-                ? 'document_limit_reached'
-                : 'submitted';
-            app.updatedAt = Date.now();
-            saveCanonicalApplication(item.message, app);
-
-            await logDocumentToBotWhatsApp(item.message, app, app.officeSerial, documentNo);
-            await sendDocumentProgress(item.message, app, documentNo);
-
-            console.log(
-                `✅ DOCUMENT ${documentNo}/6 ACCEPTED → ${app.applicationNumber} → OFFICE SERIAL ${String(app.officeSerial).padStart(2, '0')}`
-            );
+            try { caseStore.attachCustomerDocument(app, entry.media, documentNo); } catch (e) { console.log('Case document attach failed: ' + e.message); }
+            await logDocumentToBotWhatsApp(entry.item.message, app, app.officeSerial, documentNo);
         }
+        app.status = app.documentCount >= (config.MAX_DOCUMENTS || 6) ? 'document_limit_reached' : 'submitted'; app.updatedAt = Date.now();
+        saveCanonicalApplication(accepted[0]?.item?.message || null, app); batch.items.length = 0; batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app));
+        console.log('APPLICATION DOCUMENT BATCH COMPLETE: ' + app.applicationNumber + ': ' + accepted.length + ' document(s) combined into ONE collage; one caption sent');
     } finally {
         batch.processing = false;
-        if (Number(app.documentCount || 0) >= (config.MAX_DOCUMENTS || 6)) {
-            batch.completed = true;
-        }
-        if (!batch.items.length) {
-            applicationDocumentBatches.delete(applicationBatchKey(app));
-        }
+        if (batch.items.length && !batch.retryTimer) { batch.lastQueuedAt = Date.now(); batch.retryTimer = setTimeout(() => { batch.retryTimer = null; processApplicationBatch(app).catch(e => console.log('DOCUMENT QUEUE DRAIN RETRY: ' + app.applicationNumber + ': ' + e.message)); }, Math.max(5000, Number(config.DOCUMENT_QUEUE_RETRY_MS || 15000))); }
     }
 }
-
 
 // ============================================================
 // BDRIS /make BOT FLOW
@@ -759,7 +671,7 @@ function loadMakeGeminiSettings(){
 }
 function saveMakeGeminiSettings(v){ fs.writeFileSync(MAKE_GEMINI_SETTINGS_FILE, JSON.stringify(v,null,2),'utf8'); }
 function makeGeminiKey(){ return String(loadMakeGeminiSettings().apiKey || process.env.MAKE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim(); }
-const MAKE_GEMINI_MODEL = 'gemini-3.8-flash';
+const MAKE_GEMINI_MODEL = 'gemini-2.5-flash-lite';
 async function callMakeGemini(parts, prompt, task='make-json'){
     const result=await require('./ai_provider_gateway').generateJson({task,parts:parts||[],prompt,legacyGeminiKey:makeGeminiKey()});
     return result.value;
@@ -813,8 +725,9 @@ async function makePaddleRead(media,mode='identity'){
         });
     };
     const task=makePaddleQueue.then(work,work);
-    makePaddleQueue=task.catch(()=>{});
-    return task;
+    const tracked=task.then(lines=>{if(mode==='identity')ocrUsage.recordLocal('success','identity');return lines;},error=>{if(mode==='identity')ocrUsage.recordLocal('failed','identity');throw error;});
+    makePaddleQueue=tracked.catch(()=>{});
+    return tracked;
 }
 
 function makePaddleIdentity(lines){
@@ -874,30 +787,34 @@ async function extractMakeIdentityFromMedia(message, session = null){
     assertMakeSessionActive(session);
     const media=await downloadMediaWithRetry(message);
     assertMakeSessionActive(session);
+    // Gemini Vision is primary. Local PaddleOCR is the offline/CPU fallback.
     try {
-        const lines=await makePaddleRead(media);
+        const ai=await makeGeminiReadImage(media,'identity');
         assertMakeSessionActive(session);
-        const identity=makePaddleIdentity(lines);
-        console.log('[MAKE PADDLE ONLY]',JSON.stringify(identity));
-        if(identity.brn?.length===17 && identity.dob && !identity.ambiguous)
-            return {brn:identity.brn,dob:identity.dob,method:'paddle-only'};
-        throw new Error('BRN/DOB নিশ্চিত নয় (১৭ ডিজিট অথবা জন্মতারিখ পাওয়া যায়নি)।');
-    } catch(e) {
-        if(e?.code==='MAKE_SESSION_CANCELLED')throw e;
-        console.log('[MAKE PADDLE OCR ERROR]',e.message);
-        try{
+        const brn=String(ai?.brn||'').replace(/\D/g,'');
+        const dob=normalizeMakeDate(String(ai?.dob||''));
+        if(brn.length===17 && dob && dob.slice(0,4)===brn.slice(0,4)){
+            console.log('[MAKE GEMINI OCR PRIMARY] verified BRN year and DOB');
+            ocrUsage.recordExtraction('success','gemini','make-identity');
+            return {brn,dob,method:'gemini-primary'};
+        }
+        throw Error('Gemini BRN/DOB validation failed');
+    } catch(aiError) {
+        if(aiError?.code==='MAKE_SESSION_CANCELLED')throw aiError;
+        console.log('[MAKE GEMINI OCR PRIMARY FAILED]',aiError.message);
+        try {
             assertMakeSessionActive(session);
-            const ai=await makeGeminiReadImage(media,'identity');
-            const brn=String(ai?.brn||'').replace(/\D/g,'');
-            const dob=normalizeMakeDate(String(ai?.dob||''));
-            if(brn.length===17 && dob && dob.slice(0,4)===brn.slice(0,4)){
-                console.log('[MAKE GEMINI OCR FALLBACK] verified BRN year and DOB');
-                return {brn,dob,method:'gemini-fallback'};
-            }
-            throw Error('Gemini BRN/DOB validation failed');
-        }catch(aiError){
-            if(aiError?.code==='MAKE_SESSION_CANCELLED')throw aiError;
-            throw new Error('PaddleOCR ও Gemini দিয়ে BRN/DOB নিশ্চিত হয়নি: '+aiError.message);
+            const lines=await makePaddleRead(media,'identity');
+            assertMakeSessionActive(session);
+            const identity=makePaddleIdentity(lines);
+            console.log('[MAKE PADDLE LOCAL FALLBACK]',JSON.stringify(identity));
+            if(identity.brn?.length===17 && identity.dob && !identity.ambiguous)
+                { ocrUsage.recordExtraction('success','paddle','make-identity'); return {brn:identity.brn,dob:identity.dob,method:'paddle-local-fallback'}; }
+            throw Error('Local PaddleOCR BRN/DOB validation failed');
+        } catch(localError) {
+            if(localError?.code==='MAKE_SESSION_CANCELLED')throw localError;
+            ocrUsage.recordExtraction('failed','none','make-identity');
+            throw new Error('Gemini Vision এবং Local PaddleOCR—দুই OCR-ই ব্যর্থ: '+localError.message+' | AI: '+aiError.message);
         }
     }
 }
@@ -3028,6 +2945,11 @@ function increaseDailyCount(sender) {
 }
 
 
+function serialEmojiDigits(value) {
+    const digits = Array.from({length:10}, (_, n) => String.fromCodePoint(0x30+n, 0xFE0F, 0x20E3));
+    return String(Math.max(0, Math.trunc(Number(value) || 0))).split('').map(ch => digits[Number(ch)] || ch).join('');
+}
+
 function officeSerialKey(target) {
   // Explicit ID mapping takes priority.
   if (typeof target === "string" && USER_OFFICE_ID_MAPPING[target]) {
@@ -3039,10 +2961,15 @@ function officeSerialKey(target) {
 }
 
 function nextOfficeSerial(target) {
-    const key = officeSerialKey(target);
-    const count = (officeSerialCounts.get(key) || 0) + 1;
-    officeSerialCounts.set(key, count);
-    return count;
+    const key = String(target || '').trim();
+    if (!key) throw new Error('Office serial requires Office ID/target');
+    // Persistent daily counter shared by V5.6 and V153 through identity_counts.json.
+    return identityCounts.increment('OFFICE_APPLICATION_SERIAL', key, 'GLOBAL');
+}
+function nextCustomerApplicationSerial(customerId) {
+    const id = String(customerId || '').trim();
+    if (!id) throw new Error('Customer serial requires WhatsApp sender ID');
+    return identityCounts.increment('CUSTOMER_APPLICATION_SERIAL', id, 'GLOBAL');
 }
 function increaseOfficeSubmissionCount(target) {
     const key = officeSerialKey(target);
@@ -4134,21 +4061,30 @@ function expireApplicationsForFormat(message) {
 // ============================================================
 
 async function sendToTarget(target, text) {
-    const number = cleanNumber(target);
-    if (!number) return false;
-
-    const normalized = number.startsWith('880')
-        ? number
-        : (number.startsWith('0') ? `88${number}` : number);
-
-    const targetId = `${normalized}@c.us`;
+    const rawTarget = String(target || '').trim();
+    if (!rawTarget) return false;
+    const isGroupOrJid = /@(?:g\.us|lid|c\.us|s\.whatsapp\.net)$/i.test(rawTarget);
+    let targetId = '';
+    let logLabel = '';
+    if (isGroupOrJid) {
+        targetId = rawTarget.replace(/@s\.whatsapp\.net$/i, '@c.us');
+        logLabel = targetId;
+    } else {
+        const number = cleanNumber(rawTarget);
+        if (!number) return false;
+        const normalized = number.startsWith('880')
+            ? number
+            : (number.startsWith('0') ? `88${number}` : number);
+        targetId = `${normalized}@c.us`;
+        logLabel = normalized;
+    }
 
     try {
         await client.sendMessage(targetId, text);
-        console.log(`✅ Office message sent → ${normalized}`);
+        console.log(`✅ Office message sent → ${logLabel}`);
         return true;
     } catch (error) {
-        console.log(`❌ Office send error → ${normalized}:`, error.message);
+        console.log(`❌ Office send error → ${logLabel}:`, error.message);
         return false;
     }
 }
@@ -4185,8 +4121,21 @@ function rebuildSendableMedia(media) {
 }
 
 async function sendMediaSafely(target, media, options = {}) {
+    const rawTarget = String(target || '').trim();
+    if (!rawTarget) throw new Error('Missing WhatsApp media target');
+    const isJid = /@(?:g\.us|lid|c\.us|s\.whatsapp\.net)$/i.test(rawTarget);
+    let targetId;
+    if (isJid) {
+        targetId = rawTarget.replace(/@s\.whatsapp\.net$/i, '@c.us');
+    } else {
+        const number = cleanNumber(rawTarget);
+        if (!number) throw new Error('Invalid WhatsApp media target');
+        const normalized = number.startsWith('880') ? number : (number.startsWith('0') ? '88' + number : number);
+        targetId = normalized + '@c.us';
+    }
     const sendable = rebuildSendableMedia(media);
-    return client.sendMessage(String(target), sendable, options);
+    console.log('MEDIA SEND TARGET: ' + targetId);
+    return client.sendMessage(targetId, sendable, options);
 }
 
 async function forwardMedia(message, target, serial = null, documentNo = null, app = null) {
@@ -4597,25 +4546,47 @@ function normalizeDobLockKey(dobRaw) {
     ).trim();
 }
 
-function isDobLocked(dobRaw) {
+function normalizeApplicationLockKey(applicationNumber) {
+    return String(applicationNumber || '').trim();
+}
+
+function isDobLocked(dobRaw, applicationNumber) {
     loadLockedDeliveredDobs();
-    const k = normalizeDobLockKey(dobRaw);
-    return k ? lockedDeliveredDobMap.has(k) : false;
+    const dobKey = normalizeDobLockKey(dobRaw);
+    const appKey = normalizeApplicationLockKey(applicationNumber);
+    if (!dobKey || !appKey) return false;
+
+    // Application Number is the unique delivery identity. Legacy DOB-keyed
+    // entries are inspected by their stored applicationNumber, never by DOB alone.
+    for (const meta of lockedDeliveredDobMap.values()) {
+        if (!meta || typeof meta !== 'object') continue;
+        const lockedApp = normalizeApplicationLockKey(meta.applicationNumber);
+        const lockedDob = normalizeDobLockKey(meta.dob || '');
+        if (lockedApp && lockedApp === appKey && (!lockedDob || lockedDob === dobKey)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function lockDeliveredDob(dobRaw, meta = {}) {
-    const k = normalizeDobLockKey(dobRaw);
-    if (!k) return false;
+    const dobKey = normalizeDobLockKey(dobRaw);
+    const appKey = normalizeApplicationLockKey(meta.applicationNumber);
+    if (!dobKey || !appKey) {
+        console.log(`⚠️ DELIVERY LOCK NOT CREATED → missing DOB/Application Number (dob=${dobKey || '-'}, app=${appKey || '-'})`);
+        return false;
+    }
     loadLockedDeliveredDobs();
-    lockedDeliveredDobMap.set(k, {
-        dob: k,
+    const lockKey = `APP:${appKey}`;
+    lockedDeliveredDobMap.set(lockKey, {
+        dob: dobKey,
         lockedAt: Date.now(),
         targetJid: String(meta.targetJid || '').trim(),
-        applicationNumber: String(meta.applicationNumber || '').trim(),
+        applicationNumber: appKey,
         officeId: String(meta.officeId || '').trim()
     });
     saveLockedDeliveredDobs();
-    console.log(`🔒 DOB LOCKED → ${k} (target=${meta.targetJid || '-'})`);
+    console.log(`🔒 APPLICATION LOCKED → app=${appKey} dob=${dobKey} (target=${meta.targetJid || '-'})`);
     return true;
 }
 
@@ -4631,10 +4602,18 @@ function unlockDeliveredDob(dobRaw) {
         return count > 0;
     }
     const k = normalizeDobLockKey(rawStr);
-    if (!k || !lockedDeliveredDobMap.has(k)) return false;
-    lockedDeliveredDobMap.delete(k);
+    if (!k) return false;
+    let removed = 0;
+    for (const [lockKey, meta] of lockedDeliveredDobMap.entries()) {
+        const lockedDob = normalizeDobLockKey(meta?.dob || lockKey);
+        if (lockKey === k || lockedDob === k) {
+            lockedDeliveredDobMap.delete(lockKey);
+            removed++;
+        }
+    }
+    if (!removed) return false;
     saveLockedDeliveredDobs();
-    console.log(`🔓 DOB UNLOCKED → ${k}`);
+    console.log(`🔓 DOB UNLOCKED → ${k} (${removed} application lock(s))`);
     return true;
 }
 
@@ -5128,40 +5107,42 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
 
         const info = {kind:String(media.mimetype||'').includes('pdf')?'pdf':'image',birthDate:null,names:[],rawText:'',birthRegistrationNumber:null,nameBn:'',nameEn:''};
         const guardMod = require('./office_dob_paddle_guard');
-        // PP-OCRv5 PaddleOCR primary engine (RapidOCR disabled); fallback directly to AI if DOB fails.
+        // Gemini Vision is primary for office image DOB. Local CPU PaddleOCR runs only when AI fails.
         if (!String(media.mimetype||'').toLowerCase().includes('pdf')) {
-            try {
-                const lines = await makePaddleRead(media, 'identity');
-                const lineArr = Array.isArray(lines) ? lines : [];
-                if (lineArr.length && !info.rawText) info.rawText = lineArr.join('\n');
-                if (!info.birthRegistrationNumber && lineArr.length) {
-                    info.birthRegistrationNumber = officeMatcher.extractBirthRegistrationNumber(lineArr.join('\n'));
-                }
-                const extracted = await guardMod.extract(lineArr);
-                const effectiveBrn = info.birthRegistrationNumber || extracted.brn || '';
-                if (effectiveBrn && !info.birthRegistrationNumber) info.birthRegistrationNumber = effectiveBrn;
-                if (extracted.dob) {
-                    info.birthDate = effectiveBrn ? guardMod.normalizeDobWithBrn(extracted.dob, effectiveBrn) : extracted.dob;
-                    console.log('[OFFICE DOB PADDLE PRIMARY]', JSON.stringify({ dob: info.birthDate, reason: extracted.reason }));
-                } else {
-                    console.log('[OFFICE DOB PADDLE REVIEW]', JSON.stringify({ reason: extracted.reason }));
-                }
-            } catch (err) {
-                console.log('[OFFICE DOB PADDLE PRIMARY FAILED]', JSON.stringify({ error: err.message }));
+            if (typeof officeAI?.extractOfficeImageDob === 'function') {
+                try {
+                    const aiDob = await officeAI.extractOfficeImageIdentity(config, media);
+                    if (aiDob?.dob) {
+                        const normAiDob = officeMatcher.normalizeBirthDate(aiDob.dob) || aiDob.dob;
+                        info.birthDate = normAiDob;
+                        info.birthRegistrationNumber=aiDob.brn;
+                        info.nameBn=sanitizeCertificatePersonName(aiDob.nameBn,'bn')||aiDob.nameBn;
+                        info.nameEn=sanitizeCertificatePersonName(aiDob.nameEn,'en')||aiDob.nameEn;
+                        info.names=[info.nameBn,info.nameEn].filter(Boolean);
+                        ocrUsage.recordExtraction('success','gemini','office-image-dob');
+                        console.log('[OFFICE IMAGE GEMINI PRIMARY]', JSON.stringify({dob:normAiDob,confidence:Math.round((aiDob.confidence||0)*100)}));
+                    }
+                } catch (e) { console.log('[OFFICE IMAGE GEMINI PRIMARY FAILED]', e.message); }
             }
-        }
-        if (!info.birthDate && typeof officeAI?.extractOfficeImageDob === 'function') {
-            try {
-                const aiDob = await officeAI.extractOfficeImageDob(config, media);
-                if (aiDob?.dob) {
-                    const normAiDob = officeMatcher.normalizeBirthDate(aiDob.dob) || aiDob.dob;
-                    info.birthDate = normAiDob;
-                    console.log(`🤖 OFFICE IMAGE DOB AI FALLBACK → ${normAiDob} (${Math.round((aiDob.confidence||0)*100)}%)`);
-                }
-            } catch (e) {
-                console.log(`⚠️ OFFICE IMAGE AI FALLBACK FAILED → ${e.message}`);
+            if (!info.birthDate) {
+                try {
+                    const lines = await makePaddleRead(media, 'identity');
+                    const lineArr = Array.isArray(lines) ? lines : [];
+                    if (lineArr.length && !info.rawText) info.rawText = lineArr.join('\n');
+                    if (!info.birthRegistrationNumber && lineArr.length) info.birthRegistrationNumber = officeMatcher.extractBirthRegistrationNumber(lineArr.join('\n'));
+                    const extracted = await guardMod.extract(lineArr);
+                    const effectiveBrn = info.birthRegistrationNumber || extracted.brn || '';
+                    if (effectiveBrn && !info.birthRegistrationNumber) info.birthRegistrationNumber = effectiveBrn;
+                    if (extracted.dob) {
+                        info.birthDate = effectiveBrn ? guardMod.normalizeDobWithBrn(extracted.dob, effectiveBrn) : extracted.dob;
+                        ocrUsage.recordExtraction('success','paddle','office-image-dob');
+                        console.log('[OFFICE DOB LOCAL PADDLE FALLBACK]', JSON.stringify({dob:info.birthDate,reason:extracted.reason}));
+                    } else console.log('[OFFICE DOB LOCAL PADDLE FALLBACK REVIEW]', JSON.stringify({reason:extracted.reason}));
+                } catch (err) { console.log('[OFFICE DOB LOCAL PADDLE FALLBACK FAILED]', JSON.stringify({error:err.message})); }
             }
+            if (!info.birthDate) ocrUsage.recordExtraction('failed','none','office-image-dob');
         }
+
         if ((!info.names || !info.names.length) && info.rawText) {
             try {
                 const extractedNames = officeMatcher.extractNamesFromOCR(info.rawText);
@@ -5320,32 +5301,45 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
                     console.log(`📡 ZONE-06 ALL-DB DOB DELIVERY → ${allDobRecs.length} record(s) for DOB=${info.birthDate}`);
                 }
             }
-            if (isDobLocked(info?.birthDate)) {
-                console.log(`🔒 DOB ALREADY LOCKED → skipped duplicate delivery for dob=${info.birthDate}`);
+            // Do not lock/skip by DOB alone. The same DOB can belong to a
+            // different, uniquely identified application. Filter each matched
+            // record by its own Application Number instead.
+            const beforeAppLockFilter = matches.length;
+            matches = matches.filter(entry => {
+                const appNo = entry?.record?.applicationNumber || entry?.record?.formatSerial || '';
+                if (isDobLocked(info?.birthDate, appNo)) {
+                    console.log(`🔒 APPLICATION ALREADY DELIVERED → skipped app=${appNo} dob=${info?.birthDate || '-'}`);
+                    return false;
+                }
+                return true;
+            });
+            if (!matches.length) {
+                console.log(`⏭️ ALL MATCHED APPLICATIONS ALREADY DELIVERED → dob=${info?.birthDate || '-'} candidates=${beforeAppLockFilter}`);
                 return true;
             }
             deliveryAccounting.add({type:'matched',officeId:office.id||'',officeName:office.name||'',dob:info.birthDate||''});
             const hasFullDobInInfo = Boolean(officeMatcher?.normalizeBirthDate && officeMatcher.normalizeBirthDate(info?.birthDate));
             if (hasFullDobInInfo) {
                 const targetDobVariants = officeMatcher.normalizeBirthDateVariants(info?.birthDate);
-                const allSameDobRecords = records.filter(r =>
-                    r && officeMatcher.normalizeBirthDateVariants(r.birthDate).some(d => targetDobVariants.includes(d))
-                );
-
-                // প্রতিটি আলাদা কাস্টমার ID অনুযায়ী সর্বশেষ রেকর্ড আলাদা করা
+                // Matcher-selected application(s) are authoritative. Ignore unrelated older
+                // records with the same DOB; identify an owner by saved WhatsApp LID first.
+                const matchedDobRecords = matches
+                    .map(entry => entry?.record)
+                    .filter(r => r && officeMatcher.normalizeBirthDateVariants(r.birthDate).some(d => targetDobVariants.includes(d)));
                 const uniqueDobCustomersMap = new Map();
-                for (const r of allSameDobRecords) {
-                    const custId = String(r.customerChatId || r.customerId || r.customerPhone || '').trim();
-                    if (!custId) continue;
-                    const prev = uniqueDobCustomersMap.get(custId);
+                for (const r of matchedDobRecords) {
+                    const savedLid = String(r.customerId || '').trim();
+                    const ownerKey = savedLid.endsWith('@lid')
+                        ? savedLid
+                        : String(r.customerChatId || r.customerId || r.customerPhone || '').trim();
+                    if (!ownerKey) continue;
+                    const prev = uniqueDobCustomersMap.get(ownerKey);
                     const prevTs = Number(prev?.updatedAt || prev?.createdAt || 0);
                     const curTs = Number(r.updatedAt || r.createdAt || 0);
-                    if (!prev || curTs >= prevTs) {
-                        uniqueDobCustomersMap.set(custId, r);
-                    }
+                    if (!prev || curTs >= prevTs) uniqueDobCustomersMap.set(ownerKey, r);
                 }
 
-                // একই DOB দিয়ে ২ বা ততোধিক আলাদা ID পাওয়া গেলে অটো-ডেলিভারি বন্ধ করে ম্যানুয়াল রিভিউতে রাখা
+                // Multiple selected LID owners remain protected for manual review.
                 if (uniqueDobCustomersMap.size > 1) {
                     const duplicateCandidates = [...uniqueDobCustomersMap.values()];
                     const destinationSnapshots = duplicateCandidates.map(r => ({
@@ -5600,13 +5594,14 @@ global.__BDRIS_MANUAL_OFFICE_SEND = async function(pendingId){
 // ============================================================
 
 async function ensureApplicationSerial(app) {
-    if (!app) return null;
-    if (!app.officeSerial && app.target) {
-        app.officeSerial = nextOfficeSerial(app.target);
-        app.officeSerialReservedAt = Date.now();
-        console.log(`🔢 OFFICE SERIAL RESERVED → ${app.officeName} → ${String(app.officeSerial).padStart(2, '0')} → ${app.applicationNumber}`);
+    if (!app || !app.target) return app?.officeSerial || null;
+    const previous = app.officeSerial;
+    const serial = officeSubmissionGuard.reserveSerial(app, () => nextOfficeSerial(app.officeId || app.target));
+    if (!previous && serial) {
+        console.log('[OFFICE SERIAL RESERVED/REUSED] ' + (app.officeName || app.officeId) + ' | ' + String(serial).padStart(2, '0') + ' | ' + app.applicationNumber);
+        saveCanonicalApplication(null, app);
     }
-    return app.officeSerial || null;
+    return serial || null;
 }
 
 function getOfficeCaseUrl(app) {
@@ -5622,19 +5617,23 @@ function getOfficeCaseUrl(app) {
     return `${base}/?application=${encodeURIComponent(app.applicationNumber)}`;
 }
 
-async function sendApplicationToOffice(app) {
+async function sendApplicationToOfficeRaw(app) {
     if (!app || !app.target || !app.applicationNumber) return false;
     if (app.officeApplicationSent === true) return true;
     const serial = app.officeSerial;
     if (!serial) return false;
     const original = String(app.originalSubmissionText || '').trim()
-        .split(/\r?\n/).filter(line => !/office\s*case/i.test(line)).join('\n').trim();
+        .split(/\r?\n/)
+        .filter(line => !/office\s*case/i.test(line))
+        // Customer success counters/keycap serials are not part of the office application text.
+        .filter(line => !/[\u{20E3}\u{1F51F}]|\u09ae\u09cb\u099f\s*\u09b8\u09ab\u09b2|\u09b8\u09ab\u09b2\s*[:\uFF1A]/u.test(line))
+        .join('\n').trim();
     const fallback =
         `আবেদন নম্বর: ${app.applicationNumber}\n` +
         `নাম: ${app.name || 'পাওয়া যায়নি'}\n` +
         `জন্ম তারিখ: ${app.birthDate || 'পাওয়া যায়নি'}\n` +
         `অফিস: ${app.officeName || 'পাওয়া যায়নি'}`;
-    const text = `জমা -${toBanglaDigits(String(serial).padStart(2, '0'))}\n${original || fallback}`;
+    const text = `\uD83C\uDFE2 \u0985\u09ab\u09bf\u09b8 \u09b8\u09bf\u09b0\u09bf\u09df\u09be\u09b2: ${serialEmojiDigits(serial)}\n${original || fallback}`;
     const sent = await sendToTarget(app.target, text);
     if (sent) {
         app.officeApplicationSent = true;
@@ -5643,18 +5642,59 @@ async function sendApplicationToOffice(app) {
     return sent;
 }
 
+
+const officeHeaderInFlight = new Map();
+async function sendApplicationToOffice(app) {
+    if (!app || !app.target || !app.applicationNumber) return false;
+    const key = officeSubmissionGuard.key(app);
+    if (key && officeHeaderInFlight.has(key)) return officeHeaderInFlight.get(key);
+    if (app.officeApplicationSent === true) {
+        if (key) officeSubmissionGuard.markHeaderSent(key);
+        return true;
+    }
+    await ensureApplicationSerial(app);
+    if (!app.officeSerial) return false;
+    const claim = officeSubmissionGuard.claimHeader(app);
+    if (!claim.allowed) return !!claim.alreadySent;
+    const sendKey = claim.key || key;
+    const task = (async () => {
+        try {
+            const sent = await sendApplicationToOfficeRaw(app);
+            if (sent) {
+                officeSubmissionGuard.markHeaderSent(sendKey);
+                app.officeApplicationSent = true;
+                saveCanonicalApplication(null, app);
+                console.log('[OFFICE HEADER SENT ONCE] ' + app.applicationNumber + ' | serial=' + app.officeSerial);
+            } else {
+                officeSubmissionGuard.markHeaderPending(sendKey, 'sendToTarget returned false');
+            }
+            return sent;
+        } catch (error) {
+            officeSubmissionGuard.markHeaderUnknown(sendKey, error.message);
+            console.error('[OFFICE HEADER DELIVERY UNKNOWN; retry blocked] ' + app.applicationNumber + ': ' + error.message);
+            return false;
+        } finally {
+            if (sendKey) officeHeaderInFlight.delete(sendKey);
+        }
+    })();
+    if (sendKey) officeHeaderInFlight.set(sendKey, task);
+    return task;
+}
+
 async function sendApplicationReceived(message, app) {
     try {
-        // V337 policy: send the accepted Application Number to its assigned
-        // Office immediately. Documents are not a prerequisite for this header.
+        // Reserve the office serial now; send the details with the final collage caption.
         await ensureApplicationSerial(app);
         if (!app.officeApplicationSent && app.target && app.applicationNumber) {
             const officeHeaderSent = await sendApplicationToOffice(app);
-            if (!officeHeaderSent) {
-                console.log(`⚠️ APPLICATION HEADER NOT SENT; WILL RETRY ON NEXT APPLICATION EVENT → ${app.applicationNumber}`);
-            }
+            if (!officeHeaderSent) console.log('OFFICE APPLICATION HEADER NOT SENT; WILL RETRY WITH DOCUMENT BATCH: ' + app.applicationNumber);
         }
 
+        if (app.customerSerial == null) {
+            app.customerId = app.customerId || (message ? canonicalCustomerId(message) : '');
+            app.customerSerial = nextCustomerApplicationSerial(app.customerId);
+            app.customerSerialReservedAt = Date.now();
+        }
         if (app.applicationCounted !== true) {
             countMessageIdentity(message, isGroupMessage(message) ? 'APPLICATION_GROUP' : 'APPLICATION_PERSONAL', app.applicationNumber);
             app.applicationCounted = true;
@@ -5662,13 +5702,8 @@ async function sendApplicationReceived(message, app) {
         try { caseStore.upsertCaseFromApplication(app); }
         catch (caseError) { console.log(`⚠️ Case creation failed → ${app.applicationNumber}: ${caseError.message}`); }
         if (message) saveCanonicalApplication(message, app);
-        const serial = app.officeSerial
-            ? toBanglaDigits(String(app.officeSerial).padStart(2, '0'))
-            : '';
-        await message.reply(
-            `✅ ${app.applicationNumber}` +
-            (serial ? `\n🔢 জমা-${serial}` : '')
-        );
+        await message.reply('✅ ' + app.applicationNumber);
+        await message.reply(serialEmojiDigits(app.customerSerial) + ' (আপনার আবেদন সিরিয়াল)');
         console.log(`✅ APPLICATION RECEIVED MESSAGE SENT → ${app.applicationNumber}`);
         return true;
     } catch (e) {
@@ -6558,7 +6593,7 @@ async function handleIncomingMessage(message) {
                         birthRegistrationNumber: officeMatcher.extractBirthRegistrationNumber(text),
                         birthDate: extractBirthDate(text) || await (async()=>{try{return await officeAI.normalizeDob(config,text);}catch(e){console.log(`⚠️ DOB AI FALLBACK FAILED → ${e.message}`);return null;}})(),
                         officeName: office ? office.name : null,
-                        target: office ? office.number : null,
+                        target: office ? resolveOfficeTarget(office) : null,
                         officeId: office ? office.id : null,
                         applicationReceivedSent: false,
                         applicationSent: false,
@@ -6612,7 +6647,7 @@ async function handleIncomingMessage(message) {
                     birthRegistrationNumber: officeMatcher.extractBirthRegistrationNumber(text),
                     birthDate: extractBirthDate(text),
                     officeName: office ? office.name : null,
-                    target: office ? office.number : null,
+                    target: office ? resolveOfficeTarget(office) : null,
                     officeId: office ? office.id : null,
                     applicationReceivedSent: false,
                     applicationSent: false,
@@ -6630,11 +6665,11 @@ async function handleIncomingMessage(message) {
                 // previously assigned. Preserve the existing serial.
                 if (parsedOffice) {
                     app.officeName = parsedOffice.name;
-                    app.target = parsedOffice.number;
+                    app.target = resolveOfficeTarget(parsedOffice);
                     app.officeId = parsedOffice.id;
                 } else if (office && !app.officeName) {
                     app.officeName = office.name;
-                    app.target = office.number;
+                    app.target = resolveOfficeTarget(office);
                     app.officeId = office.id;
                 }
                 app.name = app.name || extractName(text);
@@ -6642,6 +6677,7 @@ async function handleIncomingMessage(message) {
                 app.birthRegistrationNumber = app.birthRegistrationNumber || officeMatcher.extractBirthRegistrationNumber(text);
             }
 
+            if (!app.originalSubmissionText) app.originalSubmissionText = String(text || message.body || '').trim();
             saveCanonicalApplication(message, app);
             const autoRoute = isAutoOfficeRoutingSource(message);
             if (autoRoute && !app.target) {
@@ -6695,10 +6731,8 @@ async function handleIncomingMessage(message) {
             if (isApplicationAcceptedForDocuments(app)) {
                 const held = await attachPreApplicationDocuments(app, message);
                 if (held) {
-                    for (const item of getApplicationBatch(app).items) {
-                        await enrichApplicationFromDocument(app, item.message);
-                    }
                     saveCanonicalApplication(message, app);
+                    console.log('📦 PRE-APPLICATION DOCUMENTS READY FOR COLLAGE → ' + app.applicationNumber + ' → ' + held);
                     if (getApplicationBatch(app).items.length) await processApplicationBatch(app);
                 }
             }
@@ -6798,9 +6832,15 @@ async function handleIncomingMessage(message) {
                     await message.reply(`⚠️ আবেদন ${app.applicationNumber} এর সর্বোচ্চ ৬টি ডকুমেন্ট ইতোমধ্যে জমা হয়েছে।`).catch(() => {});
                     return;
                 }
-                await enrichApplicationFromDocument(app, message);
-                saveCanonicalApplication(message, app);
-                if (queueApplicationDocument(app, message)) await processApplicationBatch(app);
+                const queued = queueApplicationDocument(app, message);
+                // Queue immediately. OCR/enrichment must not delay intake of the
+                // next document in a rapid WhatsApp burst.
+                if (queued) {
+                    enrichApplicationFromDocument(app, message)
+                        .then(() => saveCanonicalApplication(message, app))
+                        .catch(e => console.log('DOCUMENT ENRICHMENT FAILED: ' + app.applicationNumber + ': ' + e.message));
+                    await processApplicationBatch(app);
+                }
                 return;
             }
 
@@ -6822,8 +6862,12 @@ async function handleIncomingMessage(message) {
                         !info.birthDate && top.ns >= Number(config.OFFICE_MATCH_NAME_THRESHOLD || 0.72) && (!second || top.ns - second.ns >= Number(config.OFFICE_MATCH_MIN_MARGIN || 0.10)));
                     if (confident) {
                         const app = top.app;
-                        await enrichApplicationFromDocument(app, message);
-                        if (queueApplicationDocument(app, message)) await processApplicationBatch(app);
+                        const queued = queueApplicationDocument(app, message);
+                        if (queued) {
+                            enrichApplicationFromDocument(app, message)
+                                .catch(e => console.log('DOCUMENT ENRICHMENT FAILED: ' + app.applicationNumber + ': ' + e.message));
+                            await processApplicationBatch(app);
+                        }
                         console.log(`🎯 MULTI-APPLICATION DOCUMENT MATCHED → ${app.applicationNumber}`);
                         return;
                     }

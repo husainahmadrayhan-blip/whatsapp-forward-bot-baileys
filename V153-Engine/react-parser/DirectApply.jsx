@@ -69,7 +69,7 @@ function validateData(d) {
   return { missing, validDob, gender, ok: !missing.length && validDob && gender };
 }
 
-export default function WebDirectSubmit({ data, approved, officeMode }) {
+export default function WebDirectSubmit({ data, raw = '', approved, officeMode }) {
   const [session, setSession] = useState(null);
   const [queue, setQueue] = useState({ parent: null, medical: null });
   const [stepLogs, setStepLogs] = useState([]);
@@ -106,14 +106,14 @@ export default function WebDirectSubmit({ data, approved, officeMode }) {
     const cr = await fetch('/api/direct-apply/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data, consent: true })
+      body: JSON.stringify({ data, raw: String(raw || ''), consent: true })
     });
     const cj = await cr.json();
     if (!cr.ok) throw new Error(cj.error || 'সেশন তৈরি হয়নি');
     const rr = await fetch('/api/direct-apply/review', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: cj.id, data, consent: true })
+      body: JSON.stringify({ sessionId: cj.id, data, raw: String(raw || ''), consent: true })
     });
     const rj = await rr.json();
     if (!rr.ok) throw new Error(rj.error || 'Review সেভ হয়নি');

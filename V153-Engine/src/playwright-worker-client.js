@@ -97,6 +97,7 @@ class PlaywrightWorkerClient extends EventEmitter {
   }
 
   discardExistingSessions() { return this.call('discardExistingSessions'); }
+  restorePersistedSessions(applications) { return this.call('restorePersistedSessions', applications); }
   startApplication(args) { return this.call('startApplication', args); }
   dispatch(sessionKey, message) { return this.call('dispatch', sessionKey, message); }
   uploadFile(args) { return this.call('uploadFile', args); }
