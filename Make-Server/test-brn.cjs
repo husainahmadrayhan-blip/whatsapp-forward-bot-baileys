@@ -1,0 +1,1 @@
+﻿(async()=>{for(const brn of ['20082692061134033','20082692067534033']){const r=await fetch('http://127.0.0.1:3000/api/brn-office-lookup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({brn})});console.log(brn,r.status,await r.text());}})().catch(e=>{console.error(e);process.exit(1)});
