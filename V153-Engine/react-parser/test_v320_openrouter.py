@@ -10,6 +10,20 @@ class Response(io.BytesIO):
  def __exit__(self,*args):self.close()
 def response(data):return Response(json.dumps(data).encode())
 class Tests(unittest.TestCase):
+ def test_extract_accepts_array_content(self):
+  raw='Name: AMIN\\nDOB: 01/02/2000'
+  fields={'person.nameEn':{'value':'AMIN','source':'Name: AMIN'}}
+  def transport(req,timeout):
+   return response({'choices':[{'finish_reason':'stop','message':{'content':[{'type':'text','text':json.dumps({'fields':fields})}]}}]})
+  accepted,rejected=openrouter_bridge.extract(raw,'test-key',transport,requested_fields=('person.nameEn',))
+  self.assertEqual(accepted,{'person.nameEn':'AMIN'});self.assertEqual(rejected,[])
+ def test_extract_accepts_root_fields_json(self):
+  raw='Name: AMIN\\nDOB: 01/02/2000'
+  fields={'person.nameEn':{'value':'AMIN','source':'Name: AMIN'}}
+  def transport(req,timeout):
+   return response({'choices':[{'message':{'content':json.dumps(fields)}}]})
+  accepted,rejected=openrouter_bridge.extract(raw,'test-key',transport,requested_fields=('person.nameEn',))
+  self.assertEqual(accepted,{'person.nameEn':'AMIN'});self.assertEqual(rejected,[])
  def test_key_probe(self):
   def transport(req,timeout):
    self.assertEqual(req.full_url,'https://openrouter.ai/api/v1/key')
@@ -21,7 +35,7 @@ class Tests(unittest.TestCase):
   raw='Name: AMIN\nDOB: 01/02/2000'
   fields={'person.nameEn':{'value':'AMIN','source':'Name: AMIN'},'father.nameEn':{'value':'INVENTED','source':'Name: AMIN'}}
   def transport(req,timeout):
-   self.assertEqual(json.loads(req.data)['model'],'openrouter/free');self.assertEqual(timeout,12)
+   self.assertEqual(json.loads(req.data)['model'],openrouter_bridge.MODELS[0]);self.assertEqual(timeout,3)
    return response({'choices':[{'message':{'content':json.dumps({'fields':fields})}}]})
   accepted,rejected=openrouter_bridge.extract(raw,'test-key',transport)
   self.assertEqual(accepted['person.nameEn'],'AMIN');self.assertIn('father.nameEn',rejected)

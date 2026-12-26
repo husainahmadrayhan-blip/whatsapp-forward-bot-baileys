@@ -16,6 +16,9 @@ function safePublicRequest(req){
   if(req.method==='GET' && (u.pathname==='/'||u.pathname==='/index.html')) return tokenRe.test(u.searchParams.get('review')||'');
   if(req.method==='GET' && (/^\/assets\//.test(u.pathname)||u.pathname==='/favicon.ico'||u.pathname==='/api/version'||u.pathname==='/api/health'||u.pathname==='/api/geo/districts'||u.pathname==='/api/geo/tree'||u.pathname==='/api/local-ai-config')) return true;
   if(req.method==='GET' && /^\/api\/reviews\/[A-Za-z0-9_-]{20,80}$/.test(u.pathname)) return true;
+  if(req.method==='GET' && /^\/m\/review\/[A-Za-z0-9_-]{6,12}$/.test(u.pathname)) return true;
+  if(req.method==='GET' && /^\/api\/m-review\/[A-Za-z0-9_-]{6,12}$/.test(u.pathname)) return true;
+  if(req.method==='POST' && /^\/api\/m-review\/[A-Za-z0-9_-]{6,12}\/(?:update|submit)$/.test(u.pathname)) return true;
   if(req.method==='POST' && /^\/api\/reviews\/[A-Za-z0-9_-]{20,80}\/(?:approve|parse)$/.test(u.pathname)) return true;
   return false;
 }
@@ -36,7 +39,9 @@ function startProxy(){
         }
         const chunks=[];for await(const c of req)chunks.push(c);const body=Buffer.concat(chunks);
         const headers={};if(req.headers['content-type'])headers['Content-Type']=req.headers['content-type'];
-        let targetUrl=upstreamOrigin+req.url, targetBody=body;
+        const isMReview=requestUrl.pathname.startsWith('/m/review/')||requestUrl.pathname.startsWith('/api/m-review/');
+        const makeOrigin=String(process.env.MAKE_SERVER_URL||'http://127.0.0.1:'+String(process.env.MAKE_SERVER_PORT||3000)).replace(/\/+$/,'');
+        let targetUrl=(isMReview?makeOrigin:upstreamOrigin)+req.url, targetBody=body;
         const parseMatch=requestUrl.pathname.match(/^\/api\/reviews\/([A-Za-z0-9_-]{20,80})\/parse$/);
         if(parseMatch && req.method==='POST'){
           const check=await fetch(upstreamOrigin+'/api/reviews/'+encodeURIComponent(parseMatch[1]),{cache:'no-store',signal:AbortSignal.timeout(8000)});

@@ -517,7 +517,7 @@ module.exports = {
         '26114021924982@lid'
     ],
 
-    // /নোটিশ broadcasts ONLY to these nine dedicated customer recipients.
+    // /নোটিশ broadcasts to the configured customer recipients.
     NOTICE_RECIPIENTS: [
         '8801895428625',
         '8801906485558',
@@ -527,7 +527,15 @@ module.exports = {
         '8801939527842',
         '8801794472920',
         '8801852608729',
-        '966500634986'
+        '966500634986',
+        '8801989382710',
+        '8801979894495',
+        '8801931988712',
+        '8801853351920',
+        '8801626418876',
+        '8801743491285',
+        '8801742434669',
+        '8801330923258'
     ],
 
     // ========================================================
@@ -569,6 +577,7 @@ module.exports = {
             id: 'ZON_07',
             name: 'অঞ্চল-০৭ / Zon-07 / Mymensingh City Zon-02',
             number: '8801989382710',
+            whatsappIds: ['120363431933150409@g.us'],
             keywords: [
                 'zon-07','zon 07','zone-07','zone 07','zon07','zone07',
                 'zon-7','zon 7','zon7','zone-7','zone 7','zone7',
@@ -716,7 +725,8 @@ module.exports = {
     WALLET_ADMIN_NUMBERS: [],
     // Set the charge per successful /make. 0 keeps the wallet as an
     // identity/balance system without charging until you choose a price.
-    MAKE_WALLET_COST: 0,
+    MAKE_WALLET_COST: 4,
+    V153_APPLICATION_WALLET_COST: 5,
 
     // ========================================================
     // OPTIONAL ORDER SYSTEM

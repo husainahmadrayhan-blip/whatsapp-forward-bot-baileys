@@ -38,7 +38,7 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
       .filter(text => text && !/^[×!\s]+$/.test(text)).slice(0,4).join(' | ').slice(0,550);
   }
   function reportStageFailure(stage, fallback) {
-    const message=/^CHILD_ORDER_(?:INPUT_REQUIRED|TIMEOUT):/.test(String(fallback||'')) ? String(fallback).slice(0,600) : [visibleBdrisError(),fallback].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' | ').slice(0,600);
+    const message=/^(?:CHILD_ORDER|PARENT_180_DAY)_(?:INPUT_REQUIRED|TIMEOUT):/.test(String(fallback||'')) ? String(fallback).slice(0,600) : [visibleBdrisError(),fallback].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' | ').slice(0,600);
     chrome.runtime.sendMessage({type:'BDRIS_STAGE_ERROR',
       sessionKey:sessionStorage.getItem('bdrisBotSessionKey'),
       jid:sessionStorage.getItem('bdrisBotJid'),stage,message}).catch(()=>{});
@@ -259,16 +259,186 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
     return flowTrace.slice(-12).map(x=>`${x.stage}[vis=${x.visibility},focus=${x.focus},ready=${x.ready}]`).join(' -> ');
   }
   function isChildOrderError(text) {
-    return /সন্তান.{0,80}(ক্রম|সংখ্যা|ইতিমধ্যে|আছে)|child\s*(?:order|number)|(?:mother|father).{0,100}already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child|already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child/i.test(String(text||''));
+    const raw = String(text||'');
+    const domErr = ['#motherBrn-error','#fatherBrn-error','#motherBrnError','#fatherBrnError']
+      .map(sel => { const n = document.querySelector(sel); return n && n.offsetParent !== null ? (n.innerText||n.textContent||'') : ''; })
+      .join(' ');
+    const combined = `${raw} ${domErr}`;
+    return /সন্তান.{0,80}(ক্রম|সংখ্যা|ইতিমধ্যে|আছে)|child\s*(?:order|number)|(?:mother|father).{0,120}already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child|already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child/i.test(combined);
   }
-  // V258: Never guess a child order. Wait for the owning WhatsApp user.
+  function is180DayGapError(text) {
+    const raw = String(text || '');
+    const domErr = ['#motherBrn-error', '#fatherBrn-error', '#motherBrnError', '#fatherBrnError', '#motherDob-error', '#fatherDob-error']
+      .map(sel => {
+        const n = document.querySelector(sel);
+        return n && n.offsetParent !== null ? (n.innerText || n.textContent || '') : '';
+      })
+      .join(' ');
+    const combined = `${raw} ${domErr}`;
+    return /difference\s+of\s+age\s+among\s+children|at\s+least\s*180\s*days|180\s*(?:days|দিন)|১৮০\s*(?:দিন|দিনের)|সন্তানদের?\s*বয়সের?\s*পার্থক্য/i.test(combined);
+  }
+  
+  function parseParent180ReplyPayload(rawValue) {
+    if (rawValue && typeof rawValue === 'object') {
+      const roleRaw = String(rawValue.role || rawValue.target || '').toLowerCase();
+      const role = /father|পিতা|বাবা/.test(roleRaw) ? 'father' : 'mother';
+      return {
+        role,
+        brn: String(rawValue.brn || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '').slice(0, 17),
+        birthDate: String(rawValue.birthDate || rawValue.dob || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim(),
+        nameBn: String(rawValue.nameBn || rawValue.name_bn || '').trim(),
+        nameEn: String(rawValue.nameEn || rawValue.name_en || '').trim()
+      };
+    }
+    const text = String(rawValue || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    let role = 'mother';
+    if (/(?:পিতা|বাবা|father)\s*(?:এর|র)?\s*(?:brn|dob|নাম|name)/i.test(text) && !/(?:মাতা|মা|mother)/i.test(text)) {
+      role = 'father';
+    }
+    const brnMatch = text.match(/(?:brn|জন্ম\s*নিবন্ধন(?:\s*নম্বর)?|ubn)?[^0-9]{0,20}(\d{17})(?!\d)/i) || text.match(/\b(\d{17})\b/);
+    const brn = brnMatch ? brnMatch[1] : '';
+    const dobMatch = text.match(/(?:dob|birth\s*date|জন্ম\s*(?:তারিখ|নিবন্ধন\s*তারিখ))?[^0-9]{0,20}(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i) || text.match(/\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})\b/);
+    const birthDate = dobMatch ? dobMatch[1] : '';
+    let nameBn = '';
+    const bnLabel = text.match(/(?:নাম\s*\(?বাংলা\)?|বাংলা\s*নাম|name\s*\(?bn\)?)\s*[:：\-]?\s*([^\r\n]+)/i);
+    if (bnLabel) {
+      nameBn = bnLabel[1].replace(/\s*(?:name\s*\(?en\)?|brn|dob).*$/i, '').trim();
+    }
+    let nameEn = '';
+    const enLabel = text.match(/(?:name\s*\(?en\)?|ইংরেজি\s*নাম|english\s*name)\s*[:：\-]?\s*([^\r\n]+)/i);
+    if (enLabel) {
+      nameEn = enLabel[1].replace(/\s*(?:brn|dob|নাম).*$/i, '').trim();
+    }
+    if (!nameBn || !nameEn) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        if (brn && line.includes(brn)) continue;
+        if (birthDate && line.includes(birthDate)) continue;
+        const cleaned = line.replace(/^(?:নাম\s*\(?বাংলা\)?|বাংলা\s*নাম|name\s*\(?en\)?|ইংরেজি\s*নাম|brn|dob|মাতা|পিতা)\s*[:：\-]?\s*/i, '').trim();
+        if (!cleaned) continue;
+        if (!nameBn && /[\u0980-\u09FF]/.test(cleaned) && !/[A-Za-z]{3,}/.test(cleaned)) {
+          nameBn = cleaned;
+        } else if (!nameEn && /[A-Za-z]{2,}/.test(cleaned) && !/[\u0980-\u09FF]/.test(cleaned)) {
+          nameEn = cleaned;
+        }
+      }
+    }
+    return { role, brn, birthDate, nameBn, nameEn };
+  }
+
+  let parent180Waiter = null;
+  async function recover180DayParentAndAdvance(buttonSelector, nextSelector, initialError = '') {
+    const sessionKey = sessionStorage.getItem('bdrisBotSessionKey');
+    if (!sessionKey) { reportStageFailure('পিতা-মাতার তথ্য', 'Session key পাওয়া যায়নি'); return false; }
+    if (parent180Waiter) { try { clearTimeout(parent180Waiter.timer); } catch (_) {} parent180Waiter = null; }
+    let promptMsg = initialError || visibleBdrisError() || 'Difference of age among children needs to be at least 180 days';
+    for (let attempt = 0; attempt < 8; attempt++) {
+      let notifyReady;
+      const ready = new Promise(resolve => { notifyReady = resolve; });
+      const updatePromise = new Promise(resolve => {
+        const timer = setTimeout(() => { if (parent180Waiter?.resolve === resolve) parent180Waiter = null; resolve(null); }, 10 * 60 * 1000);
+        parent180Waiter = { resolve, timer, sessionKey };
+        notifyReady();
+      });
+      await ready;
+      reportStageFailure('পিতা-মাতার তথ্য', `PARENT_180_DAY_INPUT_REQUIRED: ${promptMsg} | মাতার/পিতার নতুন BRN, DOB, বাংলা ও ইংরেজি নাম দিন`);
+      const payload = await updatePromise;
+      if (!payload) { reportStageFailure('পিতা-মাতার তথ্য', 'PARENT_180_DAY_TIMEOUT: ১০ মিনিটে নতুন তথ্য পাওয়া যায়নি'); return false; }
+      const u = parseParent180ReplyPayload(payload);
+      if (!u.brn || u.brn.length !== 17) {
+        promptMsg = '১৭ ডিজিটের সঠিক BRN পাওয়া যায়নি; আবার BRN, DOB, বাংলা ও ইংরেজি নাম দিন';
+        continue;
+      }
+      const role = u.role;
+      const prefix = role === 'father' ? 'father' : 'mother';
+      fillText(`${prefix}Brn`, u.brn);
+      if (u.birthDate) fillText(`${prefix}BirthDate`, u.birthDate);
+      if (u.nameBn) fillNameText(`${prefix}NameBn`, u.nameBn);
+      if (u.nameEn) fillNameText(`${prefix}NameEn`, u.nameEn);
+      const checkBtn = document.getElementById(role === 'father' ? 'father-check' : 'mother-check');
+      if (checkBtn && !checkBtn.disabled) {
+        checkBtn.click();
+        await sleep(1600);
+      }
+      const button = document.querySelector(buttonSelector);
+      if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true') {
+        promptMsg = visibleBdrisError() || 'Verify সম্পন্ন হয়নি; আবার নতুন BRN/DOB/নাম দিন';
+        continue;
+      }
+      const before = visibleBdrisError();
+      pushFlowTrace('PARENT_180_DAY_RETRY', { role, attempt: attempt + 1 });
+      button.click();
+      const deadline = Date.now() + 10000;
+      let still180 = false;
+      while (Date.now() < deadline) {
+        await sleep(300);
+        const next = document.querySelector(nextSelector), previous = document.querySelector(buttonSelector);
+        if (next && next.offsetParent !== null && (!previous || previous.offsetParent === null)) {
+          pushFlowTrace('PARENT_180_DAY_ACCEPTED', { role, attempt: attempt + 1 });
+          return true;
+        }
+        const err = visibleBdrisError();
+        if (err && err !== before) {
+          if (is180DayGapError(err)) { still180 = true; promptMsg = err; break; }
+          if (isChildOrderError(err)) { return await recoverChildOrderAndAdvance(buttonSelector, nextSelector, err); }
+          reportStageFailure('পিতা-মাতার তথ্য', err);
+          return false;
+        }
+      }
+      if (!still180) promptMsg = visibleBdrisError() || '১৮০ দিনের সমস্যা এখনো রয়েছে; নতুন BRN, DOB, বাংলা ও ইংরেজি নাম দিন';
+    }
+    reportStageFailure('পিতা-মাতার তথ্য', '১৮০ দিনের ত্রুটিতে সর্বোচ্চ চেষ্টা শেষ');
+    return false;
+  }
+
+  // Auto-chain child order 1..11 before falling back to manual WhatsApp prompt.
   let childOrderWaiter=null;
   async function recoverChildOrderAndAdvance(buttonSelector,nextSelector,initialError='') {
     const select=el('thChild'); if(!select){reportStageFailure('সন্তান ক্রম','thChild select পাওয়া যায়নি');return false;}
     const sessionKey=sessionStorage.getItem('bdrisBotSessionKey');
     if(!sessionKey){reportStageFailure('সন্তান ক্রম','Session key পাওয়া যায়নি');return false;}
-    if(childOrderWaiter){return false;}
-    let nextPrompt='';
+    if(childOrderWaiter){try{clearTimeout(childOrderWaiter.timer);}catch(_){}childOrderWaiter=null;}
+    const initialVal=String(select.value||'').trim();
+    const tried=new Set();
+    let retriedInitial=false;
+    let lastErr=String(initialError||visibleBdrisError()||'BDRIS সন্তান ক্রম গ্রহণ করেনি');
+    for(let orderNum=1;orderNum<=11;orderNum++) {
+      const candidate=String(orderNum);
+      if(tried.has(candidate))continue;
+      const option=findOption(select,candidate);
+      if(!option)continue;
+      if(initialVal && String(option.value)===initialVal && retriedInitial)continue;
+      if(initialVal && String(option.value)===initialVal)retriedInitial=true;
+      tried.add(candidate);
+      select.value=option.value;fireSelectEvents(select);await sleep(450);
+      const button=document.querySelector(buttonSelector);
+      if(!button||button.disabled||button.getAttribute('aria-disabled')==='true'){
+        reportStageFailure('সন্তান ক্রম','Next button পাওয়া যায়নি');return false;
+      }
+      const before=visibleBdrisError();
+      pushFlowTrace('CHILD_ORDER_AUTO_RETRY',{orderNum,optionValue:option.value});
+      button.click();
+      const deadline=Date.now()+9000;
+      let hitNonChildError='';
+      while(Date.now()<deadline){
+        await sleep(300);
+        const next=document.querySelector(nextSelector),previous=document.querySelector(buttonSelector);
+        if(next && next.offsetParent!==null && (!previous||previous.offsetParent===null)){
+          pushFlowTrace('CHILD_ORDER_AUTO_ACCEPTED',{orderNum,optionValue:option.value});return true;
+        }
+        const err=visibleBdrisError();
+        if(err && err!==before){
+          lastErr=err;
+          if(!isChildOrderError(err)){hitNonChildError=err;break;}
+          break;
+        }
+      }
+      if(hitNonChildError){
+        reportStageFailure('সন্তান ক্রম',hitNonChildError);return false;
+      }
+      lastErr=visibleBdrisError()||lastErr;
+    }
+    let nextPrompt=`${lastErr}; ১–১১ অটো লোপে মেলেনি, সঠিক ক্রম লিখুন`;
     for(let attempt=0;attempt<11;attempt++) {
       // Install the waiter BEFORE telling WhatsApp, so a fast reply cannot be lost.
       let notifyReady;
@@ -279,8 +449,7 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
         notifyReady();
       });
       await ready;
-      if(attempt===0)reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${initialError || visibleBdrisError() || 'BDRIS সন্তান ক্রম গ্রহণ করেনি'}`);
-      else reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${nextPrompt || 'আবার ১–১১ লিখুন'}`);
+      reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${nextPrompt || 'আবার ১–১১ লিখুন'}`);
       const candidate=await candidatePromise;
       if(!candidate){reportStageFailure('সন্তান ক্রম','CHILD_ORDER_TIMEOUT: ১০ মিনিটে কোনো সংখ্যা পাওয়া যায়নি');return false;}
       const option=findOption(select,candidate);
@@ -335,26 +504,48 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
           // comparing against beforeError alone misses the child-order failure.
           // Allow a short response window to avoid treating an old warning as
           // a fresh failure before the server has processed this click.
-          if(childStage && isChildOrderError(error)) {
+          const parentBrnErr = ['#motherBrn-error','#fatherBrn-error']
+            .map(s=>{const n=document.querySelector(s);return n&&n.offsetParent!==null?(n.innerText||n.textContent||'').trim():'';})
+            .filter(Boolean).join(' | ');
+          const effError = error || parentBrnErr;
+          if(childStage && is180DayGapError(effError)) {
             if(!childErrorFirstSeen) childErrorFirstSeen=Date.now();
-            if(error!==beforeError || Date.now()-childErrorFirstSeen>=1800) {
-              pushFlowTrace(`${label}:CHILD_ORDER_DETECTED`,{error,unchanged:error===beforeError});
-              const recovered=await recoverChildOrderAndAdvance(selector,nextSelector,error);
+            if(effError!==beforeError || Date.now()-childErrorFirstSeen>=1200) {
+              pushFlowTrace(`${label}:PARENT_180_DAY_DETECTED`,{error:effError});
+              const recovered=await recover180DayParentAndAdvance(selector,nextSelector,effError);
+              if(recovered)return true;
+              return false;
+            }
+          } else if(childStage && (isChildOrderError(effError) || parentBrnErr)) {
+            if(!childErrorFirstSeen) childErrorFirstSeen=Date.now();
+            if(effError!==beforeError || Date.now()-childErrorFirstSeen>=1200) {
+              pushFlowTrace(`${label}:CHILD_ORDER_DETECTED`,{error:effError,unchanged:effError===beforeError});
+              const recovered=await recoverChildOrderAndAdvance(selector,nextSelector,effError);
               if(recovered)return true;
               return false;
             }
           } else childErrorFirstSeen=0;
           if(error && error!==beforeError){
             pushFlowTrace(`${label}:BDRIS_ERROR`,{error});
+            if(is180DayGapError(error)){ const recovered=await recover180DayParentAndAdvance(selector,nextSelector,error); if(recovered)return true; return false; }
             if(isChildOrderError(error)){ const recovered=await recoverChildOrderAndAdvance(selector,nextSelector,error); if(recovered)return true; }
             reportStageFailure(label,`${error} | TRACE: ${flowTraceSummary()}`);return false;
           }
         }
         if(childStage){
           const lastError=visibleBdrisError();
-          if(isChildOrderError(lastError)){
-            pushFlowTrace(`${label}:CHILD_ORDER_TIMEOUT_RECOVERY`,{error:lastError});
-            if(await recoverChildOrderAndAdvance(selector,nextSelector,lastError))return true;
+          const parentBrnErr = ['#motherBrn-error','#fatherBrn-error']
+            .map(s=>{const n=document.querySelector(s);return n&&n.offsetParent!==null?(n.innerText||n.textContent||'').trim():'';})
+            .filter(Boolean).join(' | ');
+          const effLastErr = lastError || parentBrnErr || 'child-order-timeout-auto-chain';
+          if(is180DayGapError(effLastErr)){
+            pushFlowTrace(`${label}:PARENT_180_DAY_TIMEOUT_RECOVERY`,{error:effLastErr});
+            if(await recover180DayParentAndAdvance(selector,nextSelector,effLastErr))return true;
+            return false;
+          }
+          if(isChildOrderError(effLastErr) || parentBrnErr || document.querySelector('#thChild')){
+            pushFlowTrace(`${label}:CHILD_ORDER_TIMEOUT_RECOVERY`,{error:effLastErr});
+            if(await recoverChildOrderAndAdvance(selector,nextSelector,effLastErr))return true;
             return false;
           }
         }
@@ -1635,6 +1826,18 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
       }
       const waiter=childOrderWaiter;childOrderWaiter=null;clearTimeout(waiter.timer);
       waiter.resolve(candidate);sendResponse({ok:true,accepted:true});return;
+    }
+    if(msg?.type==='BDRIS_PARENT_180_DAY_REPLY') {
+      const rawVal = (msg.value !== undefined) ? msg.value : (msg.payload !== undefined ? msg.payload : msg.text);
+      const parsed = parseParent180ReplyPayload(rawVal);
+      if(!parsed.brn || parsed.brn.length!==17){
+        sendResponse({ok:false,error:'১৭ ডিজিটের BRN পাওয়া যায়নি'});return;
+      }
+      if(!parent180Waiter || parent180Waiter.sessionKey!==String(msg.sessionKey||'')){
+        sendResponse({ok:false,error:'এই আবেদনে ১৮০-দিনের তথ্য আপডেটের অপেক্ষা নেই'});return;
+      }
+      const waiter=parent180Waiter;parent180Waiter=null;clearTimeout(waiter.timer);
+      waiter.resolve(rawVal);sendResponse({ok:true,accepted:true});return;
     }
     if (msg?.type === "BDRIS_ACTION") {
       const first = ss => ss.map(s=>document.querySelector(s)).find(Boolean);

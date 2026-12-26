@@ -16,14 +16,28 @@ function settings(){return {selected:read('ai-provider.local')||'auto',keys:Obje
 function parseJson(text){const clean=String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');let value;try{value=JSON.parse(clean)}catch{throw Error('AI JSON reply invalid')}if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Expected JSON object');return value;}
 function imageParts(parts){return (parts||[]).filter(p=>p.inlineData||p.inline_data);}
 function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Date.now,log=console}={}){
- const states=new Map(),lastSuccess=new Map();let reportedSignature='';
+ const states=new Map(),lastSuccess=new Map(),inflightByProvider=new Map();let reportedSignature='';
  async function runTask({task='format',hasImages=false,legacyGeminiKey='',operation}){
   const cfg=settingsProvider(),selected=cfg.selected;
-  const order=hasImages?['gemini']:(selected==='rules'&&task==='format'?[]:IDS.includes(selected)?[selected]:IDS);
+  const baseOrder=hasImages?['gemini']:(selected==='rules'&&task==='format'?[]:IDS.includes(selected)?[selected]:IDS);
   const signature=crypto.createHash('sha256').update(JSON.stringify([selected,cfg.keys,cfg.accountId,cfg.freellmapi,legacyGeminiKey])).digest('hex');
   if(signature!==reportedSignature){reportedSignature=signature;log.log('[AI CONFIG] selected='+selected+' configured='+IDS.filter(p=>String(cfg.keys?.[p]||'').trim()).join(',')+' (live settings)');}
+  const isAvailable=(prov)=>{
+   if(hasImages&&!['gemini','openrouter','freellmapi'].includes(prov))return false;
+   const k=String((prov==='gemini'&&legacyGeminiKey?legacyGeminiKey:cfg.keys?.[prov])||'').trim();
+   if(!k)return false;
+   const fp=crypto.createHash('sha256').update(k+(prov==='freellmapi'?JSON.stringify(cfg.freellmapi||{}):'')).digest('hex');
+   const st=states.get(prov);
+   if(st?.fingerprint===fp&&now()<st.until)return false;
+   if(prov==='cloudflare'&&!/^[a-f0-9]{32}$/i.test(cfg.accountId||''))return false;
+   return true;
+  };
+  const avail=baseOrder.filter(isAvailable);
+  const idle=avail.filter(prov=>(inflightByProvider.get(prov)||0)===0);
+  const busy=avail.filter(prov=>(inflightByProvider.get(prov)||0)>0);
+  const order=idle.length?[...idle,...busy]:baseOrder;
   const healthy=lastSuccess.get(task);
-  if(healthy&&healthy.signature===signature&&now()<healthy.until&&order.includes(healthy.provider)){order.splice(order.indexOf(healthy.provider),1);order.unshift(healthy.provider);}
+  if(healthy&&healthy.signature===signature&&now()<healthy.until&&order.includes(healthy.provider)&&(inflightByProvider.get(healthy.provider)||0)===0){order.splice(order.indexOf(healthy.provider),1);order.unshift(healthy.provider);}
   const failures=[];
   for(const provider of order){
    if(hasImages&&!['gemini','openrouter','freellmapi'].includes(provider)){failures.push(provider+': configured model text-only; skipped image task');continue;}
@@ -34,17 +48,23 @@ function createGateway({fetchImpl=global.fetch,settingsProvider=settings,now=Dat
    states.set(provider,state);
    if(now()<state.until){failures.push(provider+': temporary cooldown');continue;}
    if(provider==='cloudflare'&&!/^[a-f0-9]{32}$/i.test(cfg.accountId||'')){failures.push('cloudflare: Account ID নেই/ভুল');continue;}
-   const started=now();log.log(`[AI GATEWAY] task=${task} provider=${provider} START`);
+   const curInflight=inflightByProvider.get(provider)||0;
+   if(curInflight>0&&idle.length>0){log.log('[AI GATEWAY] task='+task+' skip busy provider='+provider+' (inflight='+curInflight+') for idle provider');continue;}
+   inflightByProvider.set(provider,curInflight+1);
+   const started=now();log.log('[AI GATEWAY] task='+task+' provider='+provider+' START');
    try{
     const router=provider==='freellmapi'?routerConfig(cfg.freellmapi):{};
     const value=await operation(provider,key,{model:MODELS[provider],accountId:cfg.accountId,timeoutMs:provider==='gemini'?(task==='make-captcha'?20000:150000):provider==='freellmapi'?90000:60000,...router});
     if(!value||typeof value!=='object')throw Error('Empty/invalid AI result');
-    state.until=0;lastSuccess.set(task,{provider,signature,until:now()+300000});log.log(`[AI GATEWAY] task=${task} provider=${provider} OK ms=${now()-started}`);
+    state.until=0;lastSuccess.set(task,{provider,signature,until:now()+300000});log.log('[AI GATEWAY] task='+task+' provider='+provider+' OK ms='+(now()-started));
     return {value,provider,failures};
    }catch(error){
     state.until=now()+([401,403].includes(error.status)?600000:60000);
     const reason=error.status?('HTTP '+error.status+' '+String(error.message||'').replace(key,'[hidden]').slice(0,600)):(error.name==='TimeoutError'||error.name==='AbortError')?'network/response timeout':String(error.message||'AI failed').replace(/(?:AIza|gsk_|sk-or-v1-)[A-Za-z0-9_-]+/g,'[hidden]').slice(0,500);
-    failures.push(provider+': '+reason);log.warn(`[AI GATEWAY] task=${task} provider=${provider} FAIL ms=${now()-started} ${reason}`);
+    failures.push(provider+': '+reason);log.warn('[AI GATEWAY] task='+task+' provider='+provider+' FAIL ms='+(now()-started)+' '+reason);
+   }finally{
+    const rem=Math.max(0,(inflightByProvider.get(provider)||1)-1);
+    if(rem===0)inflightByProvider.delete(provider);else inflightByProvider.set(provider,rem);
    }
   }
   const error=Error('সব configured AI ব্যর্থ/অনুপলব্ধ: '+failures.join(' | '));error.attempts=failures;throw error;

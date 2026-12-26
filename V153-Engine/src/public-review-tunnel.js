@@ -1,4 +1,4 @@
-const http=require('http');
+﻿const http=require('http');
 const fs=require('fs');
 const path=require('path');
 const {execFileSync}=require('child_process');
@@ -20,7 +20,7 @@ function safePublicRequest(req){
   }
   if(req.method==='GET' && (u.pathname==='/full'||u.pathname==='/full/')) return true;
   if(req.method==='GET' && u.pathname.startsWith('/full/assets/')) return true;
-  if(req.method==='GET' && (/^\/assets\//.test(u.pathname)||u.pathname==='/favicon.ico'||u.pathname==='/api/version'||u.pathname==='/api/health'||u.pathname==='/api/geo/districts'||u.pathname==='/api/geo/tree'||u.pathname==='/api/local-ai-config'||u.pathname==='/api/offices/names'||u.pathname==='/api/offices/custom')) return true;
+  if(req.method==='GET' && (/^\/assets\//.test(u.pathname)||u.pathname==='/favicon.ico'||u.pathname==='/api/version'||u.pathname==='/api/health'||u.pathname==='/api/geo/districts'||u.pathname==='/api/geo/catalog'||u.pathname==='/api/geo/tree'||u.pathname==='/api/local-ai-config'||u.pathname==='/api/offices/names'||u.pathname==='/api/offices/custom')) return true;
   if(req.method==='GET' && /^\/api\/reviews\/[A-Za-z0-9_-]{20,80}(?:\/providers)?$/.test(u.pathname)) return true;
   if(req.method==='POST' && (u.pathname==='/api/parse'||/^\/api\/reviews\/[A-Za-z0-9_-]{20,80}\/(?:approve|parse)$/.test(u.pathname))) return true;
   return false;
@@ -41,7 +41,7 @@ function startProxy(){
         const fullPath=requestUrl.pathname==='/full'||requestUrl.pathname==='/full/'||requestUrl.pathname.startsWith('/full/assets/');
         // Review UI polls private AI usage data in the full app; return an empty, non-sensitive payload here.
         if(req.method==='GET'&&requestUrl.pathname==='/api/ai-usage'){const empty=Buffer.from(JSON.stringify({today:'',daily:{},recent:[]}));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':String(empty.length),'Cache-Control':'no-store'});return res.end(empty);}
-        const publicReadApi=req.method==='GET'&&(/^\/api\/(?:version|health|geo\/districts|geo\/tree|local-ai-config|offices\/(?:names|custom))$/.test(requestUrl.pathname)||/^\/api\/reviews\/[A-Za-z0-9_-]{20,80}(?:\/providers)?$/.test(requestUrl.pathname));
+        const publicReadApi=req.method==='GET'&&(/^\/api\/(?:version|health|geo\/districts|geo\/catalog|geo\/tree|local-ai-config|offices\/(?:names|custom))$/.test(requestUrl.pathname)||/^\/api\/reviews\/[A-Za-z0-9_-]{20,80}(?:\/providers)?$/.test(requestUrl.pathname));
         const publicReviewAction=req.method==='POST'&&/^\/api\/reviews\/[A-Za-z0-9_-]{20,80}\/(?:approve|parse)$/.test(requestUrl.pathname);
         const publicFullParse=req.method==='POST'&&requestUrl.pathname==='/api/parse';
         const sensitiveLocalApi=(/^\/api\/local-[^/]+$/.test(requestUrl.pathname)&&!(req.method==='GET'&&requestUrl.pathname==='/api/local-ai-config'))||requestUrl.pathname==='/api/ai-usage'||requestUrl.pathname==='/api/provider/test';
@@ -69,7 +69,7 @@ function startProxy(){
           const review=await check.json().catch(()=>({}));
           if(!check.ok||review.status!=='pending') {res.writeHead(409,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify({error:'এই Review লিংক আর সক্রিয় নেই।'}));}
           let input;try{input=JSON.parse(body.toString('utf8'));}catch{input={};}
-          if(typeof input.raw!=='string'||!input.raw.trim()||!['gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','rules'].includes(input.provider)) {res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({error:'Format text এবং বৈধ API Provider নির্বাচন করুন।'}));}
+          if(typeof input.raw!=='string'||!input.raw.trim()||!['gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','hybrid','rules'].includes(input.provider)) {res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({error:'Format text এবং বৈধ API Provider নির্বাচন করুন।'}));}
           targetUrl=upstreamOrigin+'/api/parse';
           targetBody=Buffer.from(JSON.stringify({raw:input.raw,provider:input.provider==='rules'?'':input.provider,useLocalSavedKey:true,model:'',traceId:'review-'+Date.now().toString(36)}));
         }
@@ -182,3 +182,5 @@ async function startPublicReviewTunnel(localOrigin){
 }
 function getPublicOrigin(){return tailscaleOrigin;}
 module.exports={startPublicReviewTunnel,getPublicOrigin};
+
+module.exports.isSafeMReviewSubmitPath=function(pathname){ return /^\/api\/reviews\/[A-Za-z0-9_-]{20,80}\/(?:approve|parse|m-submit)$/.test(String(pathname||'')); };

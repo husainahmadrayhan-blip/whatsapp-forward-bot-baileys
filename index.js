@@ -1,4 +1,13 @@
-﻿// Prevent a second standalone V5 bot process from opening another WhatsApp socket.
+// Permanent Tailscale Review origin: also works when the user starts `node index.js` directly.
+// Never let an unrelated inherited/blank environment value disable Review Links.
+const REQUIRED_TAILSCALE_REVIEW_BASE_URL = 'https://desktop-18jqpvf.tail3c7dea.ts.net:10000';
+const configuredReviewBaseUrl = String(process.env.TAILSCALE_REVIEW_BASE_URL || '').trim();
+if (configuredReviewBaseUrl !== REQUIRED_TAILSCALE_REVIEW_BASE_URL) {
+    process.env.TAILSCALE_REVIEW_BASE_URL = REQUIRED_TAILSCALE_REVIEW_BASE_URL;
+}
+process.env.TAILSCALE_REVIEW_HTTPS_PORT = '10000';
+
+// Prevent a second standalone V5 bot process from opening another WhatsApp socket.
 const V5_INSTANCE_LOCK = require('path').join(__dirname, '.v5-master-bot.lock');
 function acquireV5InstanceLock() {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -37,6 +46,22 @@ function acquireV5InstanceLock() {
 acquireV5InstanceLock();
 
 const { BaileysTransport } = require('./baileys_transport');
+const {
+    capitalizeMakeEnglishAddress,
+    isBilingualMakeAddressInput,
+    normalizeMakeAddressValue,
+    normalizeMakeDigits,
+    parseMakeAddressPair,
+    selectMakeAddressInput,
+    splitMakeAddresses,
+    validateMakeAddressPair
+} = require('./make_address_input');
+const {
+    extractMBrn,
+    normalizeMGender,
+    resolveMBirthDistrict,
+    selectMGenderByReaction
+} = require('./m_identity_input');
 // User-requested office ID mapping
 const USER_OFFICE_ID_MAPPING = {
   "94296443215928@lid": "অঞ্চল-০৯ / Zon-09",
@@ -78,6 +103,7 @@ const officeSubmissionGuard = new OfficeSubmissionGuard();
 // ============================================================
 
 const client = new BaileysTransport(config);
+const unifiedPlatformBridge = require('./unified_platform_bridge');
 
 // V153/V138 BDRIS workflow is a separate Node process. V5.6 owns the only
 // Baileys login; the isolated V153 process uses this live socket over IPC.
@@ -119,7 +145,14 @@ async function attachV153Engine() {
     if (typeof v153Engine.setOfficeMatchRegistrar === 'function') {
         v153Engine.setOfficeMatchRegistrar(registerV153ReactionOfficeMatch);
     }
+    if (typeof v153Engine.setWalletBillingRegistrar === 'function') v153Engine.setWalletBillingRegistrar(handleV153WalletBilling);
     global.__BDRIS_V153_REACTION_HANDLER = (...args) => v153Engine.handleIncomingReactionEntries(...args);
+    global.__BDRIS_V153_IMAGE_REGISTRY_HANDLER = payload => {
+        if (typeof v153Engine?.call === 'function') {
+            return v153Engine.call('handleOfficeDocumentImageRegistryUpsert', payload).catch(() => {});
+        }
+        return undefined;
+    };
     global.__BDRIS_MARK_FORMAT_COMPLETED = (opts) => v5FormatRulesBridge.markFormatStatus({ ...opts, status: 'completed' });
     await v153Engine.startEmbedded(client);
     v153Attached = true;
@@ -172,6 +205,54 @@ const preApplicationMediaBatches = new Map();
 const officeMatchedMedia = new Set();
 const officeMediaQueues = new Map();
 const officeCertificateDeliveryCounts = new Map();
+const officeTargetDeliveryCounts = new Map();
+const TARGET_DELIVERY_SERIAL_FILE = path.join(__dirname, 'office-target-delivery-serials.json');
+function loadTargetDeliverySerials() {
+    const candidates = [TARGET_DELIVERY_SERIAL_FILE, TARGET_DELIVERY_SERIAL_FILE + ".bak"];
+    let parsed = null;
+    let loadedFrom = "";
+    for (const candidate of candidates) {
+        try {
+            if (!fs.existsSync(candidate)) continue;
+            parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+            loadedFrom = candidate;
+            break;
+        } catch (e) {
+            if (candidate === TARGET_DELIVERY_SERIAL_FILE) console.log("⚠️ Target delivery serial primary file invalid; trying backup:", e.message);
+        }
+    }
+    if (!parsed) {
+        if (fs.existsSync(TARGET_DELIVERY_SERIAL_FILE) || fs.existsSync(TARGET_DELIVERY_SERIAL_FILE + ".bak")) console.log("⚠️ No valid target delivery serial file or backup; keeping in-memory counters unchanged");
+        return;
+    }
+    const counts = parsed?.counts && typeof parsed.counts === "object" ? parsed.counts : (parsed && typeof parsed === "object" ? parsed : {});
+    for (const [k, v] of Object.entries(counts)) {
+        const key = String(k || "").trim(); const num = Number(v || 0);
+        if (key && Number.isFinite(num) && num > 0) officeTargetDeliveryCounts.set(key, Math.max(Number(officeTargetDeliveryCounts.get(key) || 0), Math.floor(num)));
+    }
+    if (loadedFrom !== TARGET_DELIVERY_SERIAL_FILE) console.log("✅ Target delivery serials recovered from backup file");
+}
+function saveTargetDeliverySerials() {
+    try {
+        // State is merged before incrementing; never reload after calculating the next number.
+        const counts = Object.fromEntries(officeTargetDeliveryCounts.entries());
+        if (Object.keys(counts).length === 0 && fs.existsSync(TARGET_DELIVERY_SERIAL_FILE)) {
+            const prev = JSON.parse(fs.readFileSync(TARGET_DELIVERY_SERIAL_FILE, "utf8"));
+            const prevCounts = prev?.counts && typeof prev.counts === "object" ? prev.counts : prev;
+            if (prevCounts && Object.keys(prevCounts).length > 0) {
+                console.log("⚠️ Refusing to overwrite non-empty target delivery serials with empty object");
+                return;
+            }
+        }
+        const tmp = TARGET_DELIVERY_SERIAL_FILE + "." + process.pid + ".tmp";
+        fs.writeFileSync(tmp, JSON.stringify({ counts }, null, 2), "utf8");
+        if (fs.existsSync(TARGET_DELIVERY_SERIAL_FILE)) {
+            try { JSON.parse(fs.readFileSync(TARGET_DELIVERY_SERIAL_FILE, "utf8")); fs.copyFileSync(TARGET_DELIVERY_SERIAL_FILE, TARGET_DELIVERY_SERIAL_FILE + ".bak"); } catch (_) {}
+        }
+        fs.renameSync(tmp, TARGET_DELIVERY_SERIAL_FILE);
+    } catch (e) { console.log("⚠️ Target delivery serial save failed:", e.message); }
+}
+loadTargetDeliverySerials();
 const officeMatchApplications = new Map();
 const jsonAddressSelections = new Map();
 const orderSystem = new OrderSystem(config, client);
@@ -317,6 +398,7 @@ function applicationDocumentWindowOpen(app) {
     if (Date.now() <= deadline) return true;
     app.status = 'document_window_expired';
     app.sessionActive = false;
+    clearApplicationBatch(app);
     return false;
 }
 
@@ -567,11 +649,13 @@ function isOfficeDocumentForwardingDisabled(app) {
     const name = normalizeText(app.officeName || app.zone || '');
     if (/(?:^|[^a-z0-9])zon[_ -]?0?7(?:$|[^a-z0-9])/.test(id)) return true;
     if (/(?:^|[^a-z0-9])zon[_ -]?0?1(?:$|[^a-z0-9])/.test(id)) return true;
+    if (/(?:^|[^a-z0-9])zon[_ -]?0?8(?:$|[^a-z0-9])/.test(id)) return true;
     const label = `${id} ${name}`;
     // Supports English Zone/Zon and Bangla জোন/অঞ্চল/জন/জুন labels,
-    // including forms such as "জুন/১", "জুন-০১" and "Zone 07".
+    // including forms such as "জুন/১", "জুন-০১", "Zone 07", and "অঞ্চল ৮ / জুন ৮".
     return /(?:^|[^\p{L}\p{N}])(?:zone?|জোন|অঞ্চল|জন|জুন)\s*[-/ ]?\s*0?1(?![\p{L}\p{N}])/iu.test(label) ||
-           /(?:^|[^\p{L}\p{N}])(?:zone?|জোন|অঞ্চল|জন|জুন)\s*[-/ ]?\s*0?7(?![\p{L}\p{N}])/iu.test(label);
+           /(?:^|[^\p{L}\p{N}])(?:zone?|জোন|অঞ্চল|জন|জুন)\s*[-/ ]?\s*0?7(?![\p{L}\p{N}])/iu.test(label) ||
+           /(?:^|[^\p{L}\p{N}])(?:zone?|জোন|অঞ্চল|জন|জুন)\s*[-/ ]?\s*0?8(?![\p{L}\p{N}])/iu.test(label);
 }
 
 function buildApplicationCollageCaption(app) {
@@ -597,39 +681,41 @@ async function processApplicationBatch(app) {
         }
         if (!app.officeSerial) { app.officeSerial = nextOfficeSerial(app.officeId || app.target); app.officeSerialReservedAt = Date.now(); saveCanonicalApplication(batch.items[0]?.message || null, app); }
         const accepted = [];
+        const failedItems = [];
         const seenHashes = new Set(Array.isArray(app.forwardedDocumentHashes) ? app.forwardedDocumentHashes : []);
         for (const item of batch.items) {
             if (!item?.message) continue;
             let media; let mediaHash;
             try { media = await downloadMediaWithRetry(item.message); mediaHash = crypto.createHash('sha256').update(Buffer.from(media.data, 'base64')).digest('hex'); }
-            catch (error) { console.log('DOCUMENT DOWNLOAD FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
+            catch (error) { console.log('DOCUMENT DOWNLOAD FAILED: ' + app.applicationNumber + ': ' + error.message); failedItems.push(item); continue; }
             if (seenHashes.has(mediaHash)) { console.log('DUPLICATE DOCUMENT CONTENT IGNORED: ' + app.applicationNumber); continue; }
             seenHashes.add(mediaHash); accepted.push({ item, media, mediaHash });
         }
-        if (!accepted.length) { batch.items.length = 0; batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app)); return; }
-        let collage;
-        try { collage = await prepareApplicationCollage(accepted.map(x => x.media), app); }
-        catch (error) { console.log('APPLICATION COLLAGE FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
-        const caption = buildApplicationCollageCaption(app);
-        if (!app.officeCollageSent) {
-            try { await sendMediaSafely(app.target, collage, { caption }); app.officeCollageSent = true; app.officeCollageSentAt = Date.now(); console.log('APPLICATION COLLAGE SENT TO OFFICE: ' + app.applicationNumber + ' (' + accepted.length + ' documents)'); }
-            catch (error) { console.log('APPLICATION COLLAGE OFFICE SEND FAILED: ' + app.applicationNumber + ': ' + error.message); return; }
-        }
-        // Office documents must go ONLY to the assigned Office target.
-        // Never echo customer documents back to the sender/self chat.
-        console.log('OFFICE COLLAGE ROUTE CONFIRMED: ' + app.applicationNumber + ' -> ' + app.target);
-
+        if (!accepted.length) { batch.items = failedItems; if (!failedItems.length) { batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app)); } return; }
         app.forwardedDocumentHashes = Array.isArray(app.forwardedDocumentHashes) ? app.forwardedDocumentHashes : [];
         for (const entry of accepted) {
-            app.forwardedDocumentHashes.push(entry.mediaHash); const documentNo = Number(app.documentCount || 0) + 1; app.documentCount = documentNo;
+            app.forwardedDocumentHashes.push(entry.mediaHash);
+            const documentNo = Number(app.documentCount || 0) + 1;
+            app.documentCount = documentNo;
+            try {
+                await sendMediaSafely(app.target, entry.media);
+                console.log('APPLICATION DOCUMENT SENT TO OFFICE: ' + app.applicationNumber + ' (' + documentNo + '/' + accepted.length + ')');
+            } catch (error) {
+                console.log('APPLICATION DOCUMENT OFFICE SEND FAILED: ' + app.applicationNumber + ': ' + error.message);
+                failedItems.push(entry.item);
+                continue;
+            }
             countMessageIdentity(entry.item.message, isGroupMessage(entry.item.message) ? 'GROUP' : 'PERSONAL', app.applicationNumber);
             identityCounts.increment('OFFICE', app.officeId || app.target, app.applicationNumber);
             try { caseStore.attachCustomerDocument(app, entry.media, documentNo); } catch (e) { console.log('Case document attach failed: ' + e.message); }
             await logDocumentToBotWhatsApp(entry.item.message, app, app.officeSerial, documentNo);
         }
+        app.officeCollageSent = true;
+        app.officeCollageSentAt = Date.now();
+        console.log('OFFICE DOCUMENT ROUTE CONFIRMED: ' + app.applicationNumber + ' -> ' + app.target);
         app.status = app.documentCount >= (config.MAX_DOCUMENTS || 6) ? 'document_limit_reached' : 'submitted'; app.updatedAt = Date.now();
-        saveCanonicalApplication(accepted[0]?.item?.message || null, app); batch.items.length = 0; batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app));
-        console.log('APPLICATION DOCUMENT BATCH COMPLETE: ' + app.applicationNumber + ': ' + accepted.length + ' document(s) combined into ONE collage; one caption sent');
+        saveCanonicalApplication(accepted[0]?.item?.message || null, app); batch.items = failedItems; if (!failedItems.length) { batch.completed = true; applicationDocumentBatches.delete(applicationBatchKey(app)); }
+        console.log('APPLICATION DOCUMENT BATCH COMPLETE: ' + app.applicationNumber + ': ' + accepted.length + ' document(s) sent individually at original quality');
     } finally {
         batch.processing = false;
         if (batch.items.length && !batch.retryTimer) { batch.lastQueuedAt = Date.now(); batch.retryTimer = setTimeout(() => { batch.retryTimer = null; processApplicationBatch(app).catch(e => console.log('DOCUMENT QUEUE DRAIN RETRY: ' + app.applicationNumber + ': ' + e.message)); }, Math.max(5000, Number(config.DOCUMENT_QUEUE_RETRY_MS || 15000))); }
@@ -642,7 +728,7 @@ async function processApplicationBatch(app) {
 // The bot talks to the existing BDRIS AutoFill server. It does NOT open
 // eVerify itself. The server owns the eVerify session and CAPTCHA flow.
 const BDRIS_AUTOFILL_URL = String(process.env.BDRIS_AUTOFILL_URL || 'http://localhost:3000').replace(/\/$/, '');
-const BDRIS_ORIGINAL_URL = String(process.env.BDRIS_ORIGINAL_URL || 'http://localhost:3001').replace(/\/$/, '');
+const BDRIS_ORIGINAL_URL = String(process.env.BDRIS_ORIGINAL_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 function makeServerUrl(session) {
     return session?.mode === 'original' ? BDRIS_ORIGINAL_URL : BDRIS_AUTOFILL_URL;
@@ -932,17 +1018,6 @@ function removeInvalidMakeWard(value){
     for(const part of parts){if(!unique.length||unique[unique.length-1].replace(/\s+/g,' ').toLowerCase()!==part.replace(/\s+/g,' ').toLowerCase())unique.push(part);}
     return unique.join(', ');
 }
-function validateMakeAddressPair(addressBn,addressEn){
-    const bn=normalizeMakeAddressValue(addressBn), en=normalizeMakeAddressValue(addressEn).replace(/[০-৯]/g, c=>String(c.charCodeAt(0)-0x09E6));
-    const problems=[];
-    if(!bn) problems.push('বাংলা ঠিকানা খালি');
-    if(!en) problems.push('English address খালি');
-    if(bn && !/[\u0980-\u09ff]/.test(bn)) problems.push('বাংলা ঠিকানায় বাংলা অক্ষর নেই');
-    if(bn && /[A-Za-z]/.test(bn)) problems.push('বাংলা ঠিকানায় English শব্দ/অক্ষর ঢুকে গেছে');
-    if(en && !/[A-Za-z]/.test(en)) problems.push('English address-এ English অক্ষর নেই');
-    if(en && /[\u0980-\u09ff]/.test(en)) problems.push('English address-এর মধ্যে বাংলা ঢুকেছে');
-    return {ok:problems.length===0,problems,addressBn:bn,addressEn:en};
-}
 function makeAddressWithoutLabels(value){
     return normalizeMakeAddressValue(String(value||'')
       .replace(/(?:গ্রাম|Village)\s*[:ঃ-]\s*/giu,'')
@@ -969,8 +1044,8 @@ function isolateMakeFullFormatAddressSource(text){
 function parseFullFormatAddressDeterministic(sourceText) {
     const raw = String(sourceText || '').trim();
     if (!raw) return [];
-    const bnMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*বাংলায়\s*[:ঃ]?\s*([^\r\n]+)/u);
-    const enMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*ইংরেজিতে\s*[:ঃ]?\s*([^\r\n]+)/u);
+    const bnMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*বাংলায়\s*[:ঃ]?\s*([^\n]+)/u);
+    const enMatch = raw.match(/স্থায়ী\s*ঠিকানা\s*ইংরেজিতে\s*[:ঃ]?\s*([^\n]+)/u);
     let bn = bnMatch ? bnMatch[1].trim() : '';
     let en = enMatch ? enMatch[1].trim() : '';
     if (!bn && !en) return [];
@@ -1246,6 +1321,9 @@ async function tryAutoSolveMakeCaptcha(session, captchaDataUrl){
       return { data: verified, verifiedScreenshot: String(verified?.verifiedScreenshot || '').trim(), expression: paddleItem.expr, answer: paddleItem.ans, source: paddleItem.sourceTag };
     }catch(err){
       console.log("[MAKE CAPTCHA AUTO ERR]", err?.message || err);
+      const code=String(err?.code||'');
+      if(code==='BDRIS_NO_RECORD'||code==='BDRIS_SEARCH_ROUTE_404'||code==='BDRIS_UPSTREAM_ERROR'||code==='SESSION_NOT_FOUND_OR_EXPIRED') return {__autoCaptchaFailed:true,category:code==='BDRIS_NO_RECORD'?'NO_RECORD':code==='SESSION_NOT_FOUND_OR_EXPIRED'?'SESSION_EXPIRED':'BDRIS_SERVER_ERROR',error:String(err?.serverMessage||err?.message||'BDRIS verification failed')};
+      if(code==='BDRIS_CAPTCHA_INVALID') return {__autoCaptchaFailed:true,category:'CAPTCHA_INVALID',error:String(err?.serverMessage||err?.message||'BDRIS CAPTCHA invalid')};
       return null;
     }
 }
@@ -1562,19 +1640,209 @@ function walletAddBalance(id, amount, note) {
     return user;
 }
 
-function walletDeductBalance(id, amount, note) {
+function walletDeductBalance(id, amount, note, idempotencyKey = '') {
     const key = walletUserKey(id);
     const value = Number(amount);
-    if (!key || !Number.isFinite(value) || value < 0) throw new Error('Wallet amount সঠিক নয়।');
+    const idem = String(idempotencyKey || '').trim();
+    if (!key || !Number.isFinite(value) || value < 0) throw new Error('Invalid wallet debit');
     const user = getWallet(key);
-    if (!user) throw new Error('Wallet account পাওয়া যায়নি।');
-    if (Number(user.balance || 0) < value) throw new Error('Wallet balance পর্যাপ্ত নয়।');
+    if (!user) throw new Error('Wallet account not found');
+    user.transactions = Array.isArray(user.transactions) ? user.transactions : [];
+    if (idem && user.transactions.some(row => row.idempotencyKey === idem && row.status === 'committed')) return user;
+    if (Number(user.balance || 0) < value) throw new Error('Insufficient wallet balance');
     user.balance = Number((Number(user.balance || 0) - value).toFixed(2));
     user.updatedAt = Date.now();
-    user.transactions = Array.isArray(user.transactions) ? user.transactions : [];
-    if (value > 0) user.transactions.push({ type: 'debit', amount: value, note: String(note || 'Make charge'), at: Date.now() });
+    if (value > 0) user.transactions.push({ type: 'debit', amount: value, note: String(note || 'Service charge'), idempotencyKey: idem || undefined, status: 'committed', at: Date.now() });
     saveWalletStore();
     return user;
+}
+
+function walletReserveBalance(id, amount, note, reservationBaseKey) {
+    const key = walletUserKey(id);
+    const value = Number(amount);
+    const baseKey = String(reservationBaseKey || '').trim();
+    if (!key || !baseKey || !Number.isFinite(value) || value <= 0) return { ok: false, message: 'Invalid wallet reservation' };
+    const user = getWallet(key);
+    if (!user) return { ok: false, message: 'Wallet account not found', balance: 0 };
+    user.transactions = Array.isArray(user.transactions) ? user.transactions : [];
+    const related = user.transactions.filter(row => row.reservationBaseKey === baseKey);
+    const previous = related.length ? related[related.length - 1] : null;
+    if (previous && previous.status === 'held') return { ok: true, duplicate: true, reservationKey: previous.idempotencyKey, balance: Number(user.balance || 0) };
+    if (previous && previous.status === 'committed') return { ok: true, charged: true, duplicate: true, reservationKey: previous.idempotencyKey, balance: Number(user.balance || 0) };
+    if (Number(user.balance || 0) < value) return { ok: false, message: 'Insufficient wallet balance', balance: Number(user.balance || 0), required: value };
+    const attempt = related.length + 1;
+    const reservationKey = baseKey + ':attempt:' + attempt;
+    user.balance = Number((Number(user.balance || 0) - value).toFixed(2));
+    user.updatedAt = Date.now();
+    user.transactions.push({ type: 'hold', status: 'held', amount: value, note: String(note || 'Service charge held'), reservationBaseKey: baseKey, idempotencyKey: reservationKey, balanceAfter: user.balance, at: Date.now() });
+    saveWalletStore();
+    return { ok: true, reservationKey, balance: user.balance, amount: value };
+}
+
+function walletCommitBalanceReservation(id, reservationKey, reservationBaseKey, note) {
+    const user = getWallet(id);
+    if (!user) return { ok: false, message: 'Wallet account not found' };
+    user.transactions = Array.isArray(user.transactions) ? user.transactions : [];
+    const hold = user.transactions.find(row => row.idempotencyKey === String(reservationKey || '') && row.reservationBaseKey === String(reservationBaseKey || ''));
+    if (!hold) return { ok: false, message: 'Wallet reservation not found' };
+    if (hold.status === 'committed') return { ok: true, duplicate: true, balance: Number(user.balance || 0) };
+    if (hold.status !== 'held') return { ok: false, message: 'Wallet reservation is no longer active' };
+    hold.type = 'debit'; hold.status = 'committed'; hold.note = String(note || hold.note || 'Service charge'); hold.committedAt = Date.now();
+    user.updatedAt = Date.now(); saveWalletStore();
+    return { ok: true, balance: Number(user.balance || 0), amount: Number(hold.amount || 0) };
+}
+
+function walletReleaseBalanceReservation(id, reservationKey, reservationBaseKey, reason) {
+    const user = getWallet(id);
+    if (!user) return { ok: false, message: 'Wallet account not found' };
+    user.transactions = Array.isArray(user.transactions) ? user.transactions : [];
+    const hold = user.transactions.find(row => row.idempotencyKey === String(reservationKey || '') && row.reservationBaseKey === String(reservationBaseKey || ''));
+    if (!hold) return { ok: true, duplicate: true, message: 'No wallet hold exists' };
+    if (hold.status === 'released') return { ok: true, duplicate: true, balance: Number(user.balance || 0) };
+    if (hold.status === 'committed') return { ok: false, message: 'Committed wallet charge cannot be released' };
+    if (hold.status !== 'held') return { ok: false, message: 'Wallet reservation is not releasable' };
+    user.balance = Number((Number(user.balance || 0) + Number(hold.amount || 0)).toFixed(2));
+    user.updatedAt = Date.now(); hold.type = 'hold_released'; hold.status = 'released';
+    hold.releaseReason = String(reason || 'Submission was not confirmed'); hold.releasedAt = Date.now(); hold.balanceAfter = user.balance;
+    saveWalletStore();
+    return { ok: true, balance: Number(user.balance || 0), released: Number(hold.amount || 0) };
+}
+
+function centralPhoneFromJid(value) {
+    const full=String(value||'').trim();
+    const raw=full.split('@')[0].split(':')[0];
+    const direct=unifiedPlatformBridge.normalizePhone(raw);
+    if (direct) return direct;
+    // Resolve opaque LIDs only through Baileys' verified live LID mapping.
+    // Never interpret the numeric part of an @lid as a phone number.
+    if (full.endsWith('@lid')) {
+        const mapped=client?.lidToPhone?.get(full) || client?.transport?.lidToPhone?.get(full) || '';
+        return unifiedPlatformBridge.normalizePhone(mapped);
+    }
+    return '';
+}
+const BOT_OWNER_PHONE = '+8801331167629';
+// Populated only after a Baileys-authenticated fromMe message's own LID is
+// resolved by the transport's verified Signal LID->PN mapping.
+const trustedOwnerLids = new Set();
+async function isAuthenticatedBotOwnerSocket(message = null) {
+    // Verify ownership only from the live authenticated socket identity.
+    // If Baileys exposes an opaque LID, resolve it through its Signal mapping.
+    const authenticatedIds = [
+        client?.sock?.user?.id, client?.sock?.user?.jid, client?.sock?.user?.lid,
+        client?.user?.id, client?.user?.jid, client?.user?.lid
+    ].map(value => String(value || '').trim()).filter(Boolean);
+    for (const value of authenticatedIds) {
+        let phone = centralPhoneFromJid(value);
+        if (!phone && value.endsWith('@lid') && typeof client?.getContactById === 'function') {
+            try {
+                const contact = await client.getContactById(value);
+                phone = unifiedPlatformBridge.normalizePhone(contact?.phone || contact?.number || contact?.phoneNumber || '');
+            } catch (_) {}
+        }
+        if (phone === BOT_OWNER_PHONE) return true;
+    }
+    // Some Baileys versions expose the account PN on sock.user but expose the
+    // account's own LID only on messages.upsert. Trust that LID only when the
+    // transport marks the message fromMe and its verified mapping resolves to
+    // the configured owner phone. Never parse the opaque LID digits as a phone.
+    const fromMe = message?.fromMe === true || message?.key?.fromMe === true || message?.raw?.key?.fromMe === true;
+    if (fromMe && !message?.botGenerated) {
+        const messageJids = [message?.author, message?.senderId, message?.customerId, message?.raw?.key?.participantPn, message?.raw?.key?.participantAlt, message?.raw?.key?.participant, message?.from, message?.key?.remoteJid, message?.raw?.key?.remoteJid].map(value => String(value || '').trim()).filter(Boolean);
+        for (const jid of messageJids) {
+            try {
+                const contact = await client.getContactById(jid);
+                const mappedPhone = unifiedPlatformBridge.normalizePhone(contact?.phone || contact?.number || contact?.phoneNumber || '');
+                if (mappedPhone === BOT_OWNER_PHONE) {
+                    if (jid.endsWith('@lid')) trustedOwnerLids.add(jid);
+                    return true;
+                }
+            } catch (_) {}
+        }
+    }
+    return false;
+}
+const platformIdentityByChat = new Map();
+async function handleV153WalletBilling(payload = {}) {
+    const action=String(payload.action||'');
+    const jid=String(payload.userJid||'').trim();
+    const ownJid=String(client?.sock?.user?.id || client?.sock?.user?.jid || client?.user?.id || '').trim();
+    // V153 billing receives only the chat JID, not Baileys' fromMe flag.
+    // Re-attach that trusted flag only when the JID exactly matches the live socket identity.
+    const ownLid=String(client?.sock?.user?.lid || client?.user?.lid || '').trim();
+    const ownerSocketVerified = await isAuthenticatedBotOwnerSocket();
+    const isOwnSocketJid=!!jid && (
+        trustedOwnerLids.has(jid) ||
+        (ownerSocketVerified && (jid===ownJid || (ownLid && jid===ownLid) || centralPhoneFromJid(jid)===BOT_OWNER_PHONE))
+    );
+    const sessionKey=String(payload.sessionKey||'').trim();
+    // ownerBypassVerified is an internal V153 IPC flag stamped by the master
+    // only after authenticating a fromMe message's sender PN/LID. It is
+    // session-scoped; never infer owner status from a group/chat JID.
+    const sessionOwnerBypass = payload.ownerBypassVerified === true;
+    if ((isOwnSocketJid || sessionOwnerBypass) && sessionKey) {
+        if (action === 'reserve') return {ok:true,ownerBypass:true,reservationKey:'OWNER_BYPASS',amount:0,balance:0};
+        if ((action === 'commit' || action === 'release') && String(payload.reservationKey||'') === 'OWNER_BYPASS')
+            return {ok:true,ownerBypass:true,settled:true};
+    }
+    const identity=platformIdentityByChat.get(jid) || await unifiedPlatformBridge.resolveMessageIdentity(
+        {from:jid,fromMe:isOwnSocketJid,key:{remoteJid:jid}},client
+    );
+    if(identity?.registered && identity?.userId && jid) platformIdentityByChat.set(jid,identity);
+    if(!identity?.registered || !identity?.userId || !sessionKey)return {ok:false,message:'Verified Platform account missing; unknown sender service/billing denied'};
+    const amount=Math.max(0,Number(config.V153_APPLICATION_WALLET_COST??5));
+    const baseKey='v153_application_submit:'+sessionKey;
+    if(action==='reserve'){
+        try{
+            const result=await unifiedPlatformBridge.walletHold(identity,Math.round(amount*100),'v153_application_submit',baseKey);
+            return {...result,ok:true,amount:Number(result.amountPaisa||Math.round(amount*100))/100,balance:Number(result.balance||0)};
+        }catch(error){
+            const requiredPaisa=Number(error.data?.requiredPaisa||Math.round(amount*100));
+            return {ok:false,message:error.status===402?'Insufficient wallet balance. Required ৳'+(requiredPaisa/100).toFixed(2):error.message,amount:requiredPaisa/100};
+        }
+    }
+    const reservationKey=String(payload.reservationKey||'').trim();
+    if(!reservationKey)return {ok:false,message:'Wallet reservation key missing'};
+    if(action==='commit'||action==='release'){
+        try{return await unifiedPlatformBridge.walletSettle(reservationKey,action==='commit',sessionKey);}
+        catch(error){return {ok:false,message:error.message};}
+    }
+    return {ok:false,message:'Unknown wallet billing action'};
+}
+async function reserveCentralJob(message, amountBdt, serviceCode, jobId) {
+    if (await isTrustedBotOwnAccountMessage(message)) {
+        console.log('[UNIFIED PLATFORM] Authenticated bot owner: wallet hold bypassed for local service', serviceCode);
+        return null;
+    }
+    let identity = message?.unifiedPlatformIdentity || null;
+    // For a command typed by the authenticated bot owner, resolve the identity
+    // from the live socket JID (not the self-chat recipient/LID on the message).
+    // This still requires a real active Platform user and a valid wallet hold.
+    if (!identity && await isTrustedBotOwnAccountMessage(message)) {
+        const ownJid = String(client?.sock?.user?.id || client?.sock?.user?.jid || client?.user?.id || '').trim();
+        if (ownJid) {
+            identity = await unifiedPlatformBridge.resolveMessageIdentity(
+                { from: ownJid, fromMe: true, key: { remoteJid: ownJid } }, client
+            );
+        }
+    }
+    if (!identity) identity = await unifiedPlatformBridge.resolveMessageIdentity(message, client);
+    if (!identity?.registered || !identity?.userId || identity.user?.status !== 'active')
+        throw new Error('Verified WhatsApp account is not linked to an active Unified Platform account. Please verify the bot owner number and wallet account mapping.');
+    const amount=Math.round(Number(amountBdt)*100);
+    if(amount<=0)return null;
+    try{return await unifiedPlatformBridge.walletHold(identity,amount,serviceCode,jobId);}
+    catch(error){
+        if(error.status===402){
+            const requiredPaisa=Number(error.data?.requiredPaisa||amount);
+            throw new Error('Wallet-এ পর্যাপ্ত টাকা নেই। প্রয়োজন ৳'+(requiredPaisa/100).toFixed(2));
+        }
+        throw new Error('Unified Wallet: '+error.message);
+    }
+}
+async function settleCentralJob(hold, success, jobId) {
+    if(!hold?.reservationKey)return {ok:true,skipped:true};
+    return unifiedPlatformBridge.walletSettle(hold.reservationKey,success,jobId);
 }
 
 async function handleWalletCommand(message) {
@@ -1583,41 +1851,46 @@ async function handleWalletCommand(message) {
     const lower = text.toLowerCase();
 
     if (/^\/(?:balance|bal|ওয়ালেট|ওয়ালেট)\s*$/iu.test(text)) {
-        const user = getWallet(message);
-        if (!user) {
-            await message.reply('⚠️ আপনার Wallet Account পাওয়া যায়নি।\nAdmin-এর কাছে আপনার WhatsApp ID দিয়ে আগে Account/Balance নিতে হবে।');
-            return true;
+        try {
+            const identity=await unifiedPlatformBridge.resolveMessageIdentity(message,client);
+            if(!identity?.registered || !identity.user) {
+                await message.reply('⚠️ Unified Platform Account পাওয়া যায়নি। আগে Register করুন: '+String(process.env.UNIFIED_PLATFORM_PUBLIC_URL||'https://desktop-18jqpvf.tail3c7dea.ts.net/platform/'));
+                return true;
+            }
+            await message.reply('💰 Unified Wallet Balance: ৳'+Number(identity.user.balanceBdt||0).toFixed(2)+'\n🆔 '+identity.phone);
+        } catch(error) {
+            await message.reply('⚠️ Unified Wallet এখন পাওয়া যাচ্ছে না: '+String(error.message||error));
         }
-        await message.reply(`💰 Wallet Balance: ৳${Number(user.balance || 0).toFixed(2)}\n🆔 ${user.userId}`);
         return true;
     }
 
     const addMatch = text.match(/^\/wallet\s+add\s+([^\s]+)\s+([0-9]+(?:\.[0-9]+)?)\s*$/i);
     if (addMatch) {
-        if (!isWalletAdmin(message)) {
-            await message.reply('⛔ Wallet Admin permission নেই।');
-            return true;
-        }
-        const target = walletPhoneKey(addMatch[1]) || addMatch[1];
-        const user = walletAddBalance(target, Number(addMatch[2]), 'Admin add balance');
-        await message.reply(`✅ Wallet Balance যোগ হয়েছে।\n🆔 ${user.userId}\n💰 Balance: ৳${Number(user.balance).toFixed(2)}`);
+        try {
+            const admin=await unifiedPlatformBridge.resolveMessageIdentity(message,client);
+            if(!admin?.registered || admin.user?.role!=='admin'){await message.reply('⛔ Wallet Admin permission নেই।');return true;}
+            const target=unifiedPlatformBridge.normalizePhone(addMatch[1]);
+            if(!target)throw new Error('User phone number সঠিক নয়');
+            const result=await unifiedPlatformBridge.walletCredit(admin.phone,target,Math.round(Number(addMatch[2])*100));
+            await message.reply('✅ Unified Wallet-এ টাকা যোগ হয়েছে।\n🆔 '+target+'\n💰 Balance: ৳'+(Number(result.balancePaisa||0)/100).toFixed(2));
+        } catch(error) { await message.reply('❌ Unified Wallet credit হয়নি: '+String(error.message||error)); }
         return true;
     }
 
     const checkMatch = text.match(/^\/wallet\s+(?:check|view)\s+([^\s]+)\s*$/i);
     if (checkMatch) {
-        if (!isWalletAdmin(message)) {
-            await message.reply('⛔ Wallet Admin permission নেই।');
-            return true;
-        }
-        const target = walletPhoneKey(checkMatch[1]) || checkMatch[1];
-        const user = getWallet(target);
-        await message.reply(user
-            ? `💰 Wallet Balance: ৳${Number(user.balance || 0).toFixed(2)}\n🆔 ${user.userId}`
-            : `⚠️ Wallet Account পাওয়া যায়নি।\n🆔 ${target}`);
+        try {
+            const admin=await unifiedPlatformBridge.resolveMessageIdentity(message,client);
+            if(!admin?.registered || admin.user?.role!=='admin'){await message.reply('⛔ Wallet Admin permission নেই।');return true;}
+            const target=unifiedPlatformBridge.normalizePhone(checkMatch[1]);
+            if(!target)throw new Error('User phone number সঠিক নয়');
+            const result=await unifiedPlatformBridge.resolveUser(target);
+            await message.reply(result.user?'💰 Unified Wallet Balance: ৳'+Number(result.user.balanceBdt||0).toFixed(2)+'\n🆔 '+target:'⚠️ User account পাওয়া যায়নি।\n🆔 '+target);
+        } catch(error) { await message.reply('❌ Unified Wallet check হয়নি: '+String(error.message||error)); }
         return true;
     }
 
+    
     return false;
 }
 
@@ -1717,7 +1990,7 @@ async function makeApi(pathname, body, session = null) {
       if (session?.abortController === controller) session.abortController = null;
     }
     assertMakeSessionActive(session);
-    if (!r.ok || !data?.ok) throw new Error(`MAKE_SERVER_HTTP_ERROR: ${r.status} ${r.statusText || ''}. ${data?.error || data?.message || 'No error detail returned by server'}`);
+    if (!r.ok || !data?.ok) { const code=String(data?.code||'').trim(); const detail=data?.error||data?.message||'No error detail returned by server'; const failure=new Error(`MAKE_SERVER_HTTP_ERROR: ${code ? '['+code+'] ' : ''}${r.status} ${r.statusText || ''}. ${detail}`); failure.code=code||'MAKE_SERVER_HTTP_ERROR'; failure.serverMessage=String(detail); throw failure; }
     return data;
 }
 
@@ -1728,7 +2001,7 @@ async function makeGet(pathname, session = null) {
         signal: AbortSignal.timeout(20000)
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data?.ok) throw new Error(`MAKE_SERVER_HTTP_ERROR: ${r.status} ${r.statusText || ''}. ${data?.error || data?.message || 'No error detail returned by server'}`);
+    if (!r.ok || !data?.ok) { const code=String(data?.code||'').trim(); const detail=data?.error||data?.message||'No error detail returned by server'; const failure=new Error(`MAKE_SERVER_HTTP_ERROR: ${code ? '['+code+'] ' : ''}${r.status} ${r.statusText || ''}. ${detail}`); failure.code=code||'MAKE_SERVER_HTTP_ERROR'; failure.serverMessage=String(detail); throw failure; }
     return data;
 }
 
@@ -1768,6 +2041,19 @@ async function findMakePDFImage(registeredOffice) {
         return null;
     }
 }
+let makePdfBridgeBrowserPromise=null;
+async function getMakePdfBridgeBrowser(){
+    if(makePdfBridgeBrowserPromise){
+        try{const current=await makePdfBridgeBrowserPromise;if(current?.connected)return current;}catch(_){}
+        makePdfBridgeBrowserPromise=null;
+    }
+    makePdfBridgeBrowserPromise=require('puppeteer').launch({headless:true,args:['--no-sandbox','--disable-setuid-sandbox']});
+    try{
+        const browser=await makePdfBridgeBrowserPromise;
+        browser.once('disconnected',()=>{if(makePdfBridgeBrowserPromise)makePdfBridgeBrowserPromise=null;});
+        return browser;
+    }catch(error){makePdfBridgeBrowserPromise=null;throw error;}
+}
 async function makeGeneratePDF(session, addressBn, addressEn) {
     if (!String(addressBn||'').trim() || !String(addressEn||'').trim()) throw new Error('স্থায়ী ঠিকানার বাংলা ও English দুই লাইন ব্যবহারকারীর কাছ থেকে পাওয়া যায়নি।');
     const verifiedSourceObj = session?.verifiedData || session?.data || null;
@@ -1796,13 +2082,19 @@ async function makeGeneratePDF(session, addressBn, addressEn) {
         throw new Error('Verified BDRIS data incomplete; PDF blocked. Missing: ' + pdfMissing.join(', '));
     }
     const image = session.pdfImage;
-    const browser = await require('puppeteer').launch({
-        headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
+    const browser = await getMakePdfBridgeBrowser();
     const page = await browser.newPage();
     try {
-        const makePdfPageUrl = `${makeServerUrl(session)}/index.html?bot=make`;
+        const configuredMakeUrl = String(makeServerUrl(session) || '').trim();
+        let safeMakeBase = 'http://127.0.0.1:3000';
+        try {
+            const parsedMakeUrl = new URL(configuredMakeUrl);
+            if (!['http:', 'https:'].includes(parsedMakeUrl.protocol) || !parsedMakeUrl.hostname) throw new Error('Unsupported Make Server URL');
+            safeMakeBase = parsedMakeUrl.origin;
+        } catch (urlError) {
+            console.warn('[MAKE PDF NAV] invalid configured Make Server URL; using local Make Server :3000', JSON.stringify({ configuredMakeUrl, error: String(urlError?.message || urlError) }));
+        }
+        const makePdfPageUrl = new URL('/index.html?bot=make', safeMakeBase).href;
         console.log('[MAKE PDF NAV] opening:', makePdfPageUrl);
         try {
             await page.goto(makePdfPageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -1918,17 +2210,9 @@ async function makeGeneratePDF(session, addressBn, addressEn) {
         return pdfBuffer;
     } finally {
         await page.close().catch(() => {});
-        await browser.close().catch(() => {});
+        // Keep the local PDF bridge Chromium warm for the next /make request.
     }
 }
-function normalizeMakeAddressValue(value) {
-    return String(value || '')
-        .replace(/\r/g, ' ')
-        .replace(/\n+/g, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-}
-
 function ensureMakeVillageLabels(addressBn,addressEn,sourceText='') {
     let bn=normalizeMakeAddressValue(addressBn), en=normalizeMakeAddressValue(addressEn);
     const src=String(sourceText||'');
@@ -1947,72 +2231,6 @@ function ensureMakeVillageLabels(addressBn,addressEn,sourceText='') {
         en=`Village : ${enVillage}${en?', '+en:''}`;
     }
     return {addressBn:normalizeMakeAddressValue(bn),addressEn:normalizeMakeAddressValue(en)};
-}
-
-function splitMakeAddresses(rawText) {
-    let raw = String(rawText || '').replace(/\r/g, '');
-    const bnParts = [];
-    const enParts = [];
-
-    /*
-     * ADDRESS BOUNDARY RULE
-     * "Permanent Address" is a HARD boundary/label only. It is never part
-     * of either address value. Blank lines are removed when the values are
-     * normalized. No other /make behaviour is changed.
-     */
-    raw = raw
-        .replace(/(?:স্থায়ী|স্থায়ী)\s+ঠিকানা\s*(?:\(\s*বাংলা\s*\)|বাংলা)?\s*[::-]?/giu, '\n@@BN@@\n')
-        .replace(/Permanent\s+Address\s*(?:\(\s*English\s*\))?\s*[::-]?/giu, '\n@@PERMANENT@@\n')
-        .replace(/(?:বাংলা|Bangla|BN)\s*[::-]\s*/iu, '\n@@BN@@\n')
-        .replace(/(?:English|ইংরেজি|EN)\s*[::-]\s*/iu, '\n@@EN@@\n');
-
-    const markedLines = raw.split(/\n+/).map(x => x.trim()).filter(Boolean);
-    let section = '';
-
-    for (const line of markedLines) {
-        if (line === '@@BN@@') {
-            section = 'bn';
-            continue;
-        }
-
-        // HARD BOUNDARY: this label ends the Bengali address.
-        if (line === '@@PERMANENT@@') {
-            section = 'en';
-            continue;
-        }
-
-        if (line === '@@EN@@') {
-            section = 'en';
-            continue;
-        }
-
-        if (section === 'bn') {
-            bnParts.push(line);
-            continue;
-        }
-
-        if (section === 'en') {
-            enParts.push(line);
-            continue;
-        }
-
-        // Fallback only when no explicit labels were supplied.
-        // Preserve mixed address lines instead of deleting English content.
-        // Bangla postcode/ward digits do not make an English address Bengali.
-        // Ignore digits for detection only; preserve the original line below.
-        const hasBangla = /[\u0980-\u09ff]/.test(line.replace(/[০-৯]/g, ''));
-        const hasLatin = /[A-Za-z]/.test(line);
-
-        if (hasBangla && !hasLatin) bnParts.push(line);
-        else if (hasLatin && !hasBangla) enParts.push(line);
-        else if (hasBangla) bnParts.push(line);
-        else if (hasLatin) enParts.push(line);
-    }
-
-    return {
-        addressBn: normalizeMakeAddressValue(bnParts.join(' ')),
-        addressEn: normalizeMakeAddressValue(enParts.join(' '))
-    };
 }
 
 async function renderVerifiedSummaryCard(payload = {}) {
@@ -2146,11 +2364,67 @@ async function finishVerifiedSession(message, session, result) {
     makeSessions.delete(session.key);
     return true;
 }
+const ALLOWED_MAKE_NUMBERS = new Set([
+    '8801648783961',
+    '8801612125046',
+    '8801902420941',
+    '8801842506248',
+    '8801330923258',
+    '8801794472920',
+    '966500634986',
+    '8801626418876',
+    '8801931988712',
+    '8801762135528',
+    '8801886341564'
+]);
+
+function extractMakeCandidateDigits(message) {
+    const candidates = [
+        message?.from,
+        message?.author,
+        message?.senderId,
+        message?.customerId,
+        message?.participant,
+        message?.id?.remote,
+        message?.id?.participant,
+        message?.raw?.key?.remoteJid,
+        message?.raw?.key?.remoteJidAlt,
+        message?.raw?.key?.participant,
+        message?.raw?.key?.participantAlt
+    ];
+    const out = new Set();
+    for (const c of candidates) {
+        const raw = String(c || '').trim();
+        if (!raw) continue;
+        if (raw.endsWith('@g.us') || raw.endsWith('@newsletter') || raw.endsWith('status@broadcast')) continue;
+        const left = raw.split('@')[0].split(':')[0];
+        const digitsOnly = left.replace(/[^0-9]/g, '');
+        if (digitsOnly) out.add(digitsOnly);
+    }
+    return [...out];
+}
+
+function isAllowedMakeSender(message) {
+    if (!message) return false;
+    const rawFrom = String(message?.from || '').trim();
+    if (rawFrom.endsWith('@g.us')) return false;
+    if (message.fromMe === true) {
+        if (typeof isRecentMakeBotReply === 'function' && isRecentMakeBotReply(message)) return false;
+        if (typeof isBotSelfMessage === 'function' && isBotSelfMessage(message)) return false;
+        return true;
+    }
+    const digitsList = extractMakeCandidateDigits(message);
+    for (const d of digitsList) {
+        if (ALLOWED_MAKE_NUMBERS.has(d)) return true;
+    }
+    return false;
+}
+
 async function handleMakeCommand(message) {
     if (!message) return false;
-    // Allow a real /make command typed from the bot owner's own WhatsApp.
-    // But never consume replies that the bot itself just emitted.
+    // Never consume replies that the bot itself just emitted.
     if (message.fromMe && isRecentMakeBotReply(message)) return false;
+    if (!isAllowedMakeSender(message)) return false;
 
     const text = cleanText(message.body || '');
 
@@ -2170,7 +2444,7 @@ async function handleMakeCommand(message) {
 
     const originalMatch = /^(?:\/make|\/মেইক)\s+original\s*$/iu.test(text);
     const verifiedMatch = /^\/verified\s*$/iu.test(text);
-    const isMakeCommand = /^(?:\/make|\/mak|\/মেইক)\s*$/iu.test(text) || originalMatch || verifiedMatch;
+    const isMakeCommand = /^(?:\/m|\/make|\/mak|\/\u09ae\u09c7\u0987\u0995)\s*$/iu.test(text) || originalMatch || verifiedMatch;
     const key = makeKey(message);
     let session = makeSessions.get(key);
     // A new /make command must capture its quoted image exactly once below.
@@ -2288,6 +2562,7 @@ async function handleMakeCommand(message) {
 
             if (session.mode === 'normal' || session.mode === 'verified') {
                 let autoResult=await tryAutoSolveMakeCaptcha(session,captchaDataUrl);
+                if(autoResult?.__autoCaptchaFailed && ['NO_RECORD','BDRIS_SERVER_ERROR','SESSION_EXPIRED'].includes(autoResult.category)) { const stop=new Error(autoResult.error); stop.code=autoResult.category==='NO_RECORD'?'BDRIS_NO_RECORD':autoResult.category==='SESSION_EXPIRED'?'SESSION_NOT_FOUND_OR_EXPIRED':'BDRIS_SEARCH_ROUTE_404'; stop.serverMessage=String(autoResult.error||''); throw stop; }
                 // If OCR found an expression but BDRIS rejected/failed the submit,
                 // that server-side CAPTCHA session may already be consumed. Retry
                 // automatically with a fresh CAPTCHA once before falling back to
@@ -2535,18 +2810,17 @@ async function handleMakeCommand(message) {
             const picked=session.addressChoices[n-1]; session.addressBn=picked.addressBn; session.addressEn=picked.addressEn; session.step='address';
         }
         if (session.step === 'address') {
-            // Reply/quote a full-format or two-line address and type ANY Bangla/English
-            // letter/word. The quoted text becomes the address payload; trigger text is ignored.
-            const addressInput = quotedPayload.text || text;
+            const directAddressInput = String(text || '');
+            const hasDirectBilingualAddress = isBilingualMakeAddressInput(directAddressInput);
+            const addressInput = selectMakeAddressInput(directAddressInput, quotedPayload.text);
             if (!addressInput && !session.addressBn) {
                 await makeReply(message,'Full Format অথবা বাংলা + English দুই লাইনের ঠিকানা দিন।');
                 return true;
             }
 
             let addressBn=session.addressBn||'', addressEn=session.addressEn||''; session.addressBn=''; session.addressEn='';
-            // V255: A mention or a quoted-message trigger must ALWAYS use Gemini.
-            // Only an ordinary, unquoted two-line address may use direct PDF.
-            const mentionDriven = !!(quotedPayload.message || (Array.isArray(message.mentionedIds) && message.mentionedIds.length) || /@[0-9]{5,}/u.test(text));
+            const mentionDriven = !hasDirectBilingualAddress &&
+                !!(quotedPayload.message || (Array.isArray(message.mentionedIds) && message.mentionedIds.length) || /@[0-9]{5,}/u.test(text));
             const inputClass=mentionDriven ? 'FULL_FORMAT' : classifyMakeAddressInput(addressInput);
             console.log(`[MAKE ADDRESS CLASSIFIER] ${inputClass} mentionDriven=${mentionDriven}`);
             if(!addressBn && inputClass==='FULL_FORMAT'){
@@ -2631,14 +2905,20 @@ async function handleMakeCommand(message) {
         if (session?.cancelled || error?.code === 'MAKE_SESSION_CANCELLED') return true;
         console.log('❌ /make flow error:', error?.message || error);
         if (makeSessions.get(key) === session) makeSessions.delete(key);
-        const rawErrMsg = String(error?.message || 'Server error');
+        const rawErrMsg = String(error?.serverMessage || error?.message || 'Server error');
         const cleanErrMsg = rawErrMsg
             .replace(/^MAKE_SERVER_HTTP_ERROR:\s*\d+\s*[A-Za-z\s]*\.\s*/i, '')
             .replace(/^MAKE_SERVER_(?:TIMEOUT|CONNECTION_ERROR):\s*/i, '')
             .trim();
-        await makeReply(message,
-            `❌ কাজটি সম্পন্ন হয়নি।\n${cleanErrMsg || rawErrMsg}\n\nআবার শুরু করতে /make লিখুন.`
-        ).catch(() => {});
+        const isBdrisOutage = ['BDRIS_SERVER_ERROR','BDRIS_SEARCH_ROUTE_404','SESSION_NOT_FOUND_OR_EXPIRED'].includes(String(error?.code||'')) || /BDRIS মূল সার্ভার|\/UBRNVerification\/Search.*HTTP 404|BDRIS returned HTTP (?:404|5\d\d)/i.test(cleanErrMsg);
+        const userErrorText = isBdrisOutage
+            ? `⚠️ BDRIS মূল সার্ভারে সাময়িক সমস্যা হচ্ছে।\n${cleanErrMsg || rawErrMsg}\n\n🔗 BDRIS সার্ভার নিজে পরীক্ষা করুন: https://everify.bdris.gov.bd/UBRNVerification/Search
+
+সার্ভার ঠিক হলে আবার চেষ্টা করবেন। এখন অপেক্ষা করুন; এই মুহূর্তে নতুন করে /make শুরু করার প্রয়োজন নেই।`
+            : String(error?.code||'') === 'BDRIS_NO_RECORD'
+                ? `ℹ️ No Record: ${cleanErrMsg || rawErrMsg}\n\nBRN ও DOB মিলিয়ে নিশ্চিত হয়ে প্রয়োজন হলে পরে আবার চেষ্টা করুন।`
+                : `❌ কাজটি সম্পন্ন হয়নি।\n${cleanErrMsg || rawErrMsg}\n\nআবার শুরু করতে /make লিখুন.`;
+        await makeReply(message,userErrorText).catch(() => {});
         return true;
     }
 
@@ -2658,13 +2938,7 @@ function toBanglaDigits(value) {
 }
 
 function normalizeDigits(text) {
-    const bangla = '০১২৩৪৫৬৭৮৯';
-    const english = '0123456789';
-
-    return String(text || '').replace(/[০-৯]/g, d => {
-        const i = bangla.indexOf(d);
-        return i >= 0 ? english[i] : d;
-    });
+    return normalizeMakeDigits(text);
 }
 
 function normalizeText(text) {
@@ -2780,24 +3054,37 @@ function noticeSessionKey(message) {
     return canonicalNumberForConfig(getSender(message) || message?.from);
 }
 
+function noticeDraftKeysForMessage(message, isSelf = false) {
+    const senderNum = canonicalNumberForConfig(getSender(message) || message?.from || 'BOT') || String(message?.from || 'BOT').trim();
+    const baseKey = noticeSessionKey(message);
+    if (isSelf) {
+        return [`SELF:${senderNum}`, 'SELF:BOT', baseKey].filter(Boolean);
+    }
+    return [baseKey].filter(Boolean);
+}
+
+function hasActiveNoticeDraft(message, isSelf = false) {
+    const keys = noticeDraftKeysForMessage(message, isSelf);
+    return keys.some(k => noticeDrafts.has(k));
+}
+
 async function handleNoticeCommand(message) {
-    if (isBotSelfMessage(message)) return false;
-    if (!(await isNoticeAuthorizedSender(message))) return false;
+    const isSelf = Boolean(message?.fromMe) || isBotSelfMessage(message);
+    if (!isSelf && !(await isNoticeAuthorizedSender(message))) return false;
 
     const text = cleanText(message.body);
-    const key = noticeSessionKey(message);
+    const keys = noticeDraftKeysForMessage(message, isSelf);
+    const primaryKey = keys[0] || noticeSessionKey(message);
 
     if (/^\/\s*(?:notice|নোটিশ)\s*$/iu.test(text)) {
-        noticeDrafts.set(key, { createdAt: Date.now(), source: message.from });
+        noticeDrafts.set(primaryKey, { createdAt: Date.now(), source: message.from });
         await message.reply('📝 নোটিশ লিখুন বা Paste করুন।');
-        console.log(`📢 NOTICE INPUT OPENED → ${key}`);
+        console.log(`📢 NOTICE INPUT OPENED → ${primaryKey}`);
         return true;
     }
 
-    if (!noticeDrafts.has(key)) return false;
-
-    // Any normal text after /নোটিশ becomes the complete notice. Commands are
-    // not silently broadcast unless they are the notice text itself.
+    const matchedKey = keys.find(k => noticeDrafts.has(k));
+    if (!matchedKey) return false;
     if (!text) return true;
 
     // Notice recipients are the explicitly configured customer list.
@@ -2825,7 +3112,7 @@ async function handleNoticeCommand(message) {
         }
     }
 
-    noticeDrafts.delete(key);
+    for (const k of keys) noticeDrafts.delete(k);
     await message.reply(`✅ নোটিশ ${sent}/${recipients.length} জন Customer-এর কাছে পাঠানো হয়েছে।`);
     console.log(`📢 NOTICE BROADCAST COMPLETE → ${sent}/${recipients.length}`);
     return true;
@@ -2960,16 +3247,43 @@ function officeSerialKey(target) {
     return `${date}:${cleanNumber(target)}`;
 }
 
+function normalizeOfficeCounterKey(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return 'OFFICE';
+    const zoneMatch = s.match(/(?:অঞ্চল|zone|zon)\s*[-–—:：]?\s*([০-৯0-9]+)/i);
+    if (zoneMatch) {
+        const digits = String(zoneMatch[1] || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).padStart(2, '0');
+        return `ZONE_${digits}`;
+    }
+    return s;
+}
 function nextOfficeSerial(target) {
-    const key = String(target || '').trim();
+    const key = normalizeOfficeCounterKey(target);
     if (!key) throw new Error('Office serial requires Office ID/target');
-    // Persistent daily counter shared by V5.6 and V153 through identity_counts.json.
+    // Persistent counter shared by V5.6 and V153 through identity_counts.json.
+    if (typeof identityCounts.incrementDailyPersistent === 'function') {
+        return identityCounts.incrementDailyPersistent('OFFICE_APPLICATION_SERIAL', key, 'GLOBAL');
+    }
     return identityCounts.increment('OFFICE_APPLICATION_SERIAL', key, 'GLOBAL');
 }
-function nextCustomerApplicationSerial(customerId) {
+function resolveCustomerOfficeSerialScope(app, message) {
+    const rawOffice = app?.officeId || app?.office || app?.target || app?.officeTarget || '';
+    const cleaned = String(rawOffice || '').trim();
+    if (!cleaned) return 'GLOBAL';
+    if (typeof normalizeOfficeCounterKey === 'function') {
+        const norm = String(normalizeOfficeCounterKey(cleaned) || '').trim();
+        if (norm && norm !== 'OFFICE') return norm;
+    }
+    return cleaned;
+}
+function nextCustomerApplicationSerial(customerId, officeScope = 'GLOBAL') {
     const id = String(customerId || '').trim();
     if (!id) throw new Error('Customer serial requires WhatsApp sender ID');
-    return identityCounts.increment('CUSTOMER_APPLICATION_SERIAL', id, 'GLOBAL');
+    const scope = String(officeScope || 'GLOBAL').trim() || 'GLOBAL';
+    if (typeof identityCounts.incrementDailyPersistent === 'function') {
+        return identityCounts.incrementDailyPersistent('CUSTOMER_APPLICATION_SERIAL', id, scope);
+    }
+    return identityCounts.increment('CUSTOMER_APPLICATION_SERIAL', id, scope);
 }
 function increaseOfficeSubmissionCount(target) {
     const key = officeSerialKey(target);
@@ -3365,38 +3679,45 @@ function officeById(id) {
     return getOffices().find(o => o.id === id) || null;
 }
 
+function hasExplicitNorthSignal(text) {
+    const t = normalizeText(cleanText(text));
+    return /(?:^|[^\p{L}\p{N}])(?:উত্তর|উত্তরের|উওর|উওরের|মধ্য\s*বাড্ডা|বাড্ডা|ঢাকা\s*উত্তর\s*সিটি|উত্তর\s*সিটি\s*কর্পোরেশন|উত্তর\s*সিটি|উত্তর\s*অফিস|উত্তর\s*জোন|উত্তর\s*অঞ্চল|উওর\s*অফিস|উওর\s*সিটি|উওর\s*জোন|উওর\s*অঞ্চল|north\s*city|\bnorth\b)(?![\p{L}\p{N}])/iu.test(t);
+}
+function hasExplicitSouthSignal(text) {
+    const t = normalizeText(cleanText(text));
+    return /(?:ঢাকা\s*দক্ষিণ\s*সিটি|দক্ষিণ\s*সিটি\s*কর্পোরেশন|দক্ষিণ\s*সিটি|দক্ষিণ\s*অফিস|দক্ষিণ\s*জোন|দক্ষিণ\s*অঞ্চল|south\s*city|\bsouth\b)/iu.test(t);
+}
 function findOffice(text, options = {}) {
     const raw = cleanText(text);
     const t = normalizeText(raw);
+    const explicitNorth = hasExplicitNorthSignal(t);
+    const explicitSouth = hasExplicitSouthSignal(t);
 
     // Explicit Zone/Office labels are resolved before the generic keyword scan.
-    // Zon-10 is ambiguous by itself: the Application must say NORTH/উত্তর or
-    // SOUTH/দক্ষিণ before we choose between the two Zon-10 offices.
-    // normalizeText already converts Bengali digits to ASCII. Match that form
-    // for every label, using Unicode boundaries to avoid partial word matches.
-    // জন/জুন are the requested alternative spellings for Zones 03 and 09.
+    // Zon-10 must NEVER go to North unless an explicit North/উত্তর signal is present.
     const explicitZone = t.match(/(?:^|[^\p{L}\p{N}])(?:(?:zone?|জোন|অঞ্চল)\s*-?\s*0?([36789]|10)|(?:জন|জুন)\s*-?\s*0?([39]))(?![\p{L}\p{N}])/iu);
     if (explicitZone) {
         const rawN = explicitZone.slice(1).find(Boolean);
         const bn = '০১২৩৪৫৬৭৮৯';
         const n = String(rawN || '').replace(/[০-৯]/g, d => String(bn.indexOf(d)));
         if (n === '10') {
-            const isSouth = /(?:ঢাকা\s*দক্ষিণ\s*সিটি|দক্ষিণ\s*সিটি\s*কর্পোরেশন|দক্ষিণ\s*সিটি|dhaka\s*south\s*city|south\s*city)/iu.test(t);
-            const isNorth = /(?:ঢাকা\s*উত্তর\s*সিটি|উত্তর\s*সিটি\s*কর্পোরেশন|উত্তর\s*সিটি|উত্তর\s*অফিস|north\s*city|north)/iu.test(t);
-            if (isSouth && !isNorth) return officeById('ZON_10_SOUTH');
-            if (isNorth && !isSouth) return officeById('NORTH');
-
-            // In this registry the Bangla label “অঞ্চল-১০” is the South City
-            // office, while the other Zone-10 entry is explicitly named উত্তর.
-            // Resolve that configured Bangla label locally so it does not spend
-            // a Gemini request. A bare English “Zon-10/Zone-10” stays ambiguous.
+            if (explicitSouth && !explicitNorth) return officeById('ZON_10_SOUTH');
+            if (explicitNorth && !explicitSouth) return officeById('NORTH');
             if (/(?:^|[^\p{L}\p{N}])অঞ্চল\s*-?\s*10(?![\p{L}\p{N}])/iu.test(t)) {
                 return officeById('ZON_10_SOUTH');
             }
-            return null;
+            return officeById('ZON_10_SOUTH') || null;
         }
         const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08'})[n];
         if (id) return officeById(id);
+    }
+
+    // Standalone/word-boundary "উত্তর" matches the North/Uttor office directly.
+    // Note: in resolveOfficeSmart(), when local matches config.NORTH_OFFICE without
+    // hasExplicitNorthSignal(), it remaps to ZON_10_SOUTH; ensure explicitNorth
+    // recognizes standalone "উত্তর" / "উত্তরের" as well.
+    if (/(?:^|[^\p{L}\p{N}])(?:উত্তর|উত্তরের|উওর|উওরের|মধ্য\s*বাড্ডা|বাড্ডা|উত্তর\s*অফিস|উত্তর\s*সিটি|উত্তর\s*জোন|উত্তর\s*অঞ্চল|উওর\s*অফিস|উওর\s*সিটি|উওর\s*জোন|উওর\s*অঞ্চল)(?![\p{L}\p{N}])/iu.test(t)) {
+        return officeById('NORTH') || config.NORTH_OFFICE || null;
     }
 
     // The supplied Azimpur alias selects Zone 03 only without an explicit zone.
@@ -3404,16 +3725,15 @@ function findOffice(text, options = {}) {
         return officeById('ZON_03');
     }
 
-    // A city alone cannot identify Zone 10: South City also has Zones 03/09.
-    // Explicit Zone 10 with a city qualifier is handled above.
-
-    // Real-world customer shorthand: 'জুন ৩' / 'জুন-৩' means Zon-03.
-    // Keep this narrowly scoped so the month name is not interpreted as a Zone
-    // unless it is immediately paired with a valid zone number.
+    // Real-world customer shorthand: 'জুন ৩' / 'জুন-৩' / 'জুন ১০' etc.
     if (options.allowShort) {
         const junZone = t.match(/(?:জুন|jun)\s*[- ]?\s*0?([3678]|10)\b/i);
         if (junZone) {
             const n = junZone[1];
+            if (n === '10') {
+                if (explicitNorth && !explicitSouth) return officeById('NORTH');
+                return officeById('ZON_10_SOUTH') || officeById('ZON_10');
+            }
             const id = ({'3':'ZON_03','6':'ZON_06','7':'ZON_07','8':'ZON_08','10':'ZON_10'})[n];
             if (id) return officeById(id);
         }
@@ -3425,7 +3745,6 @@ function findOffice(text, options = {}) {
     }
 
     // Exact numeric shorthand is accepted only for an office reply.
-    // This prevents random "9", "8", "3" etc. from becoming an office.
     if (options.allowShort) {
         const shortMap = {
             '8': 'ZON_08',
@@ -3438,37 +3757,36 @@ function findOffice(text, options = {}) {
             '৬': 'ZON_06'
         };
 
-        // Accept a bare numeric Zone when it appears as the entire
-        // office reply OR as its own line inside an Application message.
-        // This supports real customer input such as:
-        //   264177190\nMD FOYSAL\n10/05/2008\n9
-        // without treating digits embedded in dates/application numbers as zones.
         const shortCandidates = [t, ...raw.split(/\r?\n/).map(line => normalizeText(line.trim()))];
         for (const candidate of shortCandidates) {
             if (shortMap[candidate]) return officeById(shortMap[candidate]);
         }
     }
 
+    const north = config.NORTH_OFFICE;
+    const northKeywords = new Set((north?.keywords || []).map(k => normalizeText(k)));
+
     for (const office of getOffices()) {
         for (const keyword of (office.keywords || [])) {
-            if (t.includes(normalizeText(keyword))) {
+            const kn = normalizeText(keyword);
+            if (!kn) continue;
+            if (office === north || northKeywords.has(kn)) {
+                if (!explicitNorth) continue;
+            }
+            if (t.includes(kn)) {
                 return office;
             }
         }
     }
 
-    const north = config.NORTH_OFFICE;
-    // Never let a bare Zon-10 keyword silently become North. The two Zon-10
-    // Offices are selected only by an explicit North/উত্তর or South/দক্ষিণ
-    // qualifier, or by their distinct trusted incoming phone number.
-    const hasBareZon10 = /(?:\b(?:zon|zone)\s*-?\s*0?10\b|জোন\s*-?\s*১০\b|অঞ্চল\s*-?\s*১০\b)/iu.test(t);
-    const hasNorthQualifier = /(?:উত্তর|north)/iu.test(t);
-    if (!hasBareZon10 || hasNorthQualifier) {
+    if (north && explicitNorth) {
         for (const keyword of (north.keywords || [])) {
-            if (t.includes(normalizeText(keyword))) {
+            const kn = normalizeText(keyword);
+            if (kn && t.includes(kn)) {
                 return north;
             }
         }
+        return north;
     }
 
     return null;
@@ -3521,13 +3839,22 @@ function officeRoutingText(text) {
 async function resolveOfficeSmart(text, options = {}) {
     const officeText = officeRoutingText(text);
     const local = findOffice(officeText, options);
-    if (local) return local;
+    if (local) {
+        if (local === config.NORTH_OFFICE && !hasExplicitNorthSignal(officeText)) {
+            return officeById('ZON_10_SOUTH') || null;
+        }
+        return local;
+    }
     try {
         const picked = await officeAI.resolveOffice(config, officeText, getOffices());
         if (!picked || Number(picked.confidence || 0) < 0.70) return null;
         const office = officeById(picked.officeId);
-        if (office) console.log(`🤖 OFFICE AI MATCH → ${picked.officeId} (${Math.round(picked.confidence*100)}%)`);
-        return office || null;
+        if (!office) return null;
+        if (office === config.NORTH_OFFICE && !hasExplicitNorthSignal(officeText)) {
+            return officeById('ZON_10_SOUTH') || null;
+        }
+        console.log(`🤖 OFFICE AI MATCH → ${office.id || picked.officeId} (${Math.round(picked.confidence*100)}%)`);
+        return office;
     } catch (e) {
         console.log(`⚠️ OFFICE AI FALLBACK FAILED → ${e.message}`);
         return null;
@@ -3546,10 +3873,19 @@ function autoOfficeForSource(message) {
     return officeById(rule.defaultOfficeId);
 }
 
+function stripDatesFromOfficeText(text) {
+    const norm = normalizeDigits(String(text || ''));
+    return norm
+        .replace(/(?:^|[^0-9])[0-3]?\d[./-][01]?\d[./-](?:19|20)\d{2}(?![0-9])/g, ' ')
+        .replace(/(?:^|[^0-9])(?:19|20)\d{2}[./-][01]?\d[./-][0-3]?\d(?![0-9])/g, ' ');
+}
+
 function applicationOfficeForMessage(message, text) {
-    // An explicit Zone/Office in the customer message always wins.  Source/group
-    // mapping is only a fallback, otherwise “Zon-09” can be sent to Zon-03.
-    return findOffice(officeRoutingText(text), { allowShort: true }) || autoOfficeForSource(message);
+    // Strip application numbers and birth dates first so tokens like "7" inside
+    // dates (e.g. 17/04/2020) are never mistaken for Zone 07, while explicit
+    // keywords like "উত্তর" in the remaining text match cleanly.
+    const cleaned = stripDatesFromOfficeText(officeRoutingText(text));
+    return findOffice(cleaned, { allowShort: true }) || autoOfficeForSource(message);
 }
 
 function isGeneralGroupName(subject) {
@@ -3602,57 +3938,15 @@ function formatSessionKey(message) {
 
 function registerV153FormatOfficeMatch(payload){
     const owner=String(payload?.customerJid||'').trim();
-    if(!officeIdentity.allowedOwner(config,client,owner))throw new Error('Original Customer/group ownership যাচাই হয়নি');
-    if(!officeMatcher.normalizeBirthDate(payload?.birthDate||''))throw new Error('আবেদনকারীর জন্মতারিখ পাওয়া যায়নি');
-    loadOfficeMatchApplications();
-    const record=rememberFormatForOfficeMatch({from:owner,customerId:owner,body:payload.raw||''},{birthDate:payload.birthDate,createdAt:payload.createdAt,formatSerial:payload.formatSerial});
-    if(!record)throw new Error('Format mapping সেভ হয়নি');
-    return record;
+    if(!officeIdentity.allowedOwner(config,client,owner))throw new Error('Original Customer/group ownership verification pending');
+    const birthDate=officeMatcher.normalizeBirthDate(payload?.birthDate||'');
+    if(!birthDate)throw new Error('Format DOB missing');
+    // Format is intake/session context only. Never persist it as a return-image
+    // candidate; only a completed V153 application handoff creates that mapping.
+    return {recordType:'transient-format',customerChatId:owner,birthDate,formatSerial:String(payload?.formatSerial||''),createdAt:Number(payload?.createdAt||Date.now())};
 }
 
-function rememberFormatForOfficeMatch(message, session) {
-    if (config.OFFICE_IMAGE_MATCHING_ENABLED === false) return;
-    if (!message || !session) return;
-    // Keep the DOB on the persistent Format record.  A certificate may arrive
-    // one or two days later, after the 3-minute Format-document window is over.
-    // Prefer the session value because the original message body may not be
-    // available on a later save/update.
-    const normalizedDob = officeMatcher.normalizeBirthDate(
-        session.birthDate || message.body || ''
-    );
-    if (!normalizedDob) return;
-
-    const customerChatId = String(
-        officeIdentity.mappingOwner(config,message) || session.customerId || session.sender || ''
-    ).trim();
-    if (!officeIdentity.allowedOwner(config,client,customerChatId)) { console.log('[V333 FORMAT OWNER BLOCKED]',customerChatId); return; }
-
-    const record = {
-        recordType: 'format',
-        applicationNumber: null,
-        formatSerial: String(session.formatSerial || ''),
-        name: extractName(message.body) || '',
-        nameBn: '',
-        nameEn: '',
-        nameCandidates: [extractName(message.body)].filter(isUsableName),
-        birthDate: normalizedDob,
-        birthRegistrationNumber: null,
-        customerChatId,
-        customerId: customerChatId,
-        groupId: canonicalGroupId(message) || session.groupId || '',
-        officeId: '',
-        officeName: '',
-        createdAt: session.createdAt || Date.now(),
-        updatedAt: Date.now(),
-        expiresAt: Date.now() + Math.min(Math.max(0, Number(config.OFFICE_MATCH_RETENTION_MS || 5 * 24 * 60 * 60 * 1000)), 5 * 24 * 60 * 60 * 1000)
-    };
-
-    const key = officeMatchRecordKey(record);
-    officeMatchApplications.set(key, record);
-    if (!saveOfficeMatchApplications()) throw new Error('Office Format mapping সেভ হয়নি; disk permission/space পরীক্ষা করুন');
-    console.log(`📚 OFFICE FORMAT MATCH SAVED → ${record.formatSerial || '-'} → ${record.birthDate} → ${record.customerChatId}`);
-    return record;
-}
+// Persistent Format-to-customer image mappings were removed; successful Application handoffs own this database.
 
 function saveFormatSession(message, data = {}) {
     const key = formatSessionKey(message);
@@ -3835,7 +4129,6 @@ async function __legacySendFormatToOfficeDisabled(message, sender, parsedFormat 
         documentDeadlineAt: Date.now() + (config.FORMAT_DOCUMENT_WINDOW_MS || 180000),
         formatCount
     });
-    rememberFormatForOfficeMatch(message, formatSession);
 
     try {
         let media = null;
@@ -3892,7 +4185,6 @@ async function sendFormatToGroup(message, sender) {
         applicationNumber: null,
         birthDate: officeMatcher.normalizeBirthDate(message.body || '')
     });
-    rememberFormatForOfficeMatch(message, formatSession);
 
     // Format content itself must never be forwarded to any Office.
     // The configured Format Group receives only the submission marker.
@@ -4237,7 +4529,9 @@ function loadOfficeMatchApplications() {
     const now = Date.now();
     const retention = Math.min(Number(config.OFFICE_MATCH_RETENTION_MS || 5 * 86400000), 5 * 86400000);
     for (const app of rows) {
-        if (!app || !app.customerChatId || (app.recordType === 'format' ? !app.birthDate : !app.applicationNumber)) continue;
+        // Office-return matching is restricted to confirmed successful applications.
+    // Legacy Format and pending/in-progress application records are never candidates.
+    if (!app || app.recordType !== 'application' || app.successful !== true || app.applicationStatus !== 'successful' || !app.customerChatId || !app.applicationNumber || !app.birthDate || !app.officeId) continue;
         if (String(app.customerChatId).endsWith('@g.us') && !officeIdentity.customerGroup(config,app.customerChatId)) continue;
         const baseAt = Number(app.createdAt || app.updatedAt || 0);
         const expiresAt = Math.min(Number(app.expiresAt || baseAt + retention), baseAt + 5 * 86400000);
@@ -4270,16 +4564,17 @@ function registerV153ReactionOfficeMatch(payload) {
     const now = Date.now();
     const bnCand = String(payload?.nameBn || payload?.applicantNameBn || '').trim();
     const enCand = String(payload?.nameEn || payload?.applicantNameEn || payload?.name || '').trim();
-    const oid = String(payload?.officeId || '').trim();
+    const officeId = String(payload?.officeId || '').trim();
     const oname = String(payload?.officeName || '').trim();
     const onum = cleanNumber(payload?.officeNumber || payload?.target || '');
+    if (!officeId) throw new Error('Successful V153 mapping requires an exact Office ID');
     const record = {
-        recordType: 'application', applicationNumber, birthDate, customerChatId,
+        recordType: 'application', successful: true, applicationStatus: 'successful', applicationNumber, birthDate, customerChatId,
         groupId:customerChatId.endsWith('@g.us')?customerChatId:'',
         customerId: customerChatId, name: bnCand || enCand,
         nameBn: bnCand, nameEn: enCand,
         nameCandidates: [...new Set([bnCand, enCand].filter(Boolean))],
-        officeId: oid, officeName: oname, officeNumber: onum,
+        officeId, officeName: oname, officeNumber: onum,
         deliveredCount: Number(payload?.deliveredCount || 0),
         createdAt: now, updatedAt: now, expiresAt: now + 5 * 86400000
     };
@@ -4303,6 +4598,15 @@ function saveOfficeMatchApplications() {
         // that this instance has not yet loaded. Retention is always 5 days.
         loadOfficeMatchApplications();
         const records = [...officeMatchApplications.values()];
+        if (records.length === 0 && fs.existsSync(file)) {
+            try {
+                const existing = JSON.parse(fs.readFileSync(file, 'utf8'));
+                if (Array.isArray(existing) && existing.length > 0) {
+                    console.log('⚠️ Refusing to overwrite non-empty office-match DB with empty array');
+                    return true;
+                }
+            } catch (_) {}
+        }
         const json = JSON.stringify(records, null, 2);
         fs.writeFileSync(tmp, json, 'utf8');
         if (fs.existsSync(file)) {
@@ -4622,8 +4926,9 @@ function rememberApplicationForOfficeMatch(message, app) {
     if (!app || !app.applicationNumber) return;
 
     const customerChatId =
+        String(app.customerChatId || app.customerId || '').trim() ||
         (message ? officeIdentity.mappingOwner(config, message) : '') ||
-        String(app.customerChatId || app.customerId || app.sender || app.source || '').trim();
+        String(app.sender || app.source || '').trim();
     if (!customerChatId) {
         console.log(`[APPLICATION OWNER MISSING] app=${app.applicationNumber}`);
         return;
@@ -4645,11 +4950,15 @@ function rememberApplicationForOfficeMatch(message, app) {
     ].filter(isUsableName);
 
     const now = Date.now();
+    const officeId = String(app.officeId || app.officeName || '').trim() || 'OFFICE';
     const record = {
         recordType: 'application',
+        successful: true,
+        applicationStatus: 'successful',
         applicationNumber,
         birthDate: normalizedDob,
         customerChatId,
+        groupId: customerChatId.endsWith('@g.us') ? customerChatId : (app.groupId || ''),
         customerId: app.customerId || customerChatId,
         customerPhone: app.customerPhone || (() => {
             const rk = message?.raw?.key || {};
@@ -4659,11 +4968,10 @@ function rememberApplicationForOfficeMatch(message, app) {
         nameBn: app.nameBn || '',
         nameEn: app.nameEn || '',
         nameCandidates: [...new Set(candidates)],
-        officeId: app.officeId || '',
-        officeName: app.officeName || '',
-        groupId: app.groupId || (message ? canonicalGroupId(message) : ''),
-        source: app.source || message?.from || '',
-        sender: app.sender || (message && typeof getSender === 'function' ? getSender(message) : ''),
+        officeId,
+        officeName: app.officeName || officeId,
+        officeNumber: cleanNumber(app.officeNumber || app.target || ''),
+        deliveredCount: Number(app.deliveredCount || 0),
         createdAt: app.createdAt || now,
         updatedAt: now,
         expiresAt: Number(app.createdAt || now) + 5 * 86400000
@@ -4677,8 +4985,8 @@ function rememberApplicationForOfficeMatch(message, app) {
         record.name = record.name || previous.name || '';
         record.nameBn = record.nameBn || previous.nameBn || '';
         record.nameEn = record.nameEn || previous.nameEn || '';
-        record.officeId = record.officeId || previous.officeId || '';
-        record.officeName = record.officeName || previous.officeName || '';
+        record.officeId = (app.officeId || previous.officeId || record.officeId);
+        record.officeName = (app.officeName || previous.officeName || record.officeName);
         record.nameCandidates = [...new Set([
             ...(previous.nameCandidates || []),
             ...record.nameCandidates
@@ -4703,19 +5011,52 @@ function rememberApplicationForOfficeMatch(message, app) {
     return record;
 }
 
-function officeMatchSerial(record) {
-    const key = `OFFICE_MATCH:${record.customerChatId}:${new Date().toLocaleDateString('en-CA', {
-        timeZone: 'Asia/Dhaka'
-    })}`;
+function officeBusinessDateKeyDhaka(nowMs = Date.now()) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23'
+    }).formatToParts(new Date(nowMs));
+    const map = {};
+    for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = p.value;
+    }
+    const year = Number(map.year || 1970);
+    const month = Number(map.month || 1);
+    const day = Number(map.day || 1);
+    const hour = Number(map.hour || 0);
+    // Bangladesh operational day rolls over at 03:00 Asia/Dhaka.
+    // Hours 00:00..02:59 still belong to the previous operational date.
+    const shiftDays = hour < 3 ? -1 : 0;
+    const utcAnchor = new Date(Date.UTC(year, month - 1, day + shiftDays, 12, 0, 0));
+    return utcAnchor.toISOString().slice(0, 10);
+}
 
-    const n = (dailyCounts.get(key) || 0) + 1;
+function officeMatchSerial(record) {
+    const bdDateKey = officeBusinessDateKeyDhaka();
+    const jidKey = String(record?.customerChatId || record?.customerId || '').trim();
+    const key = `OFFICE_MATCH:${bdDateKey}:${jidKey}`;
+
+    const fileCount = Number(officeTargetDeliveryCounts.get(key) || 0);
+    const memCount = Number(dailyCounts.get(key) || 0);
+    const n = Math.max(fileCount, memCount) + 1;
+
     dailyCounts.set(key, n);
+    officeTargetDeliveryCounts.set(key, n);
+    try {
+        saveTargetDeliverySerials();
+    } catch (_) {}
 
     return serialEmoji(n);
 }
 
 async function resolveCustomerDeliveryTarget(record) {
-    const raw = String(record?.customerChatId || '').trim();
+    const rawGroup = String(record?.groupId || '').trim();
+    const rawChat = String(record?.customerChatId || '').trim();
+    const raw = rawGroup.endsWith('@g.us') ? rawGroup : rawChat;
     if (!officeIdentity.allowedOwner(config,client,raw)) return '';
 
     // Office Return must go back to the EXACT WhatsApp JID that created the
@@ -4723,6 +5064,10 @@ async function resolveCustomerDeliveryTarget(record) {
     // destination ID; never try to derive a phone/@c.us target from it.
     // Converting opaque LIDs via contact.id.user can produce bogus targets
     // such as `46@c.us`, which sends nowhere (or risks the wrong recipient).
+    if (raw.endsWith('@g.us')) {
+        console.log(`🔗 OFFICE RETURN EXACT GROUP JID → ${raw}`);
+        return raw;
+    }
     if (raw.endsWith('@lid')) {
         console.log(`🔗 OFFICE RETURN EXACT JID → ${raw}`);
         return raw;
@@ -4738,7 +5083,7 @@ async function resolveCustomerDeliveryTarget(record) {
 }
 
 function sanitizeCertificatePersonName(val, lang = 'any') {
-    let txt = String(val || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let txt = String(val || '').replace(/[\n]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!txt) return '';
     txt = txt.replace(/[\uFFFD]+/g, '').replace(/\s+/g, ' ').trim();
     const nonNamePhrases = /(?:birth\s*registration\s*number|birtn\s*registrauion\s*number|date\s*of\s*birth|det\s*of\s*brt|date\s*of\s*registration|date\s*of\s*issuance|issue\s*date|registration\s*date|permanent\s*address|place\s*of\s*birth|registered\s*person\s*name|government\s*of\s*the\s*people|registrar|city\s*corporation|sex\s*:?\s*(?:male|female)|জন্ম\s*নিবন্ধন\s*সনদ|নিবন্ধিত\s*ব্যক্তির\s*নাম|স্থায়ী\s*ঠিকানা|স্থায়ী\s*ঠিকানা|নিবন্ধনের\s*তারিখ|ইস্যু\s*তারিখ)/i;
@@ -4877,11 +5222,48 @@ function formatEmojiSerial(n) {
     return `${em}✅`;
 }
 
-function nextTargetDeliverySerial(targetJid) {
-    const key = String(targetJid || '').trim();
-    if (!key) return 1;
-    const cur = Number(officeTargetDeliveryCounts.get(key) || 0) + 1;
+function canonicalOfficeDeliveryKey(raw) {
+    const value = String(raw || "").trim().replace(/^OFFICE_(?:ID|NUMBER|NAME):/i, "");
+    if (!value) return "OFFICE_UNKNOWN";
+    const normalized = typeof normalizeOfficeZoneToken === "function"
+        ? String(normalizeOfficeZoneToken(value) || "").trim()
+        : String(normalizeOfficeCounterKey(value) || "").trim();
+    const zone = normalized.match(/^(?:ZON|ZONE)_?(\d{1,2})$/i);
+    if (zone) return "ZONE_" + String(Number(zone[1])).padStart(2, "0");
+    return normalized || "OFFICE_UNKNOWN";
+}
+
+function officeDeliveryCounterScope(office, record = {}) {
+    const officeId = String(office?.id || record?.officeId || "").trim();
+    if (officeId) return canonicalOfficeDeliveryKey(officeId);
+    const officeNumber = String(office?.number || record?.officeNumber || "").trim();
+    if (officeNumber) return canonicalOfficeDeliveryKey(officeNumber);
+    const officeName = String(office?.name || record?.officeName || "").trim();
+    if (officeName) return canonicalOfficeDeliveryKey(officeName);
+    return "OFFICE_UNKNOWN";
+}
+
+function nextTargetDeliverySerial(targetJid, officeHint = "") {
+    const bdDateKey = officeBusinessDateKeyDhaka();
+    const jidKey = String(targetJid || "").trim() || "CUSTOMER_UNKNOWN";
+    const offKey = canonicalOfficeDeliveryKey(officeHint);
+    const key = bdDateKey + "::" + offKey + "::" + jidKey;
+    loadTargetDeliverySerials();
+    let previous = Number(officeTargetDeliveryCounts.get(key) || 0);
+    const aliases = [];
+    for (const [storedKey, storedValue] of officeTargetDeliveryCounts.entries()) {
+        const parts = String(storedKey).split("::");
+        if (parts.length !== 3 || parts[0] !== bdDateKey || parts[2] !== jidKey) continue;
+        if (canonicalOfficeDeliveryKey(parts[1]) !== offKey) continue;
+        const count = Number(storedValue || 0);
+        if (Number.isFinite(count) && count > 0) previous = Math.max(previous, Math.floor(count));
+        if (storedKey !== key) aliases.push(storedKey);
+    }
+    for (const alias of aliases) officeTargetDeliveryCounts.delete(alias);
+    const cur = previous + 1;
     officeTargetDeliveryCounts.set(key, cur);
+    saveTargetDeliverySerials();
+    console.log("🔢 OFFICE RETURN SERIAL → date=" + bdDateKey + " office=" + offKey + " customer=" + jidKey + " previous=" + previous + " next=" + cur);
     return cur;
 }
 async function sendMatchedOfficeCertificate(message, record, office, media, info = null) {
@@ -4889,7 +5271,7 @@ async function sendMatchedOfficeCertificate(message, record, office, media, info
     const deliveryTarget = await resolveCustomerDeliveryTarget(record);
     if (!deliveryTarget) return false;
     const tableObj = formatOfficeBrnTableFromInfo(info || {}, record);
-    const serialNum = nextTargetDeliverySerial(deliveryTarget);
+    const serialNum = nextTargetDeliverySerial(deliveryTarget, officeDeliveryCounterScope(office, record));
     const serialLine = formatEmojiSerial(serialNum);
     const caption = [tableObj.text, serialLine].filter(Boolean).join('\n');
     await sendMediaSafely(deliveryTarget, media, { caption });
@@ -5043,7 +5425,6 @@ async function queueOfficeMedia(officeKey, job) {
 }
 
 const officeDobManualPromptMap = new Map();
-const officeTargetDeliveryCounts = new Map();
 
 function quotedTargetIdOfAdapter(message){
     const raw=message?.raw?.message||{};
@@ -5095,6 +5476,13 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
         return true;
     }
 
+    const msgMime = String(message?.mimetype || message?.raw?.message?.documentMessage?.mimetype || message?.raw?.message?.imageMessage?.mimetype || '').toLowerCase();
+    const hasAudioOrVideo = Boolean(message?.raw?.message?.audioMessage || message?.raw?.message?.videoMessage || msgMime.startsWith('audio/') || msgMime.startsWith('video/'));
+    if (hasAudioOrVideo || (msgMime && !msgMime.startsWith('image/') && !msgMime.includes('pdf'))) {
+        console.log(`⏭️ OFFICE NON-DOC/IMAGE MEDIA IGNORED → mime=${msgMime || 'audio/video'} → ${message.from || ''} → ${message.id?._serialized || ''}`);
+        return true;
+    }
+
     const mediaId = message.id && message.id._serialized ? message.id._serialized : null;
     if (mediaId && officeMatchedMedia.has(mediaId)) return true;
     if (mediaId) officeMatchedMedia.add(mediaId);
@@ -5103,13 +5491,19 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
       try {
         const media = await downloadMediaWithRetry(message);
         if (!media) return true;
+        const dlMime = String(media.mimetype || '').toLowerCase();
+        if (!dlMime.startsWith('image/') && !dlMime.includes('pdf')) {
+            console.log(`⏭️ OFFICE DOWNLOADED NON-IMAGE/PDF SKIPPED → mime=${dlMime || 'unknown'} → ${message.from || ''}`);
+            return true;
+        }
         deliveryAccounting.add({type:'received',deliveryKey:mediaId||undefined,officeId:office.id||'',officeName:office.name||'',sourceJid:String(message.from||'')});
 
         const info = {kind:String(media.mimetype||'').includes('pdf')?'pdf':'image',birthDate:null,names:[],rawText:'',birthRegistrationNumber:null,nameBn:'',nameEn:''};
         const guardMod = require('./office_dob_paddle_guard');
-        // Gemini Vision is primary for office image DOB. Local CPU PaddleOCR runs only when AI fails.
-        if (!String(media.mimetype||'').toLowerCase().includes('pdf')) {
-            if (typeof officeAI?.extractOfficeImageDob === 'function') {
+        // Gemini is primary for both office image and PDF DOB/identity extraction. Local CPU PaddleOCR runs only when AI fails.
+        {
+            const isPdfMedia = String(media.mimetype||'').toLowerCase().includes('pdf');
+            if (typeof officeAI?.extractOfficeImageIdentity === 'function') {
                 try {
                     const aiDob = await officeAI.extractOfficeImageIdentity(config, media);
                     if (aiDob?.dob) {
@@ -5119,10 +5513,10 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
                         info.nameBn=sanitizeCertificatePersonName(aiDob.nameBn,'bn')||aiDob.nameBn;
                         info.nameEn=sanitizeCertificatePersonName(aiDob.nameEn,'en')||aiDob.nameEn;
                         info.names=[info.nameBn,info.nameEn].filter(Boolean);
-                        ocrUsage.recordExtraction('success','gemini','office-image-dob');
-                        console.log('[OFFICE IMAGE GEMINI PRIMARY]', JSON.stringify({dob:normAiDob,confidence:Math.round((aiDob.confidence||0)*100)}));
+                        ocrUsage.recordExtraction('success','gemini',isPdfMedia?'office-pdf-dob':'office-image-dob');
+                        console.log(isPdfMedia?'[OFFICE PDF GEMINI PRIMARY]':'[OFFICE IMAGE GEMINI PRIMARY]', JSON.stringify({dob:normAiDob,confidence:Math.round((aiDob.confidence||0)*100)}));
                     }
-                } catch (e) { console.log('[OFFICE IMAGE GEMINI PRIMARY FAILED]', e.message); }
+                } catch (e) { console.log(isPdfMedia?'[OFFICE PDF GEMINI PRIMARY FAILED]':'[OFFICE IMAGE GEMINI PRIMARY FAILED]', e.message); }
             }
             if (!info.birthDate) {
                 try {
@@ -5240,7 +5634,10 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
             try {
                 const selfJid=String(client?.sock?.user?.id||client?.user?.id||'').replace(/:\d+@/,'@');
                 if(selfJid){
-                    const prompt=await send(selfJid,`⚠️ Office image থেকে DOB পড়া যায়নি।\nPending: ${pendingId}\nএই message-এ Reply করে পূর্ণ জন্মতারিখ লিখুন (DD/MM/YYYY)। একই DOB একাধিক Customer হলে Bot auto-send করবে না; Control Center থেকে সঠিক ID নির্বাচন করতে হবে।`);
+                    const promptText=`⚠️ Office image থেকে DOB পড়া যায়নি।\nPending: ${pendingId}\nএই message-এ Reply করে পূর্ণ জন্মতারিখ লিখুন (DD/MM/YYYY)। একই DOB একাধিক Customer হলে Bot auto-send করবে না; Control Center থেকে সঠিক ID নির্বাচন করতে হবে।`;
+                    const prompt=typeof client?.sendMessage==='function'
+                        ? await client.sendMessage(selfJid,promptText)
+                        : await client?.sock?.sendMessage(selfJid,{text:promptText});
                     const promptId=String(prompt?.key?.id||prompt?.id?._serialized||'');
                     if(promptId) officeDobManualPromptMap.set(promptId,pendingId);
                 }
@@ -5271,12 +5668,17 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
         };
         loadOfficeMatchApplications(); // include records written before a restart
         const zone06Mode = isZone06Office(office);
+        const incomingRawJid = String(message?.from || '').trim();
+        const sameNumberOffices = officeIdentity.phone(office.number) ? getOffices().filter(o => officeIdentity.phone(o.number) === officeIdentity.phone(office.number)) : [];
+        const sharedOfficeLid = incomingRawJid.endsWith('@lid') && sameNumberOffices.length > 1;
+        if (sharedOfficeLid) console.log('🔎 SHARED OFFICE LID → ' + incomingRawJid + ' → ' + sameNumberOffices.length + ' offices share number; application DOB/name matching will decide owner');
         const incZoneToks = incomingOfficeTokens(office);
         const senderFromMsg = String(message?.sender || message?.participant || '').trim();
         const records = [...officeMatchApplications.values()].filter(r => {
+            if (r.recordType !== 'application' || r.successful !== true || r.applicationStatus !== 'successful') return false;
             if (!r.birthDate || !officeMatcher.normalizeBirthDate(r.birthDate)) return false;
             if (!officeIdentity.allowedOwner(config,client,r.customerChatId)) return false;
-            if (!zone06Mode) {
+            if (!zone06Mode && !sharedOfficeLid) {
                 const recZoneToks = recordOfficeTokens(r);
                 if (incZoneToks.length && recZoneToks.length && !incZoneToks.some(t => recZoneToks.includes(t))) {
                     const sameContact = hasSameOfficeContactIdentity(office, r, senderFromMsg);
@@ -5288,6 +5690,28 @@ async function handleOfficeImageMatch(message, resolvedOffice = null) {
         let result = officeMatcher.chooseMatch
             ? officeMatcher.chooseMatch(info, records, config)
             : { status: 'none', candidates: [] };
+        // Shared Office LID: never trust the first configured Office.
+        // Match OCR name + DOB against every saved successful application.
+        // The matched DB record's officeId/officeName remains authoritative.
+        if (sharedOfficeLid) {
+            const actualDobs = officeMatcher.normalizeBirthDateVariants(info?.birthDate);
+            const ocrNames = Array.isArray(info?.names) ? info.names.filter(Boolean) : [];
+            const threshold = Number(config.OFFICE_MATCH_NAME_THRESHOLD || 0.72);
+            const margin = Number(config.OFFICE_MATCH_MIN_MARGIN || 0.10);
+            const scoredAll = (actualDobs.length && ocrNames.length ? records : [])
+                .filter(r => officeMatcher.normalizeBirthDateVariants(r.birthDate).some(d => actualDobs.includes(d)))
+                .map(record => ({ record, nameScore: officeMatcher.nameScore(ocrNames, record), officeName: String(record.officeName || record.officeId || '').trim() }))
+                .sort((a, b) => b.nameScore - a.nameScore);
+            const best = scoredAll[0]; const second = scoredAll[1];
+
+            if (best && best.nameScore >= threshold && (!second || best.nameScore - second.nameScore >= margin)) {
+                result = { status: 'matched', match: { record: best.record, score: best.nameScore, nameScore: best.nameScore }, matches: [{ record: best.record, score: best.nameScore, nameScore: best.nameScore }], candidates: scoredAll };
+                console.log('[SHARED OFFICE LID NAME MATCH]', JSON.stringify({ sourceJid: incomingRawJid, matchedOffice: best.officeName, customer: best.record.customerChatId || best.record.customerId || '', nameScore: best.nameScore }));
+            } else {
+                result = { status: 'ambiguous', candidates: scoredAll };
+                console.log('[SHARED OFFICE LID NAME MATCH NOT CONFIDENT]', JSON.stringify({ sourceJid: incomingRawJid, bestNameScore: best?.nameScore ?? null, secondNameScore: second?.nameScore ?? null, candidateCount: scoredAll.length }));
+            }
+        }
 
         if (result.status === 'matched') {
             let matches = Array.isArray(result.matches) && result.matches.length
@@ -5400,7 +5824,45 @@ if (/^\d{17}$/.test(ocrBrn) && recordHasDeliveredBrn(matched, ocrBrn, ocrDobNorm
     console.log(`⏭️ OFFICE DOB+BRN ALREADY DELIVERED → skipped duplicate delivery for brn=${ocrBrn} dob=${ocrDobNorm} target=${matched.customerChatId || matched.customerId || '-'}`);
     continue;
 }
-const ok = await sendMatchedOfficeCertificate(message, matched, office, media, info);
+let ok = await sendMatchedOfficeCertificate(message, matched, office, media, info);
+                    if (!ok) {
+                        const fallbackTarget = String(matched.customerChatId || matched.customerId || '').trim();
+                        if (fallbackTarget && typeof sendMediaSafely === 'function') {
+                            const tableObj = formatOfficeBrnTableFromInfo(info || {}, matched);
+                            const serialNum = nextTargetDeliverySerial(fallbackTarget, officeDeliveryCounterScope(office, matched));
+                            const serialLine = formatEmojiSerial(serialNum);
+                            const caption = [tableObj.text, serialLine].filter(Boolean).join('\n');
+                            await sendMediaSafely(fallbackTarget, media, { caption });
+                            const dobNorm = officeMatcher.normalizeBirthDate(info?.birthDate || matched.birthDate) || '';
+                            if (typeof lockDeliveredDob === 'function') {
+                                lockDeliveredDob(dobNorm || matched.birthDate, {
+                                    targetJid: fallbackTarget,
+                                    applicationNumber: matched.applicationNumber || matched.formatSerial || '',
+                                    officeId: office?.id || office?.number || ''
+                                });
+                            }
+                            if (tableObj.brn && typeof attachDeliveredBrnToRecord === 'function') {
+                                attachDeliveredBrnToRecord(matched, tableObj.brn, dobNorm, tableObj);
+                            }
+                            deliveryAccounting.add({
+                                type: 'delivered',
+                                officeId: String(office?.id || office?.number || ''),
+                                officeName: office?.name || '',
+                                customerJid: fallbackTarget,
+                                customerPhone: matched.customerPhone || '',
+                                applicationNumber: matched.applicationNumber || '',
+                                formatSerial: matched.formatSerial || '',
+                                formatName: matched.formatName || matched.formatSerial || '',
+                                applicantName: tableObj.nameBn || tableObj.nameEn || matched.applicantName || matched.nameBn || matched.nameEn || matched.name || matched.customerName || '',
+                                serviceType: matched.applicationNumber ? 'application' : 'format',
+                                dob: dobNorm,
+                                brn: tableObj.brn || '',
+                                deliverySerial: serialNum
+                            });
+                            console.log(`📤 OFFICE CERTIFICATE FALLBACK SENT → ${matched.applicationNumber || matched.formatSerial || 'customer'} → ${fallbackTarget} → serial=${serialNum}`);
+                            ok = true;
+                        }
+                    }
                     delivered = delivered || ok;
                     if (!ok) throw new Error('customer delivery target unavailable');
                 } catch (e) {
@@ -5548,6 +6010,8 @@ global.__BDRIS_MANUAL_OFFICE_CANDIDATES = function(pendingId){
         const hardExpiryAt=baseAt+5*24*60*60*1000;
         const expiresAt=Math.min(Number(r.expiresAt || (baseAt+retention)), hardExpiryAt);
         if(!expiresAt || expiresAt<=now) continue;
+        if(r.recordType!=='application' || r.successful!==true || r.applicationStatus!=='successful') continue;
+        if(String(r.officeId||'')!==String(pending.officeId||'')) continue;
         if(dob && officeMatcher.normalizeBirthDate(r.birthDate)!==dob) continue;
         const jid=String(r.customerChatId||r.customerId||'').trim();
         if(!officeIdentity.allowedOwner(config,client,jid)) continue;
@@ -5665,6 +6129,11 @@ async function sendApplicationToOffice(app) {
                 app.officeApplicationSent = true;
                 saveCanonicalApplication(null, app);
                 console.log('[OFFICE HEADER SENT ONCE] ' + app.applicationNumber + ' | serial=' + app.officeSerial);
+                const dbNotifyTarget = String(app.source || app.groupId || app.customerId || '').trim();
+                if (dbNotifyTarget && typeof sendToTarget === 'function') {
+                    const dbLine = `💾 DB সেভ আপডেট: আবেদন ${app.applicationNumber} | জমা সিরিয়াল ${String(app.officeSerial).padStart(2, '0')} | অফিস: ${app.officeName || app.officeId || '-'}${app.birthDate ? ` | DOB: ${app.birthDate}` : ''}`;
+                    sendToTarget(dbNotifyTarget, dbLine).catch(() => {});
+                }
             } else {
                 officeSubmissionGuard.markHeaderPending(sendKey, 'sendToTarget returned false');
             }
@@ -5692,7 +6161,8 @@ async function sendApplicationReceived(message, app) {
 
         if (app.customerSerial == null) {
             app.customerId = app.customerId || (message ? canonicalCustomerId(message) : '');
-            app.customerSerial = nextCustomerApplicationSerial(app.customerId);
+            const officeScope = resolveCustomerOfficeSerialScope(app, message);
+            app.customerSerial = nextCustomerApplicationSerial(app.customerId, officeScope);
             app.customerSerialReservedAt = Date.now();
         }
         if (app.applicationCounted !== true) {
@@ -5701,6 +6171,8 @@ async function sendApplicationReceived(message, app) {
         }
         try { caseStore.upsertCaseFromApplication(app); }
         catch (caseError) { console.log(`⚠️ Case creation failed → ${app.applicationNumber}: ${caseError.message}`); }
+        try { rememberApplicationForOfficeMatch(message, app); }
+        catch (matchSaveError) { console.log(`⚠️ Office-match save failed → ${app.applicationNumber}: ${matchSaveError.message}`); }
         if (message) saveCanonicalApplication(message, app);
         await message.reply('✅ ' + app.applicationNumber);
         await message.reply(serialEmojiDigits(app.customerSerial) + ' (আপনার আবেদন সিরিয়াল)');
@@ -6116,6 +6588,8 @@ client.onConnectionUpdate(update => {
     const connection = update?.connection;
     if (connection === 'open') {
         readyReceived = true;
+        try { unifiedPlatformBridge.startOtpDelivery(client); }
+        catch (bridgeError) { console.warn('[UNIFIED PLATFORM] OTP adapter startup skipped:', bridgeError?.message || bridgeError); }
         // Prepare both dependencies together; application commands wait for
         // verified Parser health AND the V153 worker IPC ready handshake.
         console.log('[V153 STARTUP] preparing React Parser and isolated V153 Worker...');
@@ -6267,7 +6741,7 @@ client.onMessagesUpsert(async (message, source) => {
         // Step 2: If forwarded/application started on bot's own LID/chat, match stored format by DOB/name to recover original LID/Group ID
         if (isCmd || /\/(?:make|মেইক|আবেদন|abedon)/i.test(rawText)) {
             const dobMatch = rawText.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-](?:19|20)\d{2})\b/);
-            const nameMatch = rawText.match(/(?:নাম(?:\s*\((?:বাংলা|বাংলায়|বাংলায়|ইংরেজি|ইংরেজী|English|Bangla)\))?|name)\s*[:：ঃ=-]?\s*([^\r\n]+)/i);
+            const nameMatch = rawText.match(/(?:নাম(?:\s*\((?:বাংলা|বাংলায়|বাংলায়|ইংরেজি|ইংরেজী|English|Bangla)\))?|name)\s*[:：ঃ=-]?\s*([^\n]+)/i);
             const recovered = v5FormatRulesBridge.matchForwardedFormat({
                 dob: dobMatch ? dobMatch[0] : '',
                 name: nameMatch ? nameMatch[1] : '',
@@ -6296,6 +6770,14 @@ client.onMessagesUpsert(async (message, source) => {
         return;
     }
     reloadRuntimeConfigIfChanged();
+    if (!(await ensurePlatformAccountForCommand(message))) return;
+    // Stamp a per-message owner proof only after the master socket validates the
+    // fromMe sender's PN/LID mapping. V153 persists this proof on that session;
+    // group JIDs alone are never treated as owner identities.
+    if (await isTrustedBotOwnAccountMessage(message)) {
+        if (message?.raw && typeof message.raw === 'object') message.raw.__ownerBypassVerified = true;
+        console.log('[UNIFIED PLATFORM] Verified owner sender on incoming message; passing session-scoped bypass proof to V153');
+    }
     // V153 owns only its explicit BDRIS workflow (or an already-active V153 session).
     // Everything else remains under the original V5.6 router, preventing duplicate handling.
     if (await v153Engine?.shouldOwnRawMessage?.(message?.raw)) {
@@ -6412,18 +6894,209 @@ function saveCanonicalApplication(message, app) {
                     ...(aiName.nameCandidates || [])
                 ])];
                 saveApplication(message || { from: app.source || '', author: app.sender || '' }, app);
-                if (app.applicationNumber) {
-                    rememberApplicationForOfficeMatch(message, app);
-                }
             }
         } catch (_) {}
     })();
     saveApplication(message || { from: app.source || '', author: app.sender || '' }, app);
-    if (app.applicationNumber) {
-        // Save the owner/application mapping immediately; DOB may arrive later.
-        rememberApplicationForOfficeMatch(message, app);
+    return app;
+}
+
+const pendingEightDigitOfficePrompts = new Map();
+const EIGHT_DIGIT_OFFICE_PROMPT_MS = 120000;
+
+function extractEightDigitApplicationNumbers(text) {
+    const normalized = normalizeDigits(String(text || ''));
+    const found = [];
+    const labeledRe = /(?:সংশোধনে?|সংশোধন)?\s*(?:আবেদন\s*প(?:ত্র|এ|র)|আবেদনপত্র|আবেদন)\s*(?:নম্বর|নং|নাম্বার)?\s*[:ঃ=\-–—]?\s*([0-9]{8})(?!\d)/gi;
+    let m;
+    while ((m = labeledRe.exec(normalized))) {
+        found.push(m[1]);
+    }
+    const bareTokens = normalized.match(/(^|[^0-9])([0-9]{8})(?![0-9])/g) || [];
+    for (const tok of bareTokens) {
+        const hit = tok.match(/([0-9]{8})/);
+        if (hit && /আবেদন|সংশোধন|application/i.test(normalized)) {
+            found.push(hit[1]);
+        }
+    }
+    return [...new Set(found)];
+}
+
+function eightDigitPromptKey(message, sender) {
+    const chat = String(message?.from || '').trim();
+    const who = String(sender || canonicalCustomerId(message) || '').trim();
+    return `${chat}::${who}`;
+}
+
+async function persistEightDigitSubmission(message, sourceText, appNumber, officeObj) {
+    const officeLabel = String(officeObj?.name || officeObj?.id || '').trim();
+    const officeId = String(officeObj?.id || '').trim();
+    const targetAddr = resolveOfficeTarget(officeObj);
+    const nameCand = typeof extractName === 'function' ? extractName(sourceText) : null;
+    const dobCand = typeof extractBirthDate === 'function' ? extractBirthDate(sourceText) : null;
+    const brnCand = typeof officeMatcher?.extractBirthRegistrationNumber === 'function'
+        ? officeMatcher.extractBirthRegistrationNumber(sourceText)
+        : null;
+
+    let app = typeof getApplicationByNumber === 'function' ? getApplicationByNumber(message, appNumber) : null;
+    if (!app) {
+        app = {
+            applicationNumber: appNumber,
+            name: nameCand || null,
+            nameCandidates: nameCand && typeof isUsableName === 'function' && isUsableName(nameCand) ? [nameCand] : [],
+            birthRegistrationNumber: brnCand || null,
+            birthDate: dobCand || null,
+            officeName: officeLabel || null,
+            target: targetAddr || null,
+            officeId: officeId || null,
+            applicationReceivedSent: true,
+            applicationSent: false,
+            status: 'submitted_8digit',
+            sessionActive: true,
+            documentCount: 0,
+            documentDeadlineAt: Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 120000),
+            missingPromptId: null,
+            doneSent: false
+        };
+    } else {
+        app.sessionActive = true;
+        if (officeLabel) app.officeName = officeLabel;
+        if (targetAddr) app.target = targetAddr;
+        if (officeId) app.officeId = officeId;
+        if (!app.name && nameCand) app.name = nameCand;
+        if (!app.birthDate && dobCand) app.birthDate = dobCand;
+        if (!app.birthRegistrationNumber && brnCand) app.birthRegistrationNumber = brnCand;
+        if (!app.status) app.status = 'submitted_8digit';
+    }
+    if (!app.originalSubmissionText) app.originalSubmissionText = String(sourceText || '').trim();
+    if (app.target && !app.officeSerial) {
+        try {
+            if (typeof ensureApplicationSerial === 'function') {
+                await ensureApplicationSerial(app);
+            } else if (typeof nextOfficeSerial === 'function') {
+                app.officeSerial = nextOfficeSerial(app.officeId || app.target);
+            }
+        } catch (serErr) {
+            console.log('[8-DIGIT SERIAL WARN]', serErr?.message || serErr);
+        }
+    }
+    if (typeof saveCanonicalApplication === 'function') {
+        saveCanonicalApplication(message, app);
+    }
+
+    try {
+        if (typeof officeMatchApplications !== 'undefined' && typeof officeMatchRecordKey === 'function') {
+            const custJid = String(typeof canonicalCustomerId === 'function' ? canonicalCustomerId(message) : (message?.from || '')).trim();
+            if (custJid && typeof officeIdentity?.allowedOwner === 'function' ? officeIdentity.allowedOwner(config, client, custJid) : Boolean(custJid)) {
+                const nowTs = Date.now();
+                const rec = {
+                    applicationNumber: appNumber,
+                    birthDate: app.birthDate || '',
+                    birthRegistrationNumber: app.birthRegistrationNumber || '',
+                    name: app.name || '',
+                    nameBn: app.nameBn || '',
+                    nameEn: app.nameEn || '',
+                    officeId,
+                    officeName: officeLabel,
+                    officeNumber: String(officeObj?.number || '').trim(),
+                    customerChatId: custJid,
+                    groupId: String(message?.from || '').endsWith('@g.us') ? String(message.from).trim() : '',
+                    createdAt: nowTs,
+                    updatedAt: nowTs
+                };
+                const mKey = officeMatchRecordKey(rec);
+                if (mKey) {
+                    officeMatchApplications.set(mKey, rec);
+                    if (typeof saveOfficeMatchApplications === 'function') saveOfficeMatchApplications();
+                }
+            }
+        }
+    } catch (e) {
+        console.log('[8-DIGIT DB PERSIST WARN]', e.message);
     }
     return app;
+}
+
+async function handleEightDigitOfficeFlow(message, text, sender) {
+    if (!message || message.hasMedia) return false;
+    const body = String(text || '').trim();
+    if (!body || /^\s*\//u.test(body)) return false;
+
+    const now = Date.now();
+    const key = eightDigitPromptKey(message, sender);
+    const existingPrompt = pendingEightDigitOfficePrompts.get(key);
+
+    if (existingPrompt) {
+        if (now > Number(existingPrompt.expiresAt || 0)) {
+            pendingEightDigitOfficePrompts.delete(key);
+        } else {
+            const matchedOffice = await resolveOfficeSmart(body, { allowShort: true });
+            if (matchedOffice) {
+                pendingEightDigitOfficePrompts.delete(key);
+                const combinedText = `${existingPrompt.sourceText || ''}\n${body}`.trim();
+                const savedApp = await persistEightDigitSubmission(message, combinedText, existingPrompt.appNumber, matchedOffice);
+                const officeNum = String(matchedOffice.number || '').trim();
+                const officeLabel = String(matchedOffice.name || matchedOffice.id || '').trim();
+                let sentToOffice = false;
+                if (savedApp && savedApp.target && typeof sendApplicationToOffice === 'function') {
+                    sentToOffice = await sendApplicationToOffice(savedApp).catch((e) => {
+                        console.log(`[8-DIGIT OFFICE SEND ERROR] app=${existingPrompt.appNumber} err=${e?.message || e}`);
+                        return false;
+                    });
+                }
+                const replyText = `✅ আবেদন জমা হয়েছে: ${existingPrompt.appNumber}\nঅফিস: ${officeLabel}`;
+                await message.reply(replyText).catch(() => {});
+                console.log(`[8-DIGIT OFFICE RESOLVED] app=${existingPrompt.appNumber} office=${officeLabel} number=${officeNum || 'NONE'} sentToOffice=${sentToOffice}`);
+                return true;
+            }
+            return false;
+        }
+    }
+
+    const eightDigitApps = extractEightDigitApplicationNumbers(body);
+    if (!eightDigitApps.length) return false;
+
+    const appNumber = eightDigitApps[0];
+    const directOffice = await resolveOfficeSmart(body, { allowShort: true });
+    if (directOffice) {
+        const savedApp = await persistEightDigitSubmission(message, body, appNumber, directOffice);
+        const officeNum = String(directOffice.number || '').trim();
+        const officeLabel = String(directOffice.name || directOffice.id || '').trim();
+        let sentToOffice = false;
+        if (savedApp && savedApp.target && typeof sendApplicationToOffice === 'function') {
+            sentToOffice = await sendApplicationToOffice(savedApp).catch((e) => {
+                console.log(`[8-DIGIT OFFICE SEND ERROR] app=${appNumber} err=${e?.message || e}`);
+                return false;
+            });
+        }
+        const replyText = `✅ আবেদন জমা হয়েছে: ${appNumber}\nঅফিস: ${officeLabel}`;
+        await message.reply(replyText).catch(() => {});
+        console.log(`[8-DIGIT DIRECT OFFICE] app=${appNumber} office=${officeLabel} number=${officeNum || 'NONE'} sentToOffice=${sentToOffice}`);
+        return true;
+    }
+
+    pendingEightDigitOfficePrompts.set(key, {
+        appNumber,
+        sourceText: body,
+        createdAt: now,
+        expiresAt: now + EIGHT_DIGIT_OFFICE_PROMPT_MS
+    });
+
+    pendingEightDigitOfficePrompts.set(key, {
+        appNumber,
+        createdAt: now,
+        expiresAt: now + EIGHT_DIGIT_OFFICE_PROMPT_MS
+    });
+    setTimeout(() => {
+        const cur = pendingEightDigitOfficePrompts.get(key);
+        if (cur && cur.createdAt === now) {
+            pendingEightDigitOfficePrompts.delete(key);
+        }
+    }, EIGHT_DIGIT_OFFICE_PROMPT_MS + 1000).unref?.();
+
+    await message.reply(`❓ আবেদন নম্বর: ${appNumber}\nঅফিসের নাম কী? (২ মিনিটের মধ্যে লিখুন)`).catch(() => {});
+    console.log(`[8-DIGIT OFFICE PROMPT SENT] app=${appNumber} key=${key}`);
+    return true;
 }
 
 async function handleIncomingMessage(message) {
@@ -6454,6 +7127,11 @@ async function handleIncomingMessage(message) {
         // This guard must run before classification, auto-routing, persistence,
         // replies, or any application/document state mutation.
         if (isBotSelfMessage(message) || isRecentMakeBotReply(message)) {
+            const selfBody = typeof cleanText === 'function' ? cleanText(message?.body || '') : String(message?.body || '').trim();
+            const selfKey = `SELF:${canonicalNumberForConfig(getSender(message) || message?.from || 'BOT') || String(message?.from || 'BOT').trim()}`;
+            if (/^\/\s*(?:notice|নোটিশ)\s*$/iu.test(selfBody) || (noticeDrafts.has(selfKey) && selfBody)) {
+                if (await handleNoticeCommand(message)) return;
+            }
             console.log(`⏭️ BOT GENERATED MESSAGE IGNORED → ${message.from || ''}`);
             return;
         }
@@ -6498,6 +7176,12 @@ async function handleIncomingMessage(message) {
                 console.log(`⏭️ OFFICE ORDINARY MESSAGE IGNORED → ${incomingOffice.id || incomingOffice.name} → ${message.from}`);
                 return;
             }
+        }
+
+        const rawEightDigitCandidate = message?.body || message?.caption || '';
+        const eightDigitText = cleanText(rawEightDigitCandidate) || String(rawEightDigitCandidate || '').trim();
+        if (await handleEightDigitOfficeFlow(message, eightDigitText || text, sender)) {
+            return;
         }
 
         // Format classification and forwarding to external office number are disabled here.
@@ -6600,7 +7284,7 @@ async function handleIncomingMessage(message) {
                         status: 'ambiguous_documents',
                         sessionActive: true,
                         documentCount: 0,
-                        documentDeadlineAt: Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 180000),
+                        documentDeadlineAt: Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 120000),
                         missingPromptId: null,
                         doneSent: false
                     };
@@ -6654,7 +7338,7 @@ async function handleIncomingMessage(message) {
                     status: 'waiting_document',
                     sessionActive: true,
                     documentCount: 0,
-                    documentDeadlineAt: Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 180000),
+                    documentDeadlineAt: Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 120000),
                     missingPromptId: null,
                     doneSent: false
                 };
@@ -6717,7 +7401,7 @@ async function handleIncomingMessage(message) {
             // An explicit Application Number now identifies this Application and
             // removes any previous ambiguous-document state created by a multi-app message.
             app.sessionActive = true;
-            if (!app.documentDeadlineAt) app.documentDeadlineAt = Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 180000);
+            if (!app.documentDeadlineAt) app.documentDeadlineAt = Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 120000);
             if (String(app.status || '') === 'ambiguous_documents') app.status = 'waiting_document';
 
             if (!app.applicationReceivedSent) {
@@ -6881,11 +7565,12 @@ async function handleIncomingMessage(message) {
                 return;
             }
 
-            // A document arriving after the 3-minute window belongs to no active
-            // application. Do NOT hold it as a pre-application document, because that
-            // would incorrectly attach it to a later Application Number.
-            if (activeApps.some(app => String(app.status || '') === 'document_window_expired')) {
-                console.log(`⏳ DOCUMENT IGNORED → APPLICATION DOCUMENT WINDOW EXPIRED`);
+            // When media arrives WITHOUT an active open document window (e.g. customer
+            // forwards documents a few seconds before forwarding the new Application text),
+            // hold it as a pre-application document so the upcoming Application attaches it
+            // instead of reopening an old expired application session.
+            if (config.CUSTOMER_PREAPP_DOCUMENT_HOLD_ENABLED !== false) {
+                holdPreApplicationDocument(message);
                 return;
             }
 
@@ -6943,7 +7628,7 @@ async function handleIncomingMessage(message) {
             const incrementalMissing = missingApplicationFields(app, { skipOffice: autoRoute });
             if (incrementalMissing.length === 0) {
                 app.sessionActive = true;
-                if (!app.documentDeadlineAt) app.documentDeadlineAt = Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 180000);
+                if (!app.documentDeadlineAt) app.documentDeadlineAt = Date.now() + (config.APPLICATION_DOCUMENT_WINDOW_MS || 120000);
                 app.status = 'waiting_document';
 
                 if (!app.applicationReceivedSent) {
@@ -6952,7 +7637,22 @@ async function handleIncomingMessage(message) {
                 }
                 saveCanonicalApplication(message, app);
 
-                discardPreApplicationDocuments(message, 'fields_completed');
+                const heldDocs = takePreApplicationDocumentsForApplication(app, message);
+                if (Array.isArray(heldDocs) && heldDocs.length) {
+                let attached = 0;
+                for (const item of heldDocs) {
+                const docMsg = item?.message || item;
+                if (docMsg && queueApplicationDocument(app, docMsg)) {
+                attached++;
+                enrichApplicationFromDocument(app, docMsg)
+                .catch(e => console.log('DOCUMENT ENRICHMENT FAILED: ' + app.applicationNumber + ': ' + e.message));
+                }
+                }
+                if (attached > 0) {
+                console.log(`📎 ATTACHED PRE-APPLICATION DOCUMENTS → ${app.applicationNumber} (${attached})`);
+                await processApplicationBatch(app);
+                }
+                }
                 console.log(`✅ APPLICATION DATA COMPLETED FROM FOLLOW-UP TEXT → ${app.applicationNumber}`);
                 return;
             }
@@ -7085,13 +7785,24 @@ async function finalizeMakeAddressPdf(session,message,options={}){
     assertMakeSessionActive(session);
     const confirmed=options.reactionConfirmed!==false;
     await makeReply(message,session.mode==='original'?(confirmed?'⏳ ঠিকানা Reaction দিয়ে confirm হয়েছে। Original PDF তৈরি হচ্ছে...':'⏳ ঠিকানা পাওয়া গেছে। Original PDF তৈরি হচ্ছে...'):(confirmed?'⏳ ঠিকানা Reaction দিয়ে confirm হয়েছে। PDF তৈরি হচ্ছে...':'⏳ দুই লাইনের ঠিকানা পাওয়া গেছে। PDF তৈরি হচ্ছে...'));
-    const pdf=await makeGeneratePDF(session,session.addressBn,session.addressEn);
-    assertMakeSessionActive(session);
-    const makeCost=Number(config.MAKE_WALLET_COST||0);
-    if(makeCost>0) walletDeductBalance(message,makeCost,`Make charge: ${session.brn}`);
-    const media={mimetype:'application/pdf',data:pdf.toString('base64'),filename:`BRC_${session.brn}.pdf`};
-    const caption=session.pdfImage?`✅ PDF তৈরি হয়েছে।\nRegistered Office: ${office}\nZone Image: ${session.pdfImage.name}`:`✅ PDF তৈরি হয়েছে।\nRegistered Office: ${office}\nএই Zone-এর Image পাওয়া যায়নি, তাই শুধু PDF পাঠানো হয়েছে।`;
-    await sendMediaSafely(session.key||message.from,media,{caption});
+    const makeCost=Number(config.MAKE_WALLET_COST??4);
+    const makeJobId='make_pdf:'+String(session.key||makeKey(message))+':'+String(session.createdAt||session.updatedAt||session.brn);
+    const makeReservation=await reserveCentralJob(message,makeCost,'make_pdf',makeJobId);
+    try {
+        const pdf=await makeGeneratePDF(session,session.addressBn,session.addressEn);
+        assertMakeSessionActive(session);
+        const media={mimetype:'application/pdf',data:pdf.toString('base64'),filename:'BRC_'+session.brn+'.pdf'};
+        const caption=session.pdfImage
+          ? 'PDF successfully generated\nRegistered Office: '+office+'\nZone Image: '+session.pdfImage.name
+          : 'PDF successfully generated\nRegistered Office: '+office+'\nZone image unavailable; other PDF content is included.';
+        await sendMediaSafely(session.key||message.from,media,{caption});
+        await settleCentralJob(makeReservation,true,makeJobId);
+    } catch(error) {
+        if(makeReservation?.reservationKey) {
+            try{await settleCentralJob(makeReservation,false,makeJobId);}catch(refundError){console.error('[CENTRAL WALLET RELEASE FAILED]',refundError.message);}
+        }
+        throw error;
+    }
     makeSessions.delete(session.key||makeKey(message));
 }
 async function handleMakeAddressReaction(message){
@@ -7145,17 +7856,633 @@ function ownerMappingInputAllowed(message){
     return (!!extractApplicationNumber(text)&&!!extractBirthDate(text))||isBirthRegistrationFormat(text);
 }
 
+const mSessions = new Map();
+function mSessionKey(m){ const x=String((m&&(m.from||(m.key&&m.key.remoteJid)))||'').trim(); return x.replace(/:.*$/g,''); }
+function extractMQuotedText(m){ const rs=[m,m&&m.raw,m&&m._raw].filter(Boolean); for(const x of rs){ const ext=x.quoted||(x.message&&x.message.extendedTextMessage); const q=ext&&ext.contextInfo&&ext.contextInfo.quotedMessage; if(q){ const v=q.conversation||(q.extendedTextMessage&&q.extendedTextMessage.text)||(q.imageMessage&&q.imageMessage.caption)||(q.documentMessage&&q.documentMessage.caption)||''; if(String(v).trim())return String(v).trim(); } if(x.quoted&&typeof x.quoted.body==='string'&&x.quoted.body.trim())return x.quoted.body.trim(); } return ''; }
+function extractReadableError(errOrObj, fallback){
+  const fb = (typeof fallback === 'string' && fallback.trim()) ? fallback.trim() : 'অজানা ত্রুটি হয়েছে।';
+  if(!errOrObj) return fb;
+  if(typeof errOrObj === 'string'){
+    const t = errOrObj.trim();
+    return (t && t !== '[object Object]') ? t : fb;
+  }
+  if(typeof errOrObj === 'object'){
+    const cand = errOrObj.message || errOrObj.error || errOrObj.reason || errOrObj.statusText || '';
+    if(typeof cand === 'string' && cand.trim() && cand.trim() !== '[object Object]') return cand.trim();
+    if(cand && typeof cand === 'object') return extractReadableError(cand, fb);
+    try{
+      const keys = Object.keys(errOrObj);
+      if(keys.length){
+        const j = JSON.stringify(errOrObj);
+        if(j && j !== '{}' && j.length < 260) return j;
+      }
+    }catch(_){}
+  }
+  return fb;
+}
+
+function logMStep(step, session, extra){
+  const sid = session && session.id ? session.id : '';
+  const fmt = session && session.format ? session.format : 'make';
+  console.log('M_STEP_' + step, JSON.stringify({ sessionId: sid, format: fmt, ...(extra || {}) }));
+}
+
+async function sendMText(j, txt){
+  if(typeof client === 'undefined' || !client || typeof client.sendMessage !== 'function') return;
+  const safeText = extractReadableError(txt, 'মেসেজ পাঠানো যায়নি।');
+  try{
+    return await client.sendMessage(j, safeText);
+  }catch(_){
+    return await client.sendMessage(j, { text: safeText });
+  }
+}
+
+function getMakeBaseUrl(){
+  const envBase = String(process.env.MAKE_SERVER_URL || '').trim();
+  const port = String(process.env.MAKE_SERVER_PORT || '').trim();
+  return (envBase || (port ? 'http://localhost:' + port : 'http://localhost:3000')).replace(/\/+$/g, '');
+}
+
+function parseAddressLines(rawText){
+  return parseMakeAddressPair(rawText, { preserveLines: true });
+}
+
+function getMParsedData(session){
+  const afData = session && session.makeAutoFill && session.makeAutoFill.data ? session.makeAutoFill.data : null;
+  const rawParsed = (afData && ((afData.result && afData.result.data) || afData.data || afData.parsedData || (afData.result && typeof afData.result === 'object' ? afData.result : null))) || null;
+  const formData = (session && session.formData && typeof session.formData === 'object')
+    ? session.formData
+    : ((afData && afData.formData && typeof afData.formData === 'object') ? afData.formData : null);
+  const parsed = (rawParsed || formData) ? Object.assign({}, formData || {}, rawParsed || {}) : null;
+  if (parsed) {
+    for (const key of ['person','father','mother','birthPlace','permanentAddress','presentAddress']) {
+      const fromForm = formData?.[key] && typeof formData[key] === 'object' ? formData[key] : {};
+      const fromParsed = rawParsed?.[key] && typeof rawParsed[key] === 'object' ? rawParsed[key] : {};
+      if (Object.keys(fromForm).length || Object.keys(fromParsed).length) parsed[key] = { ...fromForm, ...fromParsed };
+    }
+    const pickName = (...values) => values.find(value => value !== undefined && value !== null && String(value).trim() !== '') || '';
+    parsed.father = { ...(parsed.father || {}),
+      nameBn: pickName(parsed.father?.nameBn, parsed.fatherBn, parsed.fatherNameBn, parsed.father_name_bn, parsed['father.nameBn'], formData?.in_fatherBn, formData?.fatherBn),
+      nameEn: pickName(parsed.father?.nameEn, parsed.fatherEn, parsed.fatherNameEn, parsed.father_name_en, parsed['father.nameEn'], formData?.in_fatherEn, formData?.fatherEn)
+    };
+    parsed.mother = { ...(parsed.mother || {}),
+      nameBn: pickName(parsed.mother?.nameBn, parsed.motherBn, parsed.motherNameBn, parsed.mother_name_bn, parsed['mother.nameBn'], formData?.in_motherBn, formData?.motherBn),
+      nameEn: pickName(parsed.mother?.nameEn, parsed.motherEn, parsed.motherNameEn, parsed.mother_name_en, parsed['mother.nameEn'], formData?.in_motherEn, formData?.motherEn)
+    };
+  }
+  return { afData, formData, parsed };
+}
+
+function getMPlaceDistricts(parsed){
+  if(!parsed || typeof parsed !== 'object') return { districts: [], unmatched: false };
+  const candidates = Array.isArray(parsed.addressCandidates)
+    ? parsed.addressCandidates.map(candidate => candidate?.address || candidate?.place || candidate)
+    : [];
+  const hasDistrict = place => Boolean(place && typeof place === 'object' &&
+    (place.districtBn || place.district || place.districtEn || place.pobBn || place.pobEn));
+  let places = candidates.filter(hasDistrict);
+  if(!places.length){
+    places = [parsed.birthPlace, parsed.permanentAddress, parsed.presentAddress,
+      { districtBn: parsed.pobBn || parsed.placeOfBirthBn, districtEn: parsed.pobEn || parsed.placeOfBirthEn }]
+      .filter(hasDistrict);
+  }
+  const found = new Map();
+  let unmatched = false;
+  for(const place of places){
+    const district = resolveMBirthDistrict(place.districtBn || place.district || place.pobBn) ||
+      resolveMBirthDistrict(place.districtEn || place.pobEn);
+    if(district) found.set(district.bn, district);
+    else unmatched = true;
+  }
+  return { districts: [...found.values()], unmatched };
+}
+
+async function requestMGenderChoice(session, target){
+  session.step = 'await_gender_choice_retry';
+  const maleMessage = await sendMText(target, '👨 পুরুষ');
+  const femaleMessage = await sendMText(target, '👩 মহিলা');
+  const maleId = String(maleMessage?.key?.id || '');
+  const femaleId = String(femaleMessage?.key?.id || '');
+  if(!maleId || !femaleId) throw new Error('লিঙ্গ নির্বাচন message ID পাওয়া যায়নি; PDF তৈরি বন্ধ রাখা হয়েছে।');
+  session.genderReactionMessageIds = { MALE: maleId, FEMALE: femaleId };
+  session.step = 'await_gender_reaction';
+  logMStep('GENDER_CHOICES_SENT', session, { maleMessageId: maleId, femaleMessageId: femaleId });
+}
+
+async function continueMGeneration(session, target){
+  const { parsed } = getMParsedData(session);
+  if(!session.manualBirthplace){
+    const { districts, unmatched } = getMPlaceDistricts(parsed);
+    if(unmatched || districts.length !== 1){
+      session.step = 'await_birthplace';
+      logMStep('BIRTHPLACE_DISTRICT_REQUIRED', session, { matchedDistrictCount: districts.length });
+      await sendMText(target, 'জন্মস্থানের জেলা লিখুন (উদাহরণ: ঠাকুরগাঁও)।');
+      return;
+    }
+    session.manualBirthplace = { bn: districts[0].bn, en: capitalizeMakeEnglishAddress(districts[0].en) };
+    logMStep('BIRTHPLACE_DISTRICT_RESOLVED', session, { source: 'parsed-format' });
+  }
+
+  const person = parsed?.person || {};
+  const gender = normalizeMGender(session.manualGender || person.gender || person.sex || parsed?.gender || parsed?.sex || parsed?.in_sex);
+  if(!gender){
+    await requestMGenderChoice(session, target);
+    return;
+  }
+  session.manualGender = gender;
+  session.step = 'generating_pdf';
+  logMStep('5_FORMAT_SELECTED', session, { format: session.format || 'make' });
+  await finishMGeneration(session, target);
+}
+
+async function autoFillMFormatOnServer(s){
+  const base = getMakeBaseUrl();
+  const raw = String((s && s.sourceFormatText) || '').trim();
+  const url = base + '/api/react-format-parse';
+  console.log('M_TRACE_AUTOFILL_START', JSON.stringify({ sessionId: s && s.id, url, rawLen: raw.length }));
+  if(!base || !raw) return { ok: false, reason: 'missing' };
+  try{
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw, source: 'whatsapp-m-quote', sessionId: s.id }),
+      signal: AbortSignal.timeout(25000)
+    });
+    const data = await res.json().catch(() => ({}));
+    const ok = Boolean(res.ok && data && data.ok !== false);
+    console.log('M_TRACE_AUTOFILL_DONE', JSON.stringify({ sessionId: s && s.id, status: res.status, ok, provider: data && data.provider || null }));
+    return { ok, status: res.status, data };
+  }catch(err){
+    console.error('M_TRACE_AUTOFILL_ERR', err && err.stack || err);
+    return { ok: false, error: extractReadableError(err, 'Format parse failed') };
+  }
+}
+
+async function generateMServerPdf(s){
+  const base = getMakeBaseUrl();
+  const manualAddress = {
+    bn: String(s && s.addressBn || '').trim(),
+    en: String(s && s.addressEn || '').trim()
+  };
+  if (!manualAddress.bn || !manualAddress.en) {
+    throw new Error('PDF তৈরির আগে /m সেশনে ব্যবহারকারীর দেওয়া বাংলা ও English দুই লাইনের ঠিকানা পাওয়া যায়নি।');
+  }
+  const { afData, formData: formDataObj, parsed: pd } = getMParsedData(s);
+  if(pd && s.manualBirthplace){
+    pd.birthPlace = {
+      ...(pd.birthPlace && typeof pd.birthPlace === 'object' ? pd.birthPlace : {}),
+      districtBn: s.manualBirthplace.bn,
+      districtEn: s.manualBirthplace.en,
+      countryBn: 'বাংলাদেশ',
+      countryEn: 'Bangladesh'
+    };
+    pd.pobBn = s.manualBirthplace.bn;
+    pd.pobEn = s.manualBirthplace.en;
+    pd.birthCountryBn = 'বাংলাদেশ';
+    pd.birthCountryEn = 'Bangladesh';
+    pd.addressCandidates = [{ label: 'জন্মস্থান', address: pd.birthPlace }];
+  }
+  if(pd && s.manualGender){
+    pd.person = { ...(pd.person && typeof pd.person === 'object' ? pd.person : {}), gender: s.manualGender };
+  }
+  if(pd){
+    pd.brn = s.brn;
+    pd.birthRegistrationNumber = s.brn;
+  }
+  const hasValue = value => {
+    if (value === undefined || value === null) return false;
+    if (typeof value === 'string') return value.trim() !== '';
+    if (typeof value === 'object') return Array.isArray(value) ? value.length > 0 : Object.keys(value).length > 0;
+    return true;
+  };
+  const sentKeys = [];
+  const keyTypes = {};
+  const nestedKeyTypes = {};
+  if (pd && typeof pd === 'object') {
+    for (const [key, value] of Object.entries(pd)) {
+      keyTypes[key] = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        nestedKeyTypes[key] = Object.fromEntries(Object.entries(value).map(([childKey, childValue]) => [
+          childKey,
+          Array.isArray(childValue) ? 'array' : childValue === null ? 'null' : typeof childValue
+        ]));
+        for (const [childKey, childValue] of Object.entries(value)) {
+          if (hasValue(childValue)) sentKeys.push(key + '.' + childKey);
+        }
+      } else if (hasValue(value)) {
+        sentKeys.push(key);
+      }
+    }
+  }
+  console.log('M_AUTOFILL_KEYS', JSON.stringify({ sessionId: s && s.id, hasAfData: Boolean(afData), hasFormData: Boolean(formDataObj), sentKeysCount: sentKeys.length, sentKeys, keyTypes, nestedKeyTypes }));
+  let realHtml = '';
+  let missingFields = [];
+  let missingDetails = [];
+  let buildError = '';
+  if (!realHtml) {
+    try {
+      const hr = await fetch(base + '/api/m/build-real-html', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: s.id, brn: s.brn, dob: s.dob || '', addressBn: manualAddress.bn, addressEn: manualAddress.en, manualAddress, format: s.format || 'make', sourceFormatText: s.sourceFormatText || '', parsedData: pd, formData: formDataObj, sentKeys }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const hj = await hr.json().catch(() => null);
+      const popKeys = Array.isArray(hj && hj.populatedKeys) ? hj.populatedKeys : [];
+      if (hj && Array.isArray(hj.missingFields)) missingFields = hj.missingFields;
+      if (hj && Array.isArray(hj.missingDetails)) missingDetails = hj.missingDetails;
+      console.log('M_SYNC_COMPARE', JSON.stringify({ sessionId: s.id, sentCount: sentKeys.length, receivedCount: Array.isArray(hj && hj.receivedKeys) ? hj.receivedKeys.length : 0, fieldCount: Number(hj && hj.fieldCount) || 0, populatedFieldCount: Number(hj && hj.populatedFieldCount) || 0, populatedKeys: popKeys, manualAddressApplied: Boolean(hj && hj.manualAddressApplied), missingFields, missingDetails, htmlLength: Number(hj && hj.htmlLength) || 0 }));
+      if (hr.ok && hj && hj.ok === true && hj.manualAddressApplied === true && typeof hj.html === 'string' && hj.html.trim()) realHtml = hj.html.trim();
+      else buildError = String(hj && hj.error || (hj && hj.manualAddressApplied !== true
+        ? 'Make Server did not confirm the user-supplied /m address was applied.'
+        : 'Make Server did not return a validated preview HTML (HTTP ' + hr.status + ')'));
+    } catch (he) {
+      buildError = String(he && he.message || he);
+      console.error('M_REAL_HTML_ERR', (he && he.stack) || he);
+    }
+  }
+  if (!realHtml) {
+    const miss = missingFields.length ? ' (Missing: ' + missingFields.join(', ') + ')' : '';
+    const details = missingDetails.length ? ' Details: ' + missingDetails.map(item => item.id + ' ← ' + item.source + ' (' + item.reason + ')').join('; ') : '';
+    console.error('M_REAL_HTML_REJECTED', JSON.stringify({ sessionId: s && s.id, error: buildError, missingFields, missingDetails }));
+    throw new Error('আসল Certificate Preview যাচাই ব্যর্থ' + miss + details + (buildError ? ': ' + buildError : '') + '। PDF পাঠানো হবে না।');
+  }
+  const payload = { sessionId: s.id, brn: s.brn, addressBn: manualAddress.bn, addressEn: manualAddress.en, manualAddress, format: s.format || 'make', sourceFormatText: s.sourceFormatText || '', parsedData: pd, html: realHtml };
+  logMStep('6_PDF_API_REQUESTED', s, { hasBn: true, hasEn: true, hasRealHtml: true, addressSource: 'manual-user-input', sentKeysCount: sentKeys.length });
+  const endpoints = ['/api/m/generate-pdf'];
+  let lastErr = null;
+  for(const ep of endpoints){
+    try{
+      const res = await fetch(base + ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000)
+      });
+      if(!res.ok){
+        const rawErr = await res.text().catch(() => '');
+        console.error('M_PDF_API_ERR', JSON.stringify({ endpoint: ep, status: res.status, body: rawErr.slice(0, 800) }));
+        lastErr = new Error('PDF failed ' + res.status + (rawErr ? ': ' + rawErr.slice(0, 200) : ''));
+        continue;
+      }
+      const ct = String(res.headers.get('content-type') || '').toLowerCase();
+      const buf = Buffer.from(await res.arrayBuffer());
+      if(!buf.length){
+        lastErr = new Error('Empty PDF buffer from ' + ep);
+        continue;
+      }
+      if(ct.includes('application/json')){
+        let parsedJson = null;
+        try{ parsedJson = JSON.parse(buf.toString('utf8')); }catch(_){}
+        const msg = extractReadableError(parsedJson, 'JSON response instead of PDF');
+        lastErr = new Error(msg);
+        continue;
+      }
+      logMStep('7_PDF_GENERATED', s, { endpoint: ep, bytes: buf.length });
+      return buf;
+    }catch(err){
+      console.error('M_PDF_FETCH_ERR', ep, err && err.stack || err);
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('PDF generation failed');
+}
+
+async function createMReview(session){
+  const base=getMakeBaseUrl();
+  const {parsed,formData}=getMParsedData(session);
+  const response=await fetch(base+'/api/m-review/create',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:session.id,brn:session.brn,addressBn:session.addressBn||'',addressEn:session.addressEn||'',format:session.format||'make',sourceFormatText:session.sourceFormatText||'',dob:session.dob||'',sentKeys:Object.keys(formData||{}),parsedData:parsed||{},formData:formData||{}}),
+    signal:AbortSignal.timeout(12000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.token)throw new Error(data.error||'Make Server Review token তৈরি হয়নি');
+  // /m Review uses the permanent Tailscale Funnel URL directly; no process-env dependency.
+  const publicOrigin='https://desktop-18jqpvf.tail3c7dea.ts.net:10000';
+  return {ok:true,token:data.token,expiresAt:data.expiresAt,url:publicOrigin+'/m/review/'+data.token};
+}
+
+async function finishMGeneration(session, target){
+  // Capture the verified WhatsApp phone at /m command entry. The delivery JID
+  // may be a WhatsApp LID, which is not itself a phone number and can change.
+  const billingMessage={
+    from:String(session?.whatsappPhone||target||session?.key||''),
+    fromMe:session?.ownerTrustedAtStart===true,
+    raw:{key:{fromMe:session?.ownerTrustedAtStart===true}}
+  };
+  const jobId='m_pdf:'+String(session?.brn||'')+':'+String(session?.createdAt||Date.now());
+  let reservation=null;
+  try{
+    reservation=await reserveCentralJob(billingMessage,Number(config.MAKE_WALLET_COST??4),'m_pdf',jobId);
+    const pdf = await generateMServerPdf(session);
+    session.step = 'completed';
+    logMStep('4_SESSION_UPDATED', session, { step: session.step });
+    const fn = 'BRN_' + session.brn + '_' + (session.format || 'make') + '.pdf';
+    let sent = false;
+    let sendRes = null;
+    if(typeof client !== 'undefined' && client && typeof client.sendMessage === 'function'){
+      try{
+        sendRes = await client.sendMessage(target, { document: pdf, mimetype: 'application/pdf', fileName: fn, caption: 'PDF ready: ' + fn });
+        sent = true;
+      }catch(docErr){
+        console.error('M_PDF_DOC_SEND_ERR', docErr && docErr.stack || docErr);
+        sendRes = await client.sendMessage(target, { mimetype: 'application/pdf', data: pdf.toString('base64'), filename: fn });
+        sent = true;
+      }
+    }
+    if(sent){
+      const outMsgId = String((sendRes && (sendRes.key?.id || sendRes.id?._serialized || sendRes.id?.id)) || '');
+      logMStep('8_WHATSAPP_PDF_SENT', session, { fileName: fn, bytes: pdf.length, messageId: outMsgId, resType: typeof sendRes });
+      await settleCentralJob(reservation,true,jobId);
+      try{
+        const review=await createMReview(session);
+        await sendMText(target,'✏️ সংশোধন / পুনরায় PDF প্রিন্ট (২৪ ঘণ্টা): '+review.url);
+        logMStep('M_REVIEW_LINK_CREATED_AFTER_PDF',session,{expiresAt:review.expiresAt,shortCode:review.token});
+      }catch(reviewError){
+        console.error('M_REVIEW_AFTER_PDF_ERR',reviewError&&reviewError.stack||reviewError);
+        await sendMText(target,'PDF তৈরি হয়েছে, তবে Review Link তৈরি হয়নি: '+extractReadableError(reviewError,'Tunnel/Server unavailable'));
+      }
+    } else {
+      throw new Error('WhatsApp PDF delivery was not confirmed; Wallet charge released.');
+    }
+  }catch(err){
+    if(reservation?.reservationKey){
+      try{await settleCentralJob(reservation,false,jobId);}catch(releaseError){console.error('[M CENTRAL WALLET RELEASE FAILED]',releaseError.message);}
+    }
+    console.error('M_TRACE_PDF_ERR', err && err.stack || err);
+    const reason = extractReadableError(err, 'PDF তৈরি করতে সমস্যা হয়েছে।');
+    const officeNeedsCorrection = /BRN office could not be confirmed|BRN office\/Geo match|BRN_OFFICE_REVIEW_REQUIRED/i.test(String(reason));
+    if (!officeNeedsCorrection) {
+      await sendMText(target, 'PDF তৈরি করতে সমস্যা হয়েছে: ' + reason);
+    }
+    if(/^\d{17}$/.test(String(session.brn||''))){
+      try{
+        const review=await createMReview(session);
+        if (officeNeedsCorrection) {
+          await sendMText(target,'⚠️ BRN থেকে Registrar Office নিশ্চিত করা যায়নি। PDF এখনো তৈরি/পাঠানো হয়নি এবং কোনো চার্জ কাটা হয়নি। নিচের সংশোধন লিংক খুলে Registration Office, Upazila/City Corporation ও District যাচাই করে পূরণ করুন। তারপর Preview PDF → Print A4 / PDF Download করুন। লিংক ২৪ ঘণ্টা সক্রিয় থাকবে: '+review.url);
+          logMStep('M_REVIEW_OFFICE_CORRECTION_REQUIRED',session,{expiresAt:review.expiresAt,shortCode:review.token});
+        } else {
+          await sendMText(target,'✏️ তথ্য সম্পাদনা করে PDF তৈরি করুন (লিংক ২৪ ঘণ্টা সক্রিয়): '+review.url);
+          logMStep('M_REVIEW_FALLBACK_CREATED',session,{expiresAt:review.expiresAt});
+        }
+      }catch(reviewError){
+        console.error('M_REVIEW_FALLBACK_ERR',reviewError&&reviewError.stack||reviewError);
+        await sendMText(target,'Review Link তৈরি করা যায়নি: '+extractReadableError(reviewError,'Tunnel/Server unavailable'));
+      }
+    }
+  }finally{
+    for(const [key, value] of mSessions) if(value === session) mSessions.delete(key);
+  }
+}
+
+async function handleMGenderReaction(message){
+  const target = String(message?.reactionTargetId || '').trim();
+  const reaction = String(message?.reaction || '').trim();
+  if(!target || !reaction) return false;
+  const chatJid = mSessionKey(message);
+  const rawJid = String((message && (message.from || (message.key && message.key.remoteJid))) || '').trim();
+  const session = mSessions.get(chatJid) || mSessions.get(rawJid);
+  if(!session || session.step !== 'await_gender_reaction') return false;
+  const ids = session.genderReactionMessageIds || {};
+  const gender = selectMGenderByReaction(target, reaction, ids);
+  if(!gender) return false;
+  session.manualGender = gender;
+  delete session.genderReactionMessageIds;
+  session.step = 'generating_pdf';
+  logMStep('GENDER_SELECTED', session, { gender });
+  const destination = session.chatJid || rawJid || chatJid;
+  await sendMText(destination, `✅ লিঙ্গ নির্বাচন হয়েছে: ${gender === 'MALE' ? 'পুরুষ' : 'মহিলা'}`);
+  await finishMGeneration(session, destination);
+  return true;
+}
+
+async function handleMCommand(m){
+  const rawJid = String((m && (m.from || (m.key && m.key.remoteJid))) || '').trim();
+  const chatJid = mSessionKey(m);
+  if(!chatJid) return false;
+  const rawText = String((m && (m.body || (m.message && (m.message.conversation || (m.message.extendedTextMessage && m.message.extendedTextMessage.text))))) || '').trim();
+  const ex = mSessions.get(chatJid) || mSessions.get(rawJid) || null;
+
+  if(/^\/m(?:\s|$)/i.test(rawText)){
+    const senderIdentity=await unifiedPlatformBridge.resolveMessageIdentity(m,client).catch(error=>{console.warn('[M WALLET IDENTITY CAPTURE]',error?.message||error);return null;});
+    const senderPhone=senderIdentity?.phone||centralPhoneFromJid(rawJid||chatJid);
+    await sendMText(rawJid || chatJid, '⏳ /m কমান্ড পেয়েছি। ফরম্যাট/ইনপুট যাচাই করছি...');
+    const q = extractMQuotedText(m) || rawText.replace(/^\/m\s*/i, '').trim();
+    const s = {
+      id: 'm_' + Date.now().toString(36),
+      chatJid: rawJid || chatJid,
+      whatsappPhone: senderPhone || '',
+      // Preserve the trusted transport-origin flag for deferred /m billing.
+      // The live socket owner check is repeated when the PDF job is executed.
+      ownerTrustedAtStart: await isTrustedBotOwnAccountMessage(m),
+      step: q ? 'await_brn' : 'await_format',
+      sourceFormatText: q,
+      makeAutoFill: null,
+      brn: '',
+      addressBn: '',
+      addressEn: '',
+      format: 'make'
+    };
+    mSessions.set(chatJid, s);
+    if(rawJid) mSessions.set(rawJid, s);
+    if(q){
+      s.makeAutoFill = await autoFillMFormatOnServer(s);
+      await sendMText(rawJid || chatJid, 'ফরম্যাট ফিল হয়েছে। ১৭ ডিজিটের BRN দিন।');
+    }else{
+      await sendMText(rawJid || chatJid, 'ফরম্যাট টেক্সট পাঠান বা আগের মেসেজের ওপর রিপ্লাই করে /m দিন।');
+    }
+    return true;
+  }
+
+  if(!ex) return false;
+
+  if(ex.step === 'await_format'){
+    ex.sourceFormatText = rawText;
+    ex.makeAutoFill = await autoFillMFormatOnServer(ex);
+    ex.step = 'await_brn';
+    await sendMText(rawJid || chatJid, 'ফরম্যাট ফিল হয়েছে। ১৭ ডিজিটের BRN দিন।');
+    return true;
+  }
+
+  if(ex.step === 'await_brn'){
+    let nb;
+    try{
+      nb = extractMBrn(rawText);
+    }catch(error){
+      logMStep('1_BRN_REJECTED', ex, { reason: error.message });
+      await sendMText(rawJid || chatJid, error.message);
+      return true;
+    }
+    logMStep('1_BRN_RECEIVED', ex, { valid: true, digits: nb.length });
+    ex.brn = nb;
+    if(ex.makeAutoFill && ex.makeAutoFill.data && ex.makeAutoFill.data.result && typeof ex.makeAutoFill.data.result.data === 'object'){
+      ex.makeAutoFill.data.result.data.brn = nb;
+      ex.makeAutoFill.data.result.data.birthRegistrationNumber = nb;
+    }
+    ex.brnOfficeLookup = null;
+    try {
+      const officeRes = await fetch(getMakeBaseUrl() + '/api/m/brn-office-lookup', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({brn:nb}), signal:AbortSignal.timeout(8000) });
+      const officeData = await officeRes.json().catch(() => ({}));
+      if (officeRes.ok && officeData?.ok === true) {
+        ex.brnOfficeLookup = officeData;
+        const officeFields = { registrationOffice:officeData.registrarOffice || '', registrarOffice:officeData.registrarOffice || '', district:officeData.district || '', cityCorporation:officeData.cityCorporation || '', upazila:officeData.upazila || '', union:officeData.union || '', wardNumber:officeData.wardNumber ?? '', zone:officeData.geoMatch?.zone || '', localAreaLabel:officeData.localAreaLabel || '', officeImage:officeData.image || '', officeImagePath:officeData.imagePath || '', upazilaPouroshavaUnion:officeData.localAreaLabel || '' };
+        ex.formData = Object.assign({}, ex.formData || {}, officeFields);
+        const af = ex.makeAutoFill?.data;
+        if (af && typeof af === 'object') {
+          af.formData = Object.assign({}, af.formData || {}, officeFields);
+          if (af.result?.data && typeof af.result.data === 'object') Object.assign(af.result.data, officeFields, {brn:nb,birthRegistrationNumber:nb});
+          else if (af.data && typeof af.data === 'object') Object.assign(af.data, officeFields, {brn:nb,birthRegistrationNumber:nb});
+        }
+        logMStep('BRN_OFFICE_LOOKUP_OK', ex, {office:officeFields.registrationOffice,district:officeFields.district,area:officeFields.localAreaLabel,ward:officeFields.wardNumber,zone:officeFields.zone,imageMatched:Boolean(officeFields.officeImage)});
+      } else logMStep('BRN_OFFICE_LOOKUP_UNRESOLVED', ex, {status:officeRes.status,error:officeData?.error || 'No confirmed mapping'});
+    } catch (officeError) { logMStep('BRN_OFFICE_LOOKUP_FAILED', ex, {error:String(officeError?.message || officeError).slice(0,240)}); }
+    await fetch(getMakeBaseUrl() + '/api/m/session-brn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: ex.id, brn: nb, chatJid: rawJid || chatJid }),
+      signal: AbortSignal.timeout(8000)
+    }).catch(() => {});
+    ex.step = 'await_address';
+    logMStep('4_SESSION_UPDATED', ex, { step: ex.step });
+    await sendMText(rawJid || chatJid, 'BRN সঠিক ঘরে ফিল হয়েছে (' + nb + ')। এখন বাংলা ও ইংরেজিতে দুই লাইনে ঠিকানা দিন।');
+    return true;
+  }
+
+  if(ex.step === 'await_address'){
+    logMStep('2_ADDRESS_RECEIVED', ex, { lineCount: rawText.split(/\n?|\n|\u2028|\u2029/).filter(x => x.trim()).length });
+    const parsedAddr = parseAddressLines(rawText);
+    if(!parsedAddr.ok){
+      logMStep('3_ADDRESS_PARSE_REJECTED', ex, { problems: parsedAddr.problems });
+      await sendMText(rawJid || chatJid, 'ঠিকানাটি /make-এর মতো বাংলা ও English-এ আলাদা করা যায়নি:\n' + parsedAddr.problems.map(problem => '• ' + problem).join('\n') + '\n\nবাংলা ঠিকানা ও English ঠিকানা আলাদা লাইনে দিন।');
+      return true;
+    }
+    ex.addressBn = parsedAddr.addressBn;
+    ex.addressEn = capitalizeMakeEnglishAddress(parsedAddr.addressEn);
+    logMStep('3_ADDRESS_PARSED', ex, {
+      hasBn: true,
+      hasEn: true,
+      bnLength: ex.addressBn.length,
+      enLength: ex.addressEn.length,
+      bnLineCount: ex.addressBn.split('\n').length,
+      enLineCount: ex.addressEn.split('\n').length,
+      source: 'manual-user-input'
+    });
+    if(!ex.format) ex.format = 'make';
+    try{
+      await continueMGeneration(ex, rawJid || chatJid);
+    }catch(err){
+      console.error('M_TRACE_PREFLIGHT_ERR', err && err.stack || err);
+      await sendMText(rawJid || chatJid, 'PDF প্রস্তুতির ধাপ ব্যর্থ: ' + extractReadableError(err, 'তথ্য যাচাই করা যায়নি।'));
+    }
+    return true;
+  }
+
+  if(ex.step === 'await_birthplace'){
+    const district = resolveMBirthDistrict(rawText);
+    if(!district){
+      await sendMText(rawJid || chatJid, 'জেলাটি তালিকায় পাওয়া যায়নি। সঠিক জেলা নাম বাংলায় বা English-এ লিখুন (উদাহরণ: ঠাকুরগাঁও / Thakurgaon)।');
+      return true;
+    }
+    ex.manualBirthplace = { bn: district.bn, en: capitalizeMakeEnglishAddress(district.en) };
+    logMStep('BIRTHPLACE_DISTRICT_RECEIVED', ex, { resolved: true });
+    try{
+      await continueMGeneration(ex, rawJid || chatJid);
+    }catch(err){
+      console.error('M_TRACE_PREFLIGHT_ERR', err && err.stack || err);
+      await sendMText(rawJid || chatJid, 'PDF প্রস্তুতির ধাপ ব্যর্থ: ' + extractReadableError(err, 'তথ্য যাচাই করা যায়নি।'));
+    }
+    return true;
+  }
+
+  if(ex.step === 'await_gender_choice_retry'){
+    try{
+      await requestMGenderChoice(ex, rawJid || chatJid);
+    }catch(err){
+      console.error('M_GENDER_CHOICES_ERR', err && err.stack || err);
+      await sendMText(rawJid || chatJid, 'লিঙ্গের নির্বাচন মেনু পাঠানো যায়নি। আবার মেসেজ দিন; PDF পাঠানো হবে না।');
+    }
+    return true;
+  }
+
+  return false;
+}
+
+async function isTrustedBotOwnAccountMessage(message) {
+    // Baileys wrappers may keep the authenticated fromMe flag on the raw key
+    // instead of copying it to the normalized message. Accept only these
+    // transport-owned flags, and still require the live socket owner check.
+    const fromMe = message?.fromMe === true || message?.key?.fromMe === true || message?.raw?.key?.fromMe === true;
+    return fromMe && !message?.botGenerated && await isAuthenticatedBotOwnerSocket(message);
+}
+
+async function ensurePlatformAccountForCommand(message) {
+    const command = cleanText(message?.body || '');
+    if (!/^\/(?:m|make|7|8|9|10)(?:\s|$)/iu.test(command) || process.env.UNIFIED_PLATFORM_ENFORCE !== '1') return true;
+    if (await isTrustedBotOwnAccountMessage(message)) { console.log("[UNIFIED PLATFORM] Own bot account: registration/active/OTP precheck bypassed"); return true; }
+    try {
+        const identity = message?.unifiedPlatformIdentity || await unifiedPlatformBridge.resolveMessageIdentity(message, client);
+        const base = String(process.env.UNIFIED_PLATFORM_PUBLIC_URL || 'https://desktop-18jqpvf.tail3c7dea.ts.net/platform/').trim();
+        const registrationUrl = new URL(base);
+        registrationUrl.searchParams.set('mode', 'register');
+        const link = registrationUrl.toString();
+        if (!identity?.phone) {
+            await client.sendMessage(String(message?.from || '').trim(), '?? WhatsApp ????? ?????? ??? ?????? ????????? ????? ???? ?????? ??? ???? Admin-?? ??????\n????????????: ' + link);
+            return false;
+        }
+        message.unifiedPlatformIdentity = identity;
+        const chatJid = String(message?.from || message?.key?.remoteJid || '').trim();
+        if (chatJid) platformIdentityByChat.set(chatJid, identity);
+        const rawJid = String(message?.raw?.key?.remoteJid || '').trim();
+        if (rawJid) platformIdentityByChat.set(rawJid, identity);
+        const senderJid = String(message?.raw?.key?.participantPn || message?.raw?.key?.participantAlt || message?.raw?.key?.participant || '').trim();
+        if (senderJid) platformIdentityByChat.set(senderJid, identity);
+        if (!identity.registered || identity.user?.status !== 'active') {
+            const digits = identity.phone.replace(/\D/g, '');
+            const privateJid = digits ? digits + '@s.whatsapp.net' : '';
+            const recipient = privateJid || String(message?.from || '').trim();
+            await client.sendMessage(recipient, '?? Unified Platform-? ????? ??????? ???????????/Active ??? /m ?? /7 ????????? ??? ???????????? ? OTP verification ??????? ?????\n?? Register: ' + link);
+            return false;
+        }
+        return true;
+    } catch (error) {
+        console.warn('[UNIFIED PLATFORM] User lookup failed:', error?.message || error);
+        const base = String(process.env.UNIFIED_PLATFORM_PUBLIC_URL || 'https://desktop-18jqpvf.tail3c7dea.ts.net/platform/').trim();
+        const link = new URL(base); link.searchParams.set('mode', 'register');
+        await client.sendMessage(String(message?.from || '').trim(), '?? Account ????? ??? ?????? ??? ???????? ?? ???? ?????? ?????\n????????????: ' + link.toString());
+        return false;
+    }
+}
+
 async function routeIncomingEvent(message, source) {
     try {
         if (!message) return;
         reloadRuntimeConfigIfChanged(); // New Office/group rules apply before the group gate.
         await officeIdentity.discoverCustomerGroup(config,client,message);
+        if (/^\/(?:m|make|7|8|9|10)(?:\s|$)/iu.test(cleanText(message.body || '')) && process.env.UNIFIED_PLATFORM_ENFORCE === '1' && !(await isTrustedBotOwnAccountMessage(message))) {
+            const identity = await unifiedPlatformBridge.resolveMessageIdentity(message, client).catch(() => null);
+            if (!identity?.registered || !identity?.userId || identity.user?.status !== 'active') {
+                const base = String(process.env.UNIFIED_PLATFORM_PUBLIC_URL || 'https://desktop-18jqpvf.tail3c7dea.ts.net/platform/').trim();
+                const register = new URL(base); register.searchParams.set('mode','register');
+                const recipient = identity?.phone ? identity.phone.replace(/\D/g,'')+'@s.whatsapp.net' : String(message.from || '');
+                if (recipient) await client.sendMessage(recipient, '?? ?? WhatsApp ??????? Verified Platform Account ????? ?????? ??? OTP ???? Register ????: '+register.toString());
+                return;
+            }
+            message.unifiedPlatformIdentity = identity;
+            const chat = String(message.from || message.key?.remoteJid || '').trim();
+            if (chat) platformIdentityByChat.set(chat, identity);
+            const rawJid = String(message.raw?.key?.remoteJid || '').trim();
+            if (rawJid) platformIdentityByChat.set(rawJid, identity);
+            const participant = String(message.raw?.key?.participant || message.raw?.key?.participantPn || message.raw?.key?.participantAlt || '').trim();
+            if (participant) platformIdentityByChat.set(participant, identity);
+        }
         // Ignore only messages emitted by this bot process. Owner-typed fromMe
         // messages are valid input and must follow the same command flow.
         if (isBotSelfMessage(message) || isRecentMakeBotReply(message)) {
             console.log(`⏭️ BOT GENERATED MESSAGE IGNORED → ${message.from || ''}`);
             return;
         }
+        if (await handleMGenderReaction(message)) return;
         if (await handleMakeAddressReaction(message)) return;
         if (await handleMakeOriginalReaction(message)) return;
         if (await handleManualOfficeDobReply(message)) return;
@@ -7168,7 +8495,8 @@ async function routeIncomingEvent(message, source) {
         if (message.fromMe) {
             const selfText = cleanText(message.body || '');
             const selfMakeActive = makeSessions.has(makeKey(message));
-            if (!/^\s*\//u.test(selfText) && !selfMakeActive && !ownerMappingInputAllowed(message)) {
+            const selfNoticeActive = hasActiveNoticeDraft(message, true);
+            const mChatKey=mSessionKey(message); const mRawKey=String((message&&(message.from||(message.key&&message.key.remoteJid)))||'').trim(); const selfMActive=Boolean(mSessions&&(mSessions.has(mChatKey)||mSessions.has(mRawKey))); if (!/^\s*\//u.test(selfText) && !selfMakeActive && !selfNoticeActive && !selfMActive && !ownerMappingInputAllowed(message)) {
                 console.log(`⏭️ SELF NON-COMMAND IGNORED → ${message.from || ''}`);
                 return;
             }
@@ -7178,10 +8506,11 @@ async function routeIncomingEvent(message, source) {
         // sender is not in a configured work group. Deduplicate BEFORE awaiting
         // the async handler because both message_create and message can deliver
         // the same WhatsApp message.
+        if (await handleMCommand(message)) return;
         const makeText = cleanText(message.body || '');
         const makeKeyValue = makeKey(message);
         const hasActiveMakeSession = makeSessions.has(makeKeyValue);
-        const isMakeCommand = /^(?:(?:\/make|\/mak|\/মেইক)(?:\s+original)?|\/verified)\s*$/iu.test(makeText);
+        const isMakeCommand = /^(?:(?:\/m|\/make|\/mak|\/\u09ae\u09c7\u0987\u0995)(?:\s+original)?|\/verified)\s*$/iu.test(makeText);
         if ((isMakeCommand || hasActiveMakeSession) && isDuplicateMakeMessage(message)) {
             console.log(`↩️ Duplicate Make message ignored (${source})`);
             return;
@@ -7249,6 +8578,3 @@ module.exports = {
     officeRoutingText,
     missingApplicationFields
 };
-
-
-

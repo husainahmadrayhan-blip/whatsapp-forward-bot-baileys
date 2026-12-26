@@ -18,6 +18,7 @@ class V153EngineClient {
     this.masterTransport = null;
     this.officeMatchRegistrar = null;
     this.formatMatchRegistrar = null;
+    this.walletBillingRegistrar = null;
     this.intentionalStop = false;
     this.workerScript = path.join(__dirname, 'v153-engine-worker.js');
     this.handleIncomingReactionEntries = (...args) => this.call('handleIncomingReactionEntries', ...args);
@@ -25,6 +26,7 @@ class V153EngineClient {
 
   setOfficeMatchRegistrar(fn) { this.officeMatchRegistrar = fn; }
   setFormatMatchRegistrar(fn) { this.formatMatchRegistrar = fn; }
+  setWalletBillingRegistrar(fn) { this.walletBillingRegistrar = fn; }
 
   async startEmbedded(masterTransport) {
     if (!masterTransport?.sock) throw new Error('V5.6 master Baileys socket is not ready');
@@ -135,6 +137,10 @@ class V153EngineClient {
         if (typeof this.formatMatchRegistrar !== 'function') throw new Error('V153 Format Match registrar not attached');
         result = await this.formatMatchRegistrar(args[0]);
         break;
+      case 'walletBilling':
+        if (typeof this.walletBillingRegistrar !== 'function') throw new Error('V153 Wallet Billing registrar not attached');
+        result = await this.walletBillingRegistrar(args[0]);
+        break;
       case 'discoverCustomerGroup': {
         const jid = String(args[0] || '');
         const config = require('../../config');
@@ -191,7 +197,7 @@ class V153EngineClient {
       const ownerGroup = !!(message?.key?.fromMe && jid.endsWith('@g.us') && String(this.getOwnerGroupCommands()?.[jid]?.command || '').trim());
       const reserved = /^\/(?:আবেদন|abedon|cancel|retry|প্রোফাইল|profiles|verify|verify-done|start-reviewed|otp\s*(?:keper|keeper))(?:\s|$)/iu.test(text);
       let officeSlash = /^\/\s*[০-৯0-9]{1,2}(?=\s*(?:\/|$))/u.test(text);
-      const v5Owned = /^\/(?:make|mak|মেইক|verified|wallet|balance|bal|ওয়ালেট|ওয়ালেট)(?:\s|$)/iu.test(text);
+      const v5Owned = /^\/(?:m|make|mak|\u09ae\u09c7\u0987\u0995|verified|wallet|balance|bal)(?:\s|$)/iu.test(text);
       if (!officeSlash && !v5Owned && /^\/[^\s]+/u.test(text) && !/^\/(?:cancel|বাতিল)(?:\s|$)/iu.test(text)) {
         const officePart = text.slice(1).split('/')[0].trim();
         if (typeof this.options.isOfficeCommand === 'function') officeSlash = !!this.options.isOfficeCommand(officePart);

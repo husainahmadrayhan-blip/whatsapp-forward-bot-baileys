@@ -168,7 +168,8 @@ class BaileysMessageAdapter {
     this.raw = raw;
     const key = raw?.key || {};
     const normalizedRemote = safeNormalizeJid(key.remoteJid) || String(key.remoteJid || '').trim();
-    const normalizedParticipant = safeNormalizeJid(key.participant) || String(key.participant || '').trim();
+    const participantIdentity = key.participantPn || key.participantAlt || key.participant;
+    const normalizedParticipant = safeNormalizeJid(participantIdentity) || String(participantIdentity || '').trim();
     this.id = { _serialized: serializedId({ ...key, remoteJid: normalizedRemote }), id: key.id || '', remote: normalizedRemote, fromMe: !!key.fromMe };
     this.mediaKey = key.id || '';
     this.from = normalizedRemote;
@@ -461,6 +462,16 @@ class BaileysTransport {
     for (const raw of event.messages) {
       if (!raw?.key?.remoteJid) continue;
       const msg = new BaileysMessageAdapter(this, raw);
+      if (hasImageMessage(raw)) {
+        const msgId = String(raw?.key?.id || '');
+        const isBotOutbound = raw?.key?.fromMe === true && msgId && this._botOutboundIds?.has(msgId);
+        const registryHandler = global.__BDRIS_V153_IMAGE_REGISTRY_HANDLER;
+        if (!isBotOutbound && typeof registryHandler === 'function') {
+          Promise.resolve()
+            .then(() => registryHandler({ messages: [raw], type: eventType }))
+            .catch(e => console.log('❌ V153 live image registry forward error:', e?.message || e));
+        }
+      }
       if (msg.hasMedia || /^(?:\/make|\/mak|\/মেইক|\/verified)\s*$/iu.test(msg.body.trim())) {
         const liveContent = unwrapMessageContent(raw);
         console.log('[BAILEYS LIVE MESSAGE DIAG]', JSON.stringify({ id: raw?.key?.id || '', fromMe: !!raw?.key?.fromMe, body: msg.body.slice(0, 80), hasMedia: msg.hasMedia, mimetype: msg.mimetype || '', keys: Object.keys(liveContent || {}), quoted: msg.hasQuotedMsg, timestamp: raw?.messageTimestamp || null }));
@@ -523,6 +534,15 @@ class BaileysTransport {
         payload = { document: buffer, mimetype: mime, fileName: String(content.filename || content.fileName || 'document'), caption };
       }
       if (!payload.caption) delete payload.caption;
+      return this._rememberBotOutbound(await this.sock.sendMessage(jid, payload));
+    }
+
+    if (content && typeof content === 'object' && Buffer.isBuffer(content.document)) {
+      const mime = String(content.mimetype || options?.mimetype || 'application/pdf');
+      const fileName = String(content.fileName || content.filename || options?.fileName || 'document.pdf');
+      const caption = content.caption || options?.caption || undefined;
+      const payload = { document: content.document, mimetype: mime, fileName };
+      if (caption) payload.caption = String(caption);
       return this._rememberBotOutbound(await this.sock.sendMessage(jid, payload));
     }
 

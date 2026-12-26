@@ -855,30 +855,8 @@ class PlaywrightBrowserManager {
     if (!/^01[3-9]\d{8}$/.test(digits)) throw new Error('সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর পাওয়া যায়নি');
     const session = this.sessions.get(sessionKey);
     if (!session || session.closed || !session.page || session.page.isClosed()) throw new Error('OTP পাঠানোর Playwright session পাওয়া যায়নি');
-    // Preserve the original UDC path for ordinary OTP. APIRequestContext is
-    // server-side and avoids the browser CORS "Failed to fetch" error.
-    if (!csrfTokenMode) {
-      const response = await session.context.request.post('https://api.udcsheva.com/sendotp.php', {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html, */*' },
-        form: { phone: digits }, timeout: 30000
-      });
-      const html = await response.text();
-      const httpStatus = response.status();
-      const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ')
-        .replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
-        .replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"')
-        .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, ' ').trim().slice(0, 500);
-      const success = /OTP\s*(?:sent|send).*?(?:success|perfect)|OTP Sent Perfectly|Message has been sent|sent successfully|successfully sent|কোড পাঠানো হয়েছে|ওটিপি পাঠানো হয়েছে/i.test(text);
-      const failure = /invalid|failed|failure|error|not sent|limit|exceed|blocked|denied|ব্যর্থ|পাঠানো হয়নি|পাঠানো যায়নি|পাঠানো যায়নি|সীমা|লিমিট|বন্ধ রয়েছে/i.test(text);
-      const ok = response.ok() && !!text && success && !failure;
-      if (!ok) {
-        const error = new Error(text || `UDC অনুরোধ নিশ্চিত হয়নি (HTTP ${httpStatus})`);
-        error.httpStatus = httpStatus;
-        error.code = /limit|exceed|সীমা|লিমিট/i.test(text) ? 'OTP_LIMIT' : 'OTP_UNCONFIRMED';
-        throw error;
-      }
-      return { ok: true, directUdc: true, httpStatus, responseText: text, message: text };
-    }
+    // UDC_OTP_DISABLED_KEEPER_30M: never call the external UDC endpoint from Playwright.
+    // All OTP requests must use the existing per-session 30-minute keeper page.
     const keeperPage = session.keeperPage && !session.keeperPage.isClosed() ? session.keeperPage : null;
     if (!keeperPage) throw new Error('/otp keper চালু নেই; আগে /otp keper কমান্ড দিন');
     await keeperPage.waitForFunction(() => typeof window.__v154Dispatch === 'function' && window.__v154ListenerReady === true, { timeout: 10000 });

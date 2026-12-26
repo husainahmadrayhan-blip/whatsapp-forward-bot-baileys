@@ -32,9 +32,28 @@ function parseJsonText(text,label){
 }
 async function aiRequest(config,prompt,inlineData=null){
   if(!enabled(config)) return null;
-  // Image OCR always uses the Gemini Vision model chain first; CPU PaddleOCR is the caller's fallback.
-  if(inlineData?.data){const result=await require('./ai_provider_gateway').generateJson({task:'office-image-ocr',prompt:String(prompt||''),parts:[{inlineData:{mimeType:inlineData.mimetype||'image/jpeg',data:String(inlineData.data)}}],legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')});return result.value;}
-  if(provider(config)!=='xai'||!activeKey(config)){const result=await require('./ai_provider_gateway').generateJson({task:'office-ai',prompt:String(prompt||''),parts:inlineData?.data?[{inlineData:{mimeType:inlineData.mimetype||'image/jpeg',data:String(inlineData.data)}}]:[],legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')});return result.value;}
+  // Image/PDF OCR always uses the Gemini model chain first; CPU PaddleOCR is the caller's fallback.
+  if(inlineData?.data){
+    const mime=String(inlineData.mimetype||'image/jpeg').trim()||'image/jpeg';
+    const isPdf=/pdf/i.test(mime);
+    const result=await require('./ai_provider_gateway').generateJson({
+      task:isPdf?'office-pdf-ocr':'office-image-ocr',
+      prompt:String(prompt||''),
+      parts:[{inlineData:{mimeType:mime,data:String(inlineData.data)}}],
+      legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')
+    });
+    return result.value;
+  }
+  if(provider(config)!=='xai'||!activeKey(config)){
+    const mime=String(inlineData?.mimetype||'image/jpeg').trim()||'image/jpeg';
+    const result=await require('./ai_provider_gateway').generateJson({
+      task:'office-ai',
+      prompt:String(prompt||''),
+      parts:inlineData?.data?[{inlineData:{mimeType:mime,data:String(inlineData.data)}}]:[],
+      legacyGeminiKey:asciiKey(cfg(config,'OFFICE_AI_GEMINI_API_KEY'),'Gemini')
+    });
+    return result.value;
+  }
   const p=provider(config), model=activeModel(config), timeoutMs=Number(config?.OFFICE_AI_TIMEOUT_MS||25000);
   const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
@@ -131,15 +150,19 @@ ${String(text||'')}`);
 
 async function extractOfficeImageIdentity(config, media){
   if(!enabled(config) || !media?.data) return null;
-  const out=await aiRequest(config, `Read the registered person's identity from this Bangladesh birth-registration certificate image. Return JSON only: {"brn":"","dob":"DD/MM/YYYY","nameBn":"","nameEn":"","confidence":0}.\nBRN exactly 17 digits. DOB must be Date of Birth, never issue/registration/print date. Return the same registered person's Bangla and English names only, not father/mother names. Never invent or transliterate a missing script; unreadable fields stay empty.`, media);
+  const out=await aiRequest(config, `Read the registered person's identity from this Bangladesh birth-registration certificate image. Return JSON only: {"brn":"","dob":"DD/MM/YYYY","nameBn":"","nameEn":"","confidence":0}.\nDOB must be Date of Birth, never issue/registration/print date. Return the same registered person's Bangla and English names only, not father/mother names. Never invent or transliterate a missing script; unreadable fields stay empty. DOB is mandatory for ownership matching; BRN and names are optional supporting fields.`, media);
   const brn=String(out?.brn||'').replace(/[^0-9]/g,'');
   const dob=String(out?.dob||'').trim();
   const nameBn=String(out?.nameBn||'').trim();
   const nameEn=String(out?.nameEn||'').trim();
   const validDob=new RegExp('^(?:[0-9]{2}/[0-9]{2}/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})$').test(dob);
-  if(brn.length!==17 || !validDob || !nameBn || !nameEn) throw new Error('AI identity incomplete or invalid');
-  if(dob.slice(-4)!==brn.slice(0,4)) throw new Error('AI BRN/DOB birth-year mismatch');
-  return {brn,dob,nameBn,nameEn,confidence:Number(out?.confidence||0)};
+  if(!validDob) throw new Error('AI Date of Birth unreadable or invalid');
+  const parts=dob.includes('/')?dob.split('/'):dob.split('-').reverse();
+  const day=Number(parts[0]),month=Number(parts[1]),year=Number(parts[2]);
+  const date=new Date(Date.UTC(year,month-1,day));
+  if(!day||!month||!year||date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day) throw new Error('AI Date of Birth is not a real calendar date');
+  if(brn.length===17 && dob.slice(-4)!==brn.slice(0,4)) throw new Error('AI BRN/DOB birth-year mismatch');
+  return {brn:brn.length===17?brn:'',dob,nameBn,nameEn,confidence:Number(out?.confidence||0)};
 }
 
 async function extractOfficeImageDob(config, media){

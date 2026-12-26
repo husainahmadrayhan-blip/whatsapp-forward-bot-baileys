@@ -17,9 +17,9 @@ FIELD_LABELS = {
     'upazila': r'উপজেলা|থানা|upazila|thana',
     'union': r'ইউনিয়ন|ইউনিয়ন|পৌরসভা|union|pourashava',
     'ward': r'ওয়ার্ড(?:\s*নং)?|ওয়ার্ড(?:\s*নং)?|ward(?:\s*no)?',
-    'postOfficeBn': r'পোস্ট\s*অফিস|ডাক\s*(?:ঘর|গর|গোর)|ডাগ\s*ঘর|পোঃ',
-    'postOfficeEn': r'post\s*office|post\s*off(?:ice)?|\bp\.?o\.?\b',
-    'villageBn': r'গ্রাম(?:\s*/\s*রাস্তা)?|গেরাম|মহল্লা', 'villageEn': r'village|\bvill\b',
+    'postOfficeBn': r'\u09a1\u09be\u0995\u0998\u09b0(?:\s+\u0995\u09cb\u09a1\s+\u09b8\u09b9)?|\u09aa\u09cb\u09b8\u09cd\u099f\s*\u0985\u09ab\u09bf\u09b8(?:\s+\u0995\u09cb\u09a1\s+\u09b8\u09b9)?',
+    'postOfficeEn': r'post\s*office(?:\s+with\s+code)?|post\s*off(?:ice)?|\bp\.?o\.?\b',
+    'villageBn': r'\u0997\u09cd\u09b0\u09be\u09ae(?:\s*\(\s*\u09ac\u09be\u0982\u09b2\u09be\s*\))?(?:\s*/\s*\u09ae\u09b9\u09b2\u09cd\u09b2\u09be)?|\u09ae\u09b9\u09b2\u09cd\u09b2\u09be', 'villageEn': r'village(?:\s*\(\s*english\s*\))?|\bvill\b',
     'houseRoadBn': r'বাসা\s*/\s*হোল্ডিং|বাসা\s*নং|হোল্ডিং|বাড়ি\s*নং|রোড',
     'houseRoadEn': r'house\s*/\s*holding|house\s*no|road',
     'postCode': r'পোস্ট\s*কোড|ডাক\s*কোড|post\s*code|postal\s*code',
@@ -105,6 +105,12 @@ def read_blocks(raw):
             name = marker.group().casefold()
             current = ('permanentAddress' if 'স্থায়ী' in name or 'স্থায়ী' in name or 'permanent' in name else
                        'presentAddress' if 'বর্তমান' in name or 'present' in name else 'birthPlace')
+        else:
+            # In one-paste registration formats, a single generic "ঠিকানা / Address"
+            # section is the applicant's permanent address, not birthplace.
+            heading = re.sub(r'^[^\w\u0980-\u09ff]+|[^\w\u0980-\u09ff]+$', '', s).strip()
+            if re.fullmatch(r'(?:ঠিকানা|address)', heading, re.I):
+                current = 'permanentAddress'
         # A person or parent field ends an address section.
         if re.match(r'^(?:পিতার\s*নাম|মাতার\s*নাম|father|mother)\s*[:ঃ：=]',s,re.I):
             current = None
@@ -117,6 +123,7 @@ def read_blocks(raw):
 def explicit_values(lines):
     values = {}
     for original in lines:
+      original = re.sub(r'^[★*♦️💠●▪•\s]+', '', str(original)).strip()
       # WhatsApp addresses often put several explicitly labeled fields on one line.
       fragments=re.split(r'[,;]\s*(?=(?:'+'|'.join('(?:'+p+')' for p in FIELD_LABELS.values())+r')\s*[:：ঃ=\-–—])',original,flags=re.I)
       for line in fragments:
@@ -141,7 +148,13 @@ def explicit_values(lines):
         elif field in ('division','district','upazila','union'):
             bn,en=split_languages(value)
             values.setdefault(field,bn or en or value)
-        else: values.setdefault(field,value.translate(DIGITS) if field=='postCode' else value)
+            if bn: values.setdefault(field+'Bn',bn)
+            if en: values.setdefault(field+'En',en)
+        else:
+            values.setdefault(field,value.translate(DIGITS) if field=='postCode' else value)
+            if field == 'ward':
+                values.setdefault('wardBn',value.translate(DIGITS))
+                values.setdefault('wardEn',value.translate(DIGITS))
     # A birthplace role label may carry the district on the same line:
     # 'জন্মস্থানঃ নেত্রকোনা' / 'Birthplace: Netrokona'. Do not discard it.
     # Only accept an unambiguous district from the authoritative geo database.
@@ -183,7 +196,7 @@ def complete_one(lines):
     values = explicit_values(lines)
     report, warnings = {}, []
     if not values: return {}, report, warnings
-    labeled=explicit_values([line for line in lines if LABEL.match(line)])
+    labeled=explicit_values(lines)
     for field,value in values.items():
         report[field] = {'source':'input' if field in labeled else 'input-order','detail':value}
     if any(item['source']=='input-order' for item in report.values()):

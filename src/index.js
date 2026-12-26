@@ -284,6 +284,14 @@ function handleBdrisStageEvent(application,message){
     Promise.resolve(send(application.jid,`⚠️ সন্তান ক্রম (১–১১) দিন`)).catch(console.warn);
     return;
   }
+  if(/PARENT_180_DAY_INPUT_REQUIRED/.test(detail)){
+    if(application.pendingParent180 && Date.now()-Number(application.parent180RequestedAt||0)<2500)return;
+    application.pendingParent180=true;
+    application.parent180RequestedAt=Date.now();
+    applicationSessions.set(application.sessionKey,application);persistState();
+    Promise.resolve(send(application.jid,`⚠️ ১৮০ দিনের সমস্যা। নতুন BRN (১৭ ডিজিট), DOB, বাংলা ও ইংরেজি নাম দিন`)).catch(console.warn);
+    return;
+  }
   if(application.lastStageError?.stage===stage&&application.lastStageError?.detail===detail&&Date.now()-application.lastStageError.at<30000)return;
   application.lastStageError={stage,detail,at:Date.now()};
   application.retryReady=true;application.lastSubmitError=`${stage}: ${detail}`;
@@ -511,17 +519,24 @@ module.exports.repairRecentFormatMappings=async function(){
 let officeMatchRegistrar = null;
 function registerSubmittedOfficeMapping(row){
   if(typeof officeMatchRegistrar!=='function')throw new Error('Office mapping bridge not attached');
+  // The submitted row's jid is the original customer chat captured when the
+  // application started. Never substitute the bot's own ID, reaction sender,
+  // office ID, or an empty fallback.
+  const customerJid=String(row?.jid||'').trim();
+  if(!/^[^@\s]+@(lid|s\.whatsapp\.net|c\.us|g\.us)$/.test(customerJid))
+    throw new Error('Customer LID/JID missing or invalid; refusing to complete without owner mapping');
   const person=row.session?.data?.person||{};
   const result=officeMatchRegistrar({
     applicationNumber:row.applicationNumber,birthDate:row.birthDate||person.birthDate||'',
-    customerJid:row.jid,
+    customerJid,
     nameBn:row.nameBn||person.nameBn||[person.firstNameBn,person.lastNameBn].filter(Boolean).join(' '),
     nameEn:row.nameEn||person.nameEn||[person.firstNameEn,person.lastNameEn].filter(Boolean).join(' '),
     officeId:row.officeId||row.session?.reviewCommand?.office?.id||'',
     officeName:row.officeLabel||row.session?.reviewCommand?.office?.name||''
   });
-  if(String(row.jid||'').endsWith('@g.us')&&String(result?.recordType||'').startsWith('skipped-'))throw new Error('Customer group membership verification pending');
-  row.officeMatchRegistered=true;row.officeMatchPolicyVersion=334;
+  if(String(result?.recordType||'').startsWith('skipped-'))
+    throw new Error('Customer owner rejected (self/bot ID or unverified group); mapping was not saved');
+  row.officeMatchRegistered=true;row.officeMatchPolicyVersion=335;
   return result;
 }
 module.exports.setOfficeMatchRegistrar = function(registrar) {
@@ -531,7 +546,7 @@ module.exports.setOfficeMatchRegistrar = function(registrar) {
   // skipped customer/group registration as successful. Never resend documents.
   let repaired=0;
   for(const row of submittedApplicationReactionMap.values()){
-    if(row.deliveryStatus!=='completed'||row.officeMatchPolicyVersion===334||Date.now()-Number(row.createdAt||0)>3*86400000)continue;
+    if(row.deliveryStatus!=='completed'||row.officeMatchPolicyVersion===335||Date.now()-Number(row.createdAt||0)>3*86400000)continue;
     try{registerSubmittedOfficeMapping(row);repaired++;}catch(error){console.warn('[V333 MAPPING REPAIR PENDING]',row.applicationNumber,error.message);}
   }
   if(repaired){persistState();console.log('[V333 COMPLETED MAPPINGS RECHECKED]',repaired);}
@@ -2168,79 +2183,9 @@ async function openPreviewAndSendScreenshot(jid, sessionKey, targetId) {
 const normalizeDigits = value => String(value || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');
 
 async function fetchUdcOtpResponseText(phone) {
-  const cleanPhone = normalizeDigits(phone);
-  const otpUrl = ['https:', '', 'api.udcsheva.com', 'sendotp.php'].join('/');
-  const res = await fetch(otpUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-    },
-    body: new URLSearchParams({ phone: cleanPhone }).toString(),
-    redirect: 'follow'
-  });
-  const html = await res.text();
-  const decoded = html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, '\n')
-    .replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-  const rawLines = decoded.split(/\r?\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const isNoise = l => /^(?:Secure OTP Sender|Secure gateway|Identity verification|Verify with a secure OTP\.?|Verify with a|secure OTP\.?|Enter your Bangladeshi mobile number to receive a one-time verification code\.?|time verification code\.?|Mobile number|11 digits|\+88|Send verification code|Protected verification.*|Your number stays private)$/i.test(l);
-  const isStatus = l => /^OTP\s*Procedure\s*Finished\s*\(HTTP\s*\d+\)$/i.test(l);
-  const filteredLines = rawLines.filter(l => !isNoise(l) && !isStatus(l));
-  const procLine = rawLines.find(l => isStatus(l)) || '';
-  const joinedAll = rawLines.join(' | ');
-
-  let toastBanner = '';
-  const tmMatch = html.match(/msgEl\.textContent\s*=\s*"((?:[^"\\]|\\.)*)"/i);
-  if (tmMatch && tmMatch[1]) {
-    try { toastBanner = JSON.parse('"' + tmMatch[1] + '"').trim(); }
-    catch (_) { toastBanner = tmMatch[1].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).trim(); }
-  }
-
-  let baseMsg = '';
-  if (toastBanner) {
-    const isOkToast = /Success:\s*OTP\s*Sent/i.test(toastBanner) || /সফল/i.test(toastBanner);
-    baseMsg = (isOkToast ? '✅ ' : '⛔ ') + toastBanner + (procLine ? '\n' + procLine : '');
-  } else if (/Success:\s*OTP\s*Sent/i.test(joinedAll)) {
-    baseMsg = '✅ সফল: OTP পাঠানো হয়েছে।' + (procLine ? '\n' + procLine : '');
-  } else if (/একই মোবাইল নম্বর সর্বোচ্চ ৫ বার|সর্বোচ্চ ৫ বার|limit\s*exceeded|max(?:imum)?\s*5|5\s*times/i.test(joinedAll)) {
-    baseMsg = filteredLines.length ? ('⛔ ' + filteredLines.slice(0, 3).join('\n') + (procLine ? '\n' + procLine : '')) : ('⛔ একই মোবাইল নম্বর সর্বোচ্চ ৫ বার ব্যবহার করতে পারবেন।' + (procLine ? '\n' + procLine : ''));
-  } else if (filteredLines.length) {
-    baseMsg = filteredLines.slice(0, 3).join('\n') + (procLine ? '\n' + procLine : '');
-  } else if (/\(HTTP\s*400\)/i.test(procLine)) {
-    baseMsg = '⛔ একই মোবাইল নম্বর সর্বোচ্চ ৫ বার ব্যবহার করতে পারবেন।\n' + procLine;
-  } else {
-    baseMsg = procLine || 'UDC থেকে কোনো রেসপন্স টেক্সট পাওয়া যায়নি';
-  }
-
-  const stMatch = baseMsg.match(/OTP\s*Procedure\s*Finished\s*\(HTTP\s*\d+\)/i);
-  const st = stMatch ? stMatch[0] : '';
-  const cleaned = baseMsg
-    .replace(/Secure\s*OTP\s*Sender/gi, ' ')
-    .replace(/Secure\s*gateway/gi, ' ')
-    .replace(/Identity\s*verification/gi, ' ')
-    .replace(/Verify\s*with\s*a\s*secure\s*OTP\.?/gi, ' ')
-    .replace(/Verify\s*with\s*a/gi, ' ')
-    .replace(/secure\s*OTP\.?/gi, ' ')
-    .replace(/Enter\s*your\s*Bangladeshi\s*mobile\s*number\s*to\s*receive\s*a\s*one-time\s*verification\s*code\.?/gi, ' ')
-    .replace(/Mobile\s*number/gi, ' ')
-    .replace(/11\s*digits/gi, ' ')
-    .replace(/\+88/g, ' ')
-    .replace(/Send\s*verification\s*code/gi, ' ')
-    .replace(/Protected\s*verification[^\r\n]*/gi, ' ')
-    .replace(/Your\s*number\s*stays\s*private/gi, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim();
-
-  const body = toastBanner ? (toastBanner + (st ? '\n' + st : '')) : (cleaned || st || 'UDC রেসপন্স পাওয়া যায়নি');
-  return '📱 নম্বর: ' + cleanPhone + '\n' + body;
+  // Direct UDC network requests from the Main Bot are disabled.
+  console.warn('[OTP] Direct UDC response fetch skipped; OTP response must come from the Extension bridge.');
+  return '';
 }
 
 function shortOtpError(error){
@@ -2257,7 +2202,7 @@ async function sendOtpForSession(session, phone) {
   // always submitted to session.sessionKey: the original verified application.
   const source=session.otpKeeperData||session.data||{};
   const applicant=source.applicant||session.data?.applicant||{};
-  await requestExtension(session.jid,'SEND_OTP',{
+  const extensionResult = await requestExtension(session.jid,'SEND_OTP',{
     sessionKey:session.sessionKey,
     phone,
     relation:applicant.relation||'OTHERS',
@@ -2270,14 +2215,10 @@ async function sendOtpForSession(session, phone) {
     fatherNameEn:source.father?.nameEn||'',
     motherNameEn:source.mother?.nameEn||''
   },45000);
-  try {
-    const udcReply = await fetchUdcOtpResponseText(phone);
-    session.lastUdcOtpResponse = udcReply;
-    return udcReply;
-  } catch (udcErr) {
-    console.warn('[V153 UDC OTP RESPONSE WARN]', udcErr?.message || udcErr);
-    return '';
-  }
+  if (!extensionResult?.ok) throw new Error(extensionResult?.error || 'BDRIS OTP Keeper request নিশ্চিত হয়নি');
+  const keeperReply = String(extensionResult.message || extensionResult.serverMessage || 'BDRIS OTP Keeper request accepted').trim();
+  session.lastUdcOtpResponse = keeperReply;
+  return keeperReply;
 }
 
 async function submitOtpAndReadResult(session, otp, beforeSubmit) {
@@ -3482,6 +3423,20 @@ async function startWhatsApp(externalSocket = null) {
         }catch(error){await send(jid,'সন্তান ক্রম পাঠানো যায়নি: '+error.message);}
         continue;
       }
+      const pending180=[...applicationSessions.values()].filter(a=>a?.jid===jid&&a.pendingParent180===true&&!['cancelled','completed'].includes(a.state));
+      const normText=text.replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const has17Brn=/\b\d{17}\b/.test(normText.replace(/[^0-9\s]/g,' '));
+      if(!reacted && pending180.length && has17Brn){
+        if(pending180.length!==1){await send(jid,'একাধিক আবেদন ১৮০-দিনের তথ্যের অপেক্ষায় আছে। সঠিক আবেদনটি নির্বাচন করা প্রয়োজন।');continue;}
+        const app=pending180[0];
+        try{
+          const result=await requestExtension(jid,'PARENT_180_DAY_REPLY',{sessionKey:app.sessionKey,value:text},25000);
+          if(result?.ok===false)throw new Error(result.error||'BDRIS ১৮০-দিনের তথ্য নেয়নি');
+          app.pendingParent180=false;applicationSessions.set(app.sessionKey,app);persistState();
+          await send(jid,'✅ নতুন পিতা/মাতার তথ্য BDRIS-এ পাঠানো হয়েছে। ভেরিফাই ও পরবর্তী ধাপ যাচাই হচ্ছে।');
+        }catch(error){await send(jid,'১৮০-দিনের তথ্য পাঠানো যায়নি: '+error.message);}
+        continue;
+      }
       // V290: the inner V153 authorization gate must recognize the same office
       // shortcuts that the MAIN ROUTER already routes here. Otherwise /৯/ and
       // /৯/৩ are silently dropped before the numericOfficeShortcut handler.
@@ -3739,9 +3694,12 @@ async function startWhatsApp(externalSocket = null) {
         // V138 behaviour: the moment the format arrives, open the document intake.
         // Parsing may continue, but images sent immediately afterwards belong to this application.
         session.raw=text;session.preReviewDocuments=true;session.collageEligible=true;
-        session.jid=jid;session.formatReceivedAt=session.formatReceivedAt||Date.now();session.formatDob=formatVerdict.dobRaw||'';session.formatRegexMatch=formatVerdict.matched||{};session.formatRecognition='strong-regex';session.formatRecognitionReason=formatVerdict.reason;delete session.formatIntakeError;updateFormatIntake(session,'parsing',{recognition:'strong-regex',recognitionReason:formatVerdict.reason});
+        session.jid=jid;session.formatReceivedAt=Date.now();session.formatAcknowledgedAt=0;session.formatDob=formatVerdict.dobRaw||'';session.formatRegexMatch=formatVerdict.matched||{};session.formatRecognition='strong-regex';session.formatRecognitionReason=formatVerdict.reason;delete session.formatIntakeError;updateFormatIntake(session,'parsing',{recognition:'strong-regex',recognitionReason:formatVerdict.reason});
         session.state='collecting-documents';session.parserPending=true;sessions.set(jid,session);persistState();
-        await send(jid,'📋 ফরম্যাট ✓');
+        const formatAck=await send(jid,'📋 ফরম্যাট ✓');
+        if(!formatAck?.key?.id)throw new Error('ফরম্যাট গ্রহণের কনফার্মেশন WhatsApp-এ পাঠানো নিশ্চিত হয়নি');
+        session.formatAcknowledgedAt=Date.now();sessions.set(jid,session);persistState();
+        console.log('[V153 FORMAT ACKNOWLEDGED]',JSON.stringify({chat:jid,messageId:formatAck.key.id,at:session.formatAcknowledgedAt}));
         try{
           const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
           if(parsed.fallback) await send(jid,'⚠️ Rules');

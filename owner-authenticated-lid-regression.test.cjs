@@ -1,0 +1,31 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const s=fs.readFileSync('C:/projacts/whatsapp-forward-bot-baileys/index.js','utf8');
+function get(n){const a=s.indexOf((n==='isAuthenticatedBotOwnerSocket'?'async function ':'function ')+n+'(');if(a<0)throw Error('missing '+n);const b=s.indexOf('\n}',a);return s.slice(a,b+2);}
+(async()=>{
+const lid='123456789012345@lid';
+const sandbox={BOT_OWNER_PHONE:'+8801331167629',client:{sock:{user:{id:lid}},getContactById:async id=>({phone:id===lid?'8801331167629':''}),lidToPhone:new Map()},unifiedPlatformBridge:{normalizePhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('0')&&d.length===11)d='88'+d;else if(d.length===10&&d.startsWith('1'))d='880'+d;return /^8801[3-9]\d{8}$/.test(d)?'+'+d:'';}}};
+vm.runInNewContext(get('centralPhoneFromJid')+';'+get('isAuthenticatedBotOwnerSocket')+';this.verify=isAuthenticatedBotOwnerSocket;',sandbox);
+assert.equal(await sandbox.verify(),true,'authenticated socket LID must resolve through verified contact mapping');
+sandbox.client.getContactById=async()=>({phone:'8801999999999'});
+assert.equal(await sandbox.verify(),false,'non-owner socket must not bypass');
+sandbox.client.getContactById=async()=>({phone:''});
+assert.equal(await sandbox.verify(),false,'unmapped LID must be denied');
+const fallback={BOT_OWNER_PHONE:'+8801331167629',client:{sock:{user:{id:'8801999999999@s.whatsapp.net'}},user:{id:'8801999999999@s.whatsapp.net'},lidToPhone:new Map(),getContactById:async id=>({phone:id===lid?'8801331167629':''})},trustedOwnerLids:new Set(),unifiedPlatformBridge:{normalizePhone(v){let d=String(v||'').replace(/\D/g,'');if(d.startsWith('0')&&d.length===11)d='88'+d;else if(d.length===10&&d.startsWith('1'))d='880'+d;return /^8801[3-9]\d{8}$/.test(d)?'+'+d:'';}}};
+vm.runInNewContext(get('centralPhoneFromJid')+';'+get('isAuthenticatedBotOwnerSocket')+';this.verify=isAuthenticatedBotOwnerSocket;',fallback);
+assert.equal(await fallback.verify({fromMe:true,from:lid}),true,'fromMe self-LID maps to configured owner even when socket user has no LID field');
+assert.equal(fallback.trustedOwnerLids.has(lid),true,'verified owner LID is retained for V153 billing callback');
+assert.equal(await fallback.verify({fromMe:false,from:lid}),false,'external message cannot use owner LID bypass');
+assert.equal(await fallback.verify({fromMe:true,from:lid,botGenerated:true}),false,'bot-generated message cannot establish owner trust');
+const groupFallback={BOT_OWNER_PHONE:'+8801331167629',client:{sock:{user:{id:'8801999999999@s.whatsapp.net'}},lidToPhone:new Map(),getContactById:async id=>({phone:id===lid?'8801331167629':''})},trustedOwnerLids:new Set(),unifiedPlatformBridge:sandbox.unifiedPlatformBridge};
+vm.runInNewContext(get('centralPhoneFromJid')+';'+get('isAuthenticatedBotOwnerSocket')+';this.verify=isAuthenticatedBotOwnerSocket;',groupFallback);
+assert.equal(await groupFallback.verify({fromMe:true,from:'120363430784955971@g.us',author:lid,raw:{key:{fromMe:true,remoteJid:'120363430784955971@g.us',participant:lid}}}),true,'group fromMe message must authenticate its participant LID, not the group JID');
+assert.equal(await groupFallback.verify({fromMe:false,from:'120363430784955971@g.us',author:lid,raw:{key:{fromMe:false,remoteJid:'120363430784955971@g.us',participant:lid}}}),false,'external group participant must not inherit owner trust');
+const main=fs.readFileSync('C:/projacts/whatsapp-forward-bot-baileys/index.js','utf8');
+const engine=fs.readFileSync('C:/projacts/whatsapp-forward-bot-baileys/V153-Engine/src/index.js','utf8');
+assert(main.includes('payload.ownerBypassVerified === true'),'master accepts only session-scoped authenticated owner proof');
+assert(engine.includes('message.__ownerBypassVerified === true')&&engine.includes('session.ownerBypassVerified = true'),'V153 stores owner proof on the originating session');
+assert(engine.includes('ownerBypassVerified: session?.ownerBypassVerified === true'),'V153 passes owner proof to reserve/settle callbacks');
+console.log('PASS: group participant LID verification and session-scoped V153 wallet bypass');
+console.log('PASS: verified fromMe self-LID fallback; external and bot-generated messages denied');
+console.log('PASS: authenticated owner LID resolves; non-owner and unmapped LID denied');
+})().catch(e=>{console.error(e);process.exit(1)});

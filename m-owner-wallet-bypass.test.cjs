@@ -1,0 +1,12 @@
+const fs=require('fs'),assert=require('assert');
+const f='C:/projacts/whatsapp-forward-bot-baileys/index.js';
+const s=fs.readFileSync(f,'utf8');
+assert(s.includes("ownerTrustedAtStart: await isTrustedBotOwnAccountMessage(m)"),'owner trust captured at /m start');
+assert(s.includes("fromMe:session?.ownerTrustedAtStart===true"),'deferred /m restores trusted fromMe');
+assert(s.includes("raw:{key:{fromMe:session?.ownerTrustedAtStart===true}}"),'raw Baileys flag restored');
+assert(s.includes("async function isAuthenticatedBotOwnerSocket(message = null)"),'async authenticated socket verification');
+assert(s.includes("await client.getContactById(value)"),'opaque authenticated LID resolved using verified Baileys contact mapping');
+assert(s.includes("const ownerSocketVerified = await isAuthenticatedBotOwnerSocket();"),'V153 billing awaits authenticated socket verification');
+assert(s.includes('(ownLid && jid===ownLid)'), 'V153 billing matches live authenticated LID');
+assert(s.includes("if(!hold?.reservationKey)return {ok:true,skipped:true};"),'owner bypass settlement no-op');
+console.log('PASS: owner /m trust capture, authenticated LID resolution, V153 bypass and settlement checks');

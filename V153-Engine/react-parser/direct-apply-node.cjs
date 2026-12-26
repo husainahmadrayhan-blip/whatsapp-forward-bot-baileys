@@ -176,21 +176,22 @@ function appParams(r, phone) {
   const p = r.data?.person || {};
   const f = r.data?.father || {};
   const m = r.data?.mother || {};
-  const year = Number(String(p.birthDate || '').split(/[/-]/).pop());
-  const isChild = year && year >= 2008;
+  const applicant = r.data?.applicant || {};
+  const personNameBn = [p.firstNameBn, p.lastNameBn].map(x => String(x || '').trim()).filter(Boolean).join(' ');
+  const personNameEn = [p.firstNameEn, p.lastNameEn].map(x => String(x || '').trim()).filter(Boolean).join(' ');
+  const birthYear = Number(String(p.birthDate || '').split(/[/-]/).pop());
+  const inferredRelation = birthYear && birthYear >= 2008 ? 'OTHERS' : 'SELF';
+  const relation = String(applicant.relation || inferredRelation).trim().toUpperCase();
   return {
     appType: 'BIRTH_REGISTRATION_APPLICATION',
     phone,
-    relation: isChild ? 'OTHERS' : 'SELF',
-    applicantName: isChild
-      ? 'MST NIPA AKTER'
-      : [p.firstNameEn, p.lastNameEn].map(x => String(x || '').trim()).filter(Boolean).join(' ') ||
-        [p.firstNameBn, p.lastNameBn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
-    applicantBrn: isChild ? '19875919471036920' : '',
-    applicantDob: isChild ? '10/08/1987' : '',
+    relation,
+    applicantName: String(applicant.name || applicant.nameEn || (relation === 'SELF' ? personNameEn : '')).trim(),
+    applicantBrn: String(applicant.brn || applicant.birthRegistrationNumber || '').trim(),
+    applicantDob: String(applicant.dob || applicant.birthDate || '').trim(),
     officeAddressType: r.officeAddressType || 'PERMANENT',
-    personNameBn: [p.firstNameBn, p.lastNameBn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
-    personNameEn: [p.firstNameEn, p.lastNameEn].map(x => String(x || '').trim()).filter(Boolean).join(' '),
+    personNameBn,
+    personNameEn,
     fatherNameEn: String(f.nameEn || '').trim(),
     motherNameEn: String(m.nameEn || '').trim()
   };
@@ -429,11 +430,17 @@ async function sendOtp(id, rawPhone) {
   const phoneLocal = localPhone(rawPhone);
   const params = appParams(r, phoneIntl);
   recordStep(r, 'OTP_SEND', `${phoneLocal} à¦¨à¦®à§à¦¬à¦°à§‡ OTP à¦…à¦¨à§à¦°à§‹à¦§ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à¦šà§à¦›à§‡`);
+  // React Direct Apply uses the same per-application BDRIS CSRF/session-cookie
+  // OTP path as the WhatsApp Bot. Create or reuse its linked Keeper automatically;
+  // users must not need to run the manual "/otp keper" command.
+  recordStep(r, 'OTP_KEEPER_PREPARE', 'Preparing linked BDRIS CSRF OTP Keeper for this application');
+  const keeper = await manager.createManualOtpKeeper({ sessionKey: id });
+  if (!keeper?.ok) throw Object.assign(new Error('এই আবেদনের OTP Keeper প্রস্তুত হয়নি'), { statusCode: 503 });
   const otpRes = await manager.sendOtp({
     sessionKey: id,
     phone: phoneLocal,
     otpContext: params,
-    csrfTokenMode: false
+    csrfTokenMode: true
   });
   r.phone = phoneIntl;
   r.localPhone = phoneLocal;

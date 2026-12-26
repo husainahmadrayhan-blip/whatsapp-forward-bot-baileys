@@ -71,15 +71,19 @@ acquireLauncherLock();
 process.on('exit', releaseLauncherLock);
 
 const parserDir = path.join(root, 'V153-Engine', 'react-parser');
+const platformDir = path.join(root, '..', 'unified-service-platform');
 const services = [
   { name: 'Tailscale Funnel Monitor', cwd: parserDir, command: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(parserDir, 'START-TAILSCALE-PARSER-AUTO.ps1')], env: {} },
-  { name: 'Make Server :3000', port: 3000, cwd: path.join(root, 'Make-Server'), command: 'node', args: ['index.js'], env: { PORT: '3000' } },
-  { name: 'Original Make Server :3001', port: 3001, cwd: path.join(root, 'Make-Original-Server'), command: 'node', args: ['index.js'], env: { PORT: '3001' } },
+  { name: 'Make Server :3000', port: 3000, cwd: path.join(root, 'Make-Server'), command: 'node', args: ['index.js'], env: { PORT: '3000', HOST: '127.0.0.1' } },
+  { name: 'Unified Platform :3400', port: 3400, cwd: platformDir, command: process.env.PYTHON || 'python', args: ['server.py'], env: { HOST: '127.0.0.1', PORT: '3400', PLATFORM_DB: path.join(platformDir, 'data', 'platform.sqlite3') } },
+  { name: 'Unified Secure Gateway :3401', port: 3401, cwd: platformDir, command: process.execPath, args: ['gateway.js'], env: { PLATFORM_GATEWAY_HOST: '127.0.0.1', PLATFORM_GATEWAY_PORT: '3401', PLATFORM_AUTH_ORIGIN: 'http://127.0.0.1:3400' } },
+  { name: 'Unified Glass Dashboard :8080', port: 8080, cwd: path.join(root, 'Unified-Dashboard'), command: process.execPath, args: ['server.js'], env: { UNIFIED_DASHBOARD_PORT: '8080', UNIFIED_DASHBOARD_HOST: '127.0.0.1' } },
   { name: 'V5.6 Master WhatsApp Bot', port: 8791, cwd: root, command: process.execPath, args: ['index.js'], env: {
     BDRIS_AUTOFILL_URL: 'http://127.0.0.1:3000',
-    BDRIS_ORIGINAL_URL: 'http://127.0.0.1:3001',
-    BRIDGE_PORT: '8791', DASHBOARD_PORT: '8792',
-    TAILSCALE_REVIEW_HTTPS_PORT: '10000'
+    BDRIS_ORIGINAL_URL: 'http://127.0.0.1:3000',
+    BRIDGE_PORT: '8791', DISABLE_DASHBOARD_GATEWAY: '1',
+    TAILSCALE_REVIEW_HTTPS_PORT: '10000',
+    TAILSCALE_REVIEW_BASE_URL: 'https://desktop-18jqpvf.tail3c7dea.ts.net:10000'
   }}
 ];
 function listening(port) {
@@ -114,6 +118,7 @@ function launch(item) {
     await new Promise(r => setTimeout(r, 900));
   }
   writeLog('DEV', 'INFO', 'All-in-one launcher active. Parser: http://127.0.0.1:62829/index.html?v=337');
+  writeLog('DEV', 'INFO', 'Unified Platform: http://127.0.0.1:3400/platform/ | Secure Gateway: 127.0.0.1:3401');
   writeLog('DEV', 'INFO', 'All child stdout/stderr is captured in this terminal and logs/dev-live.log.');
   writeLog('DEV', 'INFO', 'Ctrl+C stops only child processes started by this launcher.');
 })();

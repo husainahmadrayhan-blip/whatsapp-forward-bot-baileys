@@ -19,6 +19,6 @@ assert result["mother"]["nameBn"] == "রহিমা খাতুন", result
 assert assist._label_match("পিতার বাংলা নাম") == "father.nameBn"
 assert meta["pydantic"] is True, meta
 assert meta["rapidfuzz"] is True, meta
-assert meta["onnxruntime"] is True, meta
+assert meta["onnxruntime"] is False, meta  # Runtime remains intentionally unloaded in the lightweight path
 print("LOCAL RULES HYBRID SMOKE PASS")
 print(json.dumps(meta, ensure_ascii=False))

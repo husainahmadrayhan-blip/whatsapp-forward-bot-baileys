@@ -31,6 +31,7 @@ const proxiedSocket = {
 const masterTransport = { sock: proxiedSocket, _rememberBotOutbound: message => message };
 
 engine.setFormatMatchRegistrar(payload => hostCall('formatMatch', [payload]));
+engine.setWalletBillingRegistrar(payload => hostCall('walletBilling', [payload]));
 
 const METHODS = new Set([
   'handleIncomingRaw', 'shouldOwnRawMessage', 'handleIncomingReactionEntries',

@@ -364,45 +364,14 @@ class BdrisSession {
 
   // ------------------------------------------------------- Stage B: OTP send --
   async sendOtp(params = {}) {
-    if (!params || typeof params !== 'object' || Array.isArray(params)) {
-      throw new BdrisApiError(ERR.INVALID_APPLICATION_DATA, 'OTP send params required');
-    }
-    this._log('log', 'stage B: otp send', `fields=${Object.keys(params).length}`);
-    // Captured BDRIS request contract: POST /api/otp/sent?<appType/phone>
-    // with the remaining application fields as URL-encoded form data.
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-      if (key === 'phone' || value === undefined || value === null) continue;
-      query.set(key, String(value));
-    }
-    const phone = params.phone;
-    if (phone !== undefined && phone !== null && String(phone)) query.set('phone', String(phone));
-    const bodyParams = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-      if (key === 'phone' || value === undefined || value === null) continue;
-      bodyParams.set(key, String(value));
-    }
-    const headers = {
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      'client': 'bris',
-      'X-Requested-With': 'XMLHttpRequest',
+    // UDC_OTP_DISABLED_KEEPER_30M
+    return {
+      ok: true,
+      skippedExternalOtp: true,
+      keeperMode: '30m',
+      routedVia: 'keeper-30m'
     };
-    if (this.csrf) headers['X-CSRF-TOKEN'] = this.csrf;
-    const path = `/api/otp/sent?${query.toString()}`;
-    const { status, isJson, text } = await this._request('POST', path, {
-      headers, body: bodyParams.toString(),
-    });
-    let data = null;
-    if (isJson) { try { data = JSON.parse(text); } catch (_) {} }
-    const ok = status >= 200 && status < 300 && !(data && (data.error || data.success === false));
-    if (!ok) {
-      throw new BdrisApiError(ERR.OTP_SEND_FAILED, `OTP send failed (HTTP ${status})`,
-        (data && data.error) || text.slice(0, 300));
-    }
-    this.stages.otpSent = { at: new Date().toISOString(), status };
-    return { ok: true, status, response: data || undefined };
   }
-
   // -------------------------------------------------- Stage C: OTP verify ----
   async verifyOtp(otp, params = {}) {
     const otpValue = String(otp || '').trim();

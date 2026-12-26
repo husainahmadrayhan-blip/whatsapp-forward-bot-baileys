@@ -527,6 +527,13 @@ async function handleBridgeCommand(command) {
     if(!tabId)throw new Error('এই আবেদনের BDRIS tab পাওয়া যায়নি');
     return await chrome.tabs.sendMessage(tabId,{type:'BDRIS_CHILD_ORDER_REPLY',sessionKey:info.sessionKey,value:info.value});
   }
+  if(command.action==='PARENT_180_DAY_REPLY') {
+    const info=command.data||{};
+    let tabId=sessionTabs.get(info.sessionKey)||0;
+    if(!tabId){const saved=await chrome.storage.session.get(`sessionTab_${info.sessionKey}`);tabId=saved[`sessionTab_${info.sessionKey}`]||0;}
+    if(!tabId)throw new Error('এই আবেদনের BDRIS tab পাওয়া যায়নি');
+    return await chrome.tabs.sendMessage(tabId,{type:'BDRIS_PARENT_180_DAY_REPLY',sessionKey:info.sessionKey,value:info.value ?? info.payload ?? info.text});
+  }
   if (command.action === "CREATE_MANUAL_OTP_KEEPER") {
     const info=command.data||{};
     if(!info.sessionKey) throw new Error("OTP Keeper session key পাওয়া যায়নি");
@@ -852,78 +859,18 @@ async function captureUdcDisplayShotAndText(digits) {
 }
 
   if (command.action === "SEND_OTP") {
+    // UDC_OTP_DISABLED_KEEPER_30M: external fetch is disabled in this extension copy.
     const info = command.data || {};
-    const digits = String(info.phone || "").replace(/\D/g, "");
-    if (!/^01[3-9]\d{8}$/.test(digits)) {
-      throw new Error("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর পাওয়া যায়নি");
-    }
-    const endpoint = "https://" + "api.udcsheva.com" + "/" + "sendotp.php";
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7500);
-    let response, responseText;
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html, */*" },
-        body: new URLSearchParams({ phone: digits }).toString(),
-        credentials: "include",
-        cache: "no-store",
-        redirect: "follow",
-        signal: controller.signal
-      });
-      responseText = await response.text();
-    } catch (err) {
-      const cap = await captureUdcDisplayShotAndText(digits);
-      if (cap.screenshot || cap.displayText) {
-        return {
-          ok: false,
-          code: /limit|exceed|সীমা|লিমিট|সর্বোচ্চ|ব্যবহার করতে পারবেন/i.test(cap.displayText) ? "OTP_LIMIT" : "OTP_UNCONFIRMED",
-          directUdc: true,
-          otpKeeper: false,
-          httpStatus: 0,
-          responseText: cap.displayText,
-          message: cap.displayText || "UDC ডিসপ্লে থেকে তথ্য পাওয়া গেছে",
-          screenshot: cap.screenshot
-        };
-      }
-      throw new Error(err?.name === "AbortError" ? "দ্রুত টাইমআউট: OTP সার্ভার সাড়া দিতে দেরি করছে" : ("UDC সংযোগ সমস্যা: " + (err?.message || "network error")));
-    } finally {
-      clearTimeout(timer);
-    }
-    const normalized = extractUdcErrorOnly(responseText, response.status);
-    const limitPattern = /(?:একই মোবাইল|সর্বোচ্চ|ব্যবহার করতে পারবেন|limit|exceed|too many|maximum|সীমা|লিমিট)/i;
-    const isLimit = limitPattern.test(normalized) || limitPattern.test(responseText);
-    const successPattern = /OTP\s*(?:sent|send).*?(?:success|perfect)|OTP Sent Perfectly|Message has been sent|sent successfully|successfully sent|কোড পাঠানো হয়েছে|ওটিপি পাঠানো হয়েছে/i;
-    const failurePattern = /invalid|failed|failure|error|not sent|blocked|denied|ব্যর্থ|পাঠানো হয়নি|পাঠানো যায়নি|পাঠানো যায়নি|বন্ধ রয়েছে/i;
-    const accepted = response.ok && !isLimit && !failurePattern.test(normalized || responseText) && (successPattern.test(normalized) || successPattern.test(responseText) || Boolean(normalized));
-    if (isLimit || !accepted) {
-      const cap = await captureUdcDisplayShotAndText(digits);
-      const msg = cap.displayText || normalized || (isLimit ? "এই মোবাইল নম্বরে OTP পাঠানোর সর্বোচ্চ সীমা শেষ হয়েছে।" : ("UDC অনুরোধ ব্যর্থ (HTTP " + response.status + ")"));
-      return {
-        ok: false,
-        code: isLimit ? "OTP_LIMIT" : "OTP_UNCONFIRMED",
-        directUdc: true,
-        otpKeeper: false,
-        httpStatus: response.status,
-        responseText: msg,
-        message: msg,
-        screenshot: cap.screenshot
-      };
-    }
-    const cap = await captureUdcDisplayShotAndText(digits);
-    const extra = cap.displayText && !successPattern.test(cap.displayText) ? (" • " + cap.displayText.slice(0, 180)) : "";
-    return {
-      ok: true,
-      otpProvider: "udcsheva",
-      directUdc: true,
-      otpKeeper: false,
-      httpStatus: response.status,
-      responseText: cap.displayText || normalized,
-      message: "লিমিট নাই" + extra,
-      screenshot: cap.screenshot
-    };
+    const digits = String(info.phone || '').replace(/\D/g, '');
+    if (!/^01[3-9]\d{8}$/.test(digits)) throw new Error('Invalid Bangladesh mobile number');
+    const sessionKey = String(info.sessionKey || '');
+    const keeperKey = sessionKey ? sessionKeeperKey(sessionKey) : '';
+    const saved = keeperKey ? await chrome.storage.session.get([keeperKey, ACTIVE_KEEPER_SESSION_KEY]) : {};
+    const keeper = saved?.[keeperKey] || null;
+    if (!keeper?.tabId) return { ok:false, code:'OTP_KEEPER_REQUIRED', directUdc:false, otpKeeper:true, message:'UDC API disabled; 30-minute OTP Keeper session is not ready' };
+    chrome.alarms.create('bdris-otp-session-refresh', { periodInMinutes: 30 });
+    return { ok:true, directUdc:false, otpKeeper:true, keeperTabId:keeper.tabId, refreshMinutes:30, message:'30-minute OTP Keeper session is active' };
   }
-
   if (command.action === "PREPARE_OTP_SCREENSHOT") {
     const info=command.data||{};
     let tabId=sessionTabs.get(info.sessionKey);

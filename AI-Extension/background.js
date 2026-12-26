@@ -862,35 +862,27 @@ async function handleBridgeCommand(command) {
   }
   if (command.action === "SEND_OTP") {
     const info = command.data || {};
-    // Primary API first. Fall back to the per-application BDRIS Keeper only
-    // when the provider returns an explicit failure, never on an ambiguous
-    // timeout/network error that could produce duplicate SMS delivery.
-    const primary = await sendOtpViaPrimaryApi(info.phone);
-    if (primary.ok) return { ok:true, otpProvider:"udcsheva", message:primary.message };
-    if (!primary.definiteFailure) throw new Error(primary.error + ". OTP Keeper fallback হয়নি যাতে একই নম্বরে duplicate OTP না যায়; status যাচাই করে আবার চেষ্টা করুন।");
-    console.warn("[BDRIS OTP] Primary API definite failure; using existing OTP Keeper:", primary.error);
-    // Request OTP only from the completed, per-application keeper clone.
+    const digits = String(info.phone || "").replace(/\D/g, "");
+    if (!/^01[3-9]\d{8}$/.test(digits)) throw new Error("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন");
+    // Keeper-only mode: do not call api.udcsheva.com from the Extension.
     const keeper=(await chrome.storage.session.get(sessionKeeperKey(info.sessionKey)))[sessionKeeperKey(info.sessionKey)];
     const tabId=keeper?.tabId;
-    if(!tabId) throw new Error("Primary OTP API ব্যর্থ হয়েছে এবং এই আবেদনের প্রস্তুত OTP keeper পাওয়া যায়নি");
-    let lastError="OTP keeper session ready নয়";
+    if(!tabId) throw new Error("এই আবেদনের ৩০-মিনিটের BDRIS OTP Keeper পাওয়া যায়নি; আগে Keeper প্রস্তুত করুন");
+    let lastError="OTP Keeper session ready নয়";
     for(let attempt=0;attempt<25;attempt++){
       let result;
       try{
         result=await chrome.tabs.sendMessage(tabId,{
-          type:"BDRIS_ACTION",action:"SEND_OTP",value:info.phone,otpContext:info
+          type:"BDRIS_ACTION",action:"SEND_OTP",value:digits,otpContext:info,csrfTokenMode:true
         });
       }catch(error){lastError=error.message||lastError;await new Promise(resolve=>setTimeout(resolve,600));continue;}
-      if(result?.ok)return {...result,otpKeeper:true,keeperTabId:tabId,primaryApiFallback:true,primaryApiError:primary.error};
+      if(result?.ok)return {...result,otpKeeper:true,keeperTabId:tabId,otpProvider:"bdris-keeper"};
       lastError=result?.error||lastError;
-      // Once BDRIS answered, the attempt is final. Retrying could send
-      // multiple SMSs or leave the previous number appearing active.
       if(result?.serverMessage||result?.httpStatus||/OTP_LIMIT|OTP_UNCONFIRMED|সঠিক মোবাইল নম্বর/i.test(lastError))throw new Error(lastError);
       await new Promise(resolve=>setTimeout(resolve,600));
     }
-    throw new Error("Primary API ব্যর্থ ("+primary.error+") এবং OTP Keeper থেকেও OTP পাঠানো যায়নি: "+lastError);
-  }
-  if (command.action === "PREPARE_OTP_SCREENSHOT") {
+    throw new Error("BDRIS OTP Keeper থেকে OTP request নিশ্চিত হয়নি: "+lastError);
+  }  if (command.action === "PREPARE_OTP_SCREENSHOT") {
     const info=command.data||{};
     let tabId=sessionTabs.get(info.sessionKey);
     if(!tabId){const saved=await chrome.storage.session.get(`sessionTab_${info.sessionKey}`);tabId=saved[`sessionTab_${info.sessionKey}`];}

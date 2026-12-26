@@ -1,0 +1,258 @@
+[
+  {
+    "bn": "বরগুনা",
+    "en": "BARGUNA"
+  },
+  {
+    "bn": "বরিশাল",
+    "en": "BARISHAL"
+  },
+  {
+    "bn": "ভোলা",
+    "en": "BHOLA"
+  },
+  {
+    "bn": "ঝালকাঠী",
+    "en": "JHALAKATI"
+  },
+  {
+    "bn": "পটুয়াখালী",
+    "en": "PATUAKHALI"
+  },
+  {
+    "bn": "পিরোজপুর",
+    "en": "PIROJPUR"
+  },
+  {
+    "bn": "বান্দরবান",
+    "en": "BANDARBAN"
+  },
+  {
+    "bn": "ব্রাহ্মণবাড়িয়া",
+    "en": "BRAHMANBARIA"
+  },
+  {
+    "bn": "চাঁদপুর",
+    "en": "CHANDPUR"
+  },
+  {
+    "bn": "চট্টগ্রাম",
+    "en": "CHATTOGRAM"
+  },
+  {
+    "bn": "কক্সবাজার",
+    "en": "COX'S BAZAR"
+  },
+  {
+    "bn": "কুমিল্লা",
+    "en": "CUMILLA"
+  },
+  {
+    "bn": "ফেনী",
+    "en": "FENI"
+  },
+  {
+    "bn": "খাগড়াছড়ি",
+    "en": "KHAGRACHHARI"
+  },
+  {
+    "bn": "লক্ষ্মীপুর",
+    "en": "LAKSHMIPUR"
+  },
+  {
+    "bn": "নোয়াখালী",
+    "en": "NOAKHALI"
+  },
+  {
+    "bn": "রাঙ্গামাটি",
+    "en": "RANGAMATI"
+  },
+  {
+    "bn": "ঢাকা",
+    "en": "DHAKA"
+  },
+  {
+    "bn": "ফরিদপুর",
+    "en": "FARIDPUR"
+  },
+  {
+    "bn": "গাজীপুর",
+    "en": "GAZIPUR"
+  },
+  {
+    "bn": "গোপালগঞ্জ",
+    "en": "GOPALGANJ"
+  },
+  {
+    "bn": "কিশোরগঞ্জ",
+    "en": "KISHOREGANJ"
+  },
+  {
+    "bn": "মাদারীপুর",
+    "en": "MADARIPUR"
+  },
+  {
+    "bn": "মানিকগঞ্জ",
+    "en": "MANIKGANJ"
+  },
+  {
+    "bn": "মুন্সিগঞ্জ",
+    "en": "MUNSHIGANJ"
+  },
+  {
+    "bn": "নারায়ণগঞ্জ",
+    "en": "NARAYANGANJ"
+  },
+  {
+    "bn": "নরসিংদী",
+    "en": "NARSINGDI"
+  },
+  {
+    "bn": "রাজবাড়ী",
+    "en": "RAJBARI"
+  },
+  {
+    "bn": "শরীয়তপুর",
+    "en": "SHARIATPUR"
+  },
+  {
+    "bn": "টাঙ্গাইল",
+    "en": "TANGAIL"
+  },
+  {
+    "bn": "বাগেরহাট",
+    "en": "BAGERHAT"
+  },
+  {
+    "bn": "চুয়াডাঙ্গা",
+    "en": "CHUADANGA"
+  },
+  {
+    "bn": "যশোর",
+    "en": "JASHORE"
+  },
+  {
+    "bn": "ঝিনাইদহ",
+    "en": "JHENAIDAH"
+  },
+  {
+    "bn": "খুলনা",
+    "en": "KHULNA"
+  },
+  {
+    "bn": "কুষ্টিয়া",
+    "en": "KUSHTIA"
+  },
+  {
+    "bn": "মাগুরা",
+    "en": "MAGURA"
+  },
+  {
+    "bn": "মেহেরপুর",
+    "en": "MEHERPUR"
+  },
+  {
+    "bn": "নড়াইল",
+    "en": "NARAIL"
+  },
+  {
+    "bn": "সাতক্ষীরা",
+    "en": "SATKHIRA"
+  },
+  {
+    "bn": "জামালপুর",
+    "en": "JAMALPUR"
+  },
+  {
+    "bn": "ময়মনসিংহ",
+    "en": "MYMENSINGH"
+  },
+  {
+    "bn": "নেত্রকোণা",
+    "en": "NETROKONA"
+  },
+  {
+    "bn": "শেরপুর",
+    "en": "SHERPUR"
+  },
+  {
+    "bn": "বগুড়া",
+    "en": "BOGURA"
+  },
+  {
+    "bn": "চাঁপাইনবাবগঞ্জ",
+    "en": "CHAPAINAWABGANJ"
+  },
+  {
+    "bn": "জয়পুরহাট",
+    "en": "JOYPURHAT"
+  },
+  {
+    "bn": "নওগাঁ",
+    "en": "NAOGAON"
+  },
+  {
+    "bn": "নাটোর",
+    "en": "NATORE"
+  },
+  {
+    "bn": "পাবনা",
+    "en": "PABNA"
+  },
+  {
+    "bn": "রাজশাহী",
+    "en": "RAJSHAHI"
+  },
+  {
+    "bn": "সিরাজগঞ্জ",
+    "en": "SIRAJGANJ"
+  },
+  {
+    "bn": "দিনাজপুর",
+    "en": "DINAJPUR"
+  },
+  {
+    "bn": "গাইবান্ধা",
+    "en": "GAIBANDHA"
+  },
+  {
+    "bn": "কুড়িগ্রাম",
+    "en": "KURIGRAM"
+  },
+  {
+    "bn": "লালমনিরহাট",
+    "en": "LALMONIRHAT"
+  },
+  {
+    "bn": "নীলফামারী",
+    "en": "NILPHAMARI"
+  },
+  {
+    "bn": "পঞ্চগড়",
+    "en": "PANCHAGARH"
+  },
+  {
+    "bn": "রংপুর",
+    "en": "RANGPUR"
+  },
+  {
+    "bn": "ঠাকুরগাঁও",
+    "en": "THAKURGAON"
+  },
+  {
+    "bn": "হবিগঞ্জ",
+    "en": "HABIGANJ"
+  },
+  {
+    "bn": "মৌলভীবাজার",
+    "en": "MOULVIBAZAR"
+  },
+  {
+    "bn": "সুনামগঞ্জ",
+    "en": "SUNAMGANJ"
+  },
+  {
+    "bn": "সিলেট",
+    "en": "SYLHET"
+  }
+]

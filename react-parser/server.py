@@ -817,6 +817,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, {'names':_load_office_name_overrides()})
         elif path == '/api/offices/custom':
             self.respond(200, {'offices':_load_custom_offices()})
+        elif path == '/api/geo/catalog':
+            catalog=[]
+            for div,district in DISTRICTS:
+                selected=address_tree(district['id'])
+                if selected:catalog.append({'id':district['id'],'name':district['nameBn'].strip(),'division':div['nameBn'].strip(),'upazilas':selected.get('upazilas',[])})
+            self.respond(200, {'districts':catalog,'count':len(catalog)})
         elif path == '/api/geo/districts':
             self.respond(200, {'districts':[{'id':d['id'],'name':d['nameBn'].strip(),'division':div['nameBn'].strip()} for div,d in DISTRICTS]})
         elif path == '/api/geo/tree':

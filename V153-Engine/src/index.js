@@ -134,6 +134,12 @@ const officeFormatDocumentReactionConsumed = new Map();
 function officeFormatDocumentReactionKey(chatJid, messageId) {
   return `${String(chatJid || '')}::${String(messageId || '')}`;
 }
+function closeOfficeDocumentIntake(jid,session){
+  if(session)session.documentIntakeOpen=false;
+  for(const [key,row] of officeFormatDocumentReactionMap){
+    if(String(row.jid||row.message?.key?.remoteJid||'')===String(jid||''))officeFormatDocumentReactionMap.delete(key);
+  }
+}
 const submittedApplicationReactionMap = new Map();
 let socket;
 let whatsappStarting = false;
@@ -224,18 +230,107 @@ function formatCircledSerial(num) {
   const n = Math.max(1, Number(num) || 1);
   return String(n).split('').map(ch => CIRCLED_DIGITS[Number(ch)] || ch).join('');
 }
-function recordUserV153Success(userJid, sessionKey) {
-  const key = String(userJid || '').trim();
-  if (!key) return { count: 0, badge: '' };
-  const sk = String(sessionKey || '').trim();
-  const prevEntry = userV153SuccessCounts.get(key) || { count: 0, countedSessionKeys: [] };
-  if (sk && Array.isArray(prevEntry.countedSessionKeys) && prevEntry.countedSessionKeys.includes(sk)) {
-    return { count: prevEntry.count, badge: formatCircledSerial(prevEntry.count) };
+function dhaka3AmCycleKey(ts = Date.now()) {
+  // Bangladesh time is UTC+6. A cycle starting at 03:00 AM Dhaka time is 21:00 UTC the previous day.
+  const shifted = new Date(Number(ts) + 6 * 3600000 - 3 * 3600000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function normalizeOfficeSuccessKey(raw, officeObj = null) {
+  const s = String(raw || '').trim();
+  const oid = String(officeObj?.id || officeObj?.code || '').trim();
+  const ward = String(officeObj?.address?.ward || '').trim().replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  if (!s && !oid) return 'OFFICE';
+  const m = s.match(/(?:অঞ্চল|zone|zon)\s*[-–—:：]?\s*([০-৯0-9]+)/i);
+  if (m) {
+    const digits = String(m[1] || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).padStart(2, '0');
+    return ward ? `ZONE_${digits}_W${ward}` : `ZONE_${digits}`;
   }
-  const nextCount = Number(prevEntry.count || 0) + 1;
-  const nextKeys = sk ? [...(prevEntry.countedSessionKeys || []), sk].slice(-500) : (prevEntry.countedSessionKeys || []);
-  userV153SuccessCounts.set(key, { count: nextCount, countedSessionKeys: nextKeys });
-  return { count: nextCount, badge: formatCircledSerial(nextCount) };
+  const base = s || oid;
+  return oid && oid !== base ? `${base}__${oid}` : base;
+}
+function syncV153SuccessFromDisk(cycleKey) {
+  try {
+    const icPath = path.resolve(__dirname, '..', '..', 'identity_counts.json');
+    if (!fs.existsSync(icPath)) return;
+    const raw = JSON.parse(fs.readFileSync(icPath, 'utf8'));
+    const dayCounts = raw?.days?.[cycleKey]?.counts;
+    if (!dayCounts || typeof dayCounts !== 'object') return;
+    for (const [fullKey, val] of Object.entries(dayCounts)) {
+      if (!fullKey.startsWith('V153_SUCCESS_SERIAL:')) continue;
+      const parts = fullKey.split(':');
+      const scopePart = parts[1] || 'GLOBAL';
+      const jidPart = parts.slice(2).join(':') || '';
+      if (!jidPart) continue;
+      const mapKey = scopePart && scopePart !== 'GLOBAL' ? `${scopePart}::${jidPart}` : jidPart;
+      const diskNum = Number(val || 0);
+      if (!Number.isFinite(diskNum) || diskNum <= 0) continue;
+      const existing = userV153SuccessCounts.get(mapKey);
+      const curCount = (existing && existing.cycleKey === cycleKey) ? Number(existing.count || 0) : 0;
+      if (diskNum > curCount) {
+        const prevKeys = (existing && existing.cycleKey === cycleKey && Array.isArray(existing.countedSessionKeys)) ? existing.countedSessionKeys : [];
+        userV153SuccessCounts.set(mapKey, { cycleKey, count: Math.floor(diskNum), countedSessionKeys: prevKeys });
+      }
+    }
+  } catch (_) {}
+}
+function persistV153SuccessToDisk(cycleKey, offKey, jidKey, nextVal) {
+  try {
+    const icPath = path.resolve(__dirname, '..', '..', 'identity_counts.json');
+    const lockPath = icPath + '.lock';
+    let fd = null;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      try { fd = fs.openSync(lockPath, 'wx'); break; }
+      catch (err) {
+        if (err.code !== 'EEXIST') return;
+        try { const st = fs.statSync(lockPath); if (Date.now() - st.mtimeMs > 15000) fs.unlinkSync(lockPath); } catch (_) {}
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+    }
+    if (fd === null) return;
+    try {
+      let data = { days: {} };
+      try { if (fs.existsSync(icPath)) data = JSON.parse(fs.readFileSync(icPath, 'utf8')) || { days: {} }; } catch (_) {}
+      data.days = data.days && typeof data.days === 'object' ? data.days : {};
+      const dayObj = data.days[cycleKey] && typeof data.days[cycleKey] === 'object' ? data.days[cycleKey] : { counts: {}, updatedAt: Date.now() };
+      dayObj.counts = dayObj.counts && typeof dayObj.counts === 'object' ? dayObj.counts : {};
+      const k = `V153_SUCCESS_SERIAL:${offKey || 'GLOBAL'}:${jidKey}`;
+      const existingDisk = Number(dayObj.counts[k] || 0);
+      const mergedVal = Math.max(Number.isFinite(existingDisk) ? existingDisk : 0, Number(nextVal || 0));
+      dayObj.counts[k] = mergedVal;
+      dayObj.updatedAt = Date.now();
+      data.days[cycleKey] = dayObj;
+      fs.writeFileSync(icPath, JSON.stringify(data, null, 2), 'utf8');
+    } finally {
+      try { fs.closeSync(fd); } catch (_) {}
+      try { fs.unlinkSync(lockPath); } catch (_) {}
+    }
+  } catch (_) {}
+}
+function recordUserV153Success(userJid, sessionKey, officeHint = '', officeObj = null) {
+  const jidKey = String(userJid || '').trim();
+  if (!jidKey) return { count: 0, totalCount: 0, badge: '' };
+  const offKey = normalizeOfficeSuccessKey(officeHint, officeObj);
+  const key = `${offKey}::${jidKey}`;
+  const sk = String(sessionKey || '').trim();
+  const cycleKey = dhaka3AmCycleKey(Date.now());
+  syncV153SuccessFromDisk(cycleKey);
+  const rawEntry = userV153SuccessCounts.get(key);
+  const sameCycle = rawEntry && typeof rawEntry === 'object' && rawEntry.cycleKey === cycleKey;
+  const prevEntry = sameCycle ? rawEntry : { cycleKey, count: 0, countedSessionKeys: [] };
+  const prevCount = Number(prevEntry.count || 0);
+  const prevKeys = Array.isArray(prevEntry.countedSessionKeys) ? prevEntry.countedSessionKeys : [];
+  if (sk && prevKeys.includes(sk)) {
+    return { count: prevCount, totalCount: prevCount, badge: formatCircledSerial(prevCount) };
+  }
+  const nextCount = prevCount + 1;
+  const nextKeys = sk ? [...prevKeys, sk].slice(-500) : prevKeys;
+  userV153SuccessCounts.set(key, { cycleKey, count: nextCount, countedSessionKeys: nextKeys });
+  persistState();
+  persistV153SuccessToDisk(cycleKey, offKey, jidKey, nextCount);
+  return { count: nextCount, totalCount: nextCount, badge: formatCircledSerial(nextCount) };
 }
 
 function persistState() {
@@ -327,11 +422,18 @@ function loadState() {
       const session = applicationSessions.get(key);
       if (session && /^awaiting-|^submitting-otp$/.test(session.state || '')) activeOtpSessions.set(jid, session);
     }
+    const currentCycleKey = dhaka3AmCycleKey(Date.now());
     for (const [userJid, entry] of saved.userV153SuccessCounts || []) {
       if (userJid && entry && typeof entry === 'object') {
+        const entryCycleKey = String(entry.cycleKey || '');
+        const countVal = entryCycleKey === currentCycleKey ? Number(entry.count || 0) : 0;
+        const keysVal = entryCycleKey === currentCycleKey && Array.isArray(entry.countedSessionKeys)
+          ? entry.countedSessionKeys.slice(-500)
+          : [];
         userV153SuccessCounts.set(String(userJid), {
-          count: Number(entry.count || 0),
-          countedSessionKeys: Array.isArray(entry.countedSessionKeys) ? entry.countedSessionKeys.slice(-500) : []
+          cycleKey: currentCycleKey,
+          count: countVal,
+          countedSessionKeys: keysVal
         });
       }
     }
@@ -400,8 +502,15 @@ async function beginOfficeApplicationCommand(jid, commandText) {
     console.log('⏭️ NOT AN OFFICE APPLICATION COMMAND →', String(commandText||'').slice(0,120));
     return false;
   }
+  // A new office command invalidates every older office-menu reaction for this chat.
+  cancelPendingOfficeMenus(jid);
   const cancelledCount=await cancelCurrentWorkflow(jid);
-  const next={state:'react-format',reviewCommand:command,suppressCertificate:command.suppressCertificate===true,commandAuthorized:true,authorizedJid:jid,commandStartedAt:Date.now()};sessions.set(jid,next);persistState();
+  // Lock this Office command to the connected WhatsApp account. In group chats,
+  // remoteJid is shared by every participant, so chat-JID authorization alone
+  // is not enough to stop another participant from supplying a different format.
+  const commandOwnerJids=[socket?.user?.id,socket?.user?.lid]
+    .filter(Boolean).map(value=>String(value).split(':')[0]);
+  const next={state:'react-format',reviewCommand:command,suppressCertificate:command.suppressCertificate===true,commandAuthorized:true,authorizedJid:jid,commandOwnerJids,commandStartedAt:Date.now()};sessions.set(jid,next);persistState();
   console.log(`[V153 COMMAND] office=${command.office.name} suppressCertificate=${next.suppressCertificate} raw=${String(commandText||'').slice(0,120)}`);
   await send(jid,(cancelledCount?'বাতিল ✓ ':'')+
     `${command.office.name} ✓`);
@@ -437,6 +546,14 @@ function handleBdrisStageEvent(application,message){
     application.childOrderRequestedAt=Date.now();
     applicationSessions.set(application.sessionKey,application);persistState();
     Promise.resolve(send(application.jid,`⚠️ সন্তান ক্রম (১–১১) দিন`)).catch(console.warn);
+    return;
+  }
+  if(/PARENT_180_DAY_INPUT_REQUIRED/.test(detail)){
+    if(application.pendingParent180 && Date.now()-Number(application.parent180RequestedAt||0)<2500)return;
+    application.pendingParent180=true;
+    application.parent180RequestedAt=Date.now();
+    applicationSessions.set(application.sessionKey,application);persistState();
+    Promise.resolve(send(application.jid,`⚠️ ১৮০ দিনের সমস্যা। নতুন BRN (১৭ ডিজিট), DOB, বাংলা ও ইংরেজি নাম দিন`)).catch(console.warn);
     return;
   }
   if(application.lastStageError?.stage===stage&&application.lastStageError?.detail===detail&&Date.now()-application.lastStageError.at<30000)return;
@@ -631,6 +748,32 @@ module.exports.repairRecentFormatMappings=async function(verifyGroup){
   }
 };
 
+let walletBillingRegistrar = null;
+module.exports.setWalletBillingRegistrar = function(registrar) {
+  if (typeof registrar !== 'function') throw new Error('Wallet Billing registrar must be a function');
+  walletBillingRegistrar = registrar;
+};
+async function reserveV153ApplicationWallet(jid, session) {
+  if (typeof walletBillingRegistrar !== 'function') throw new Error('Wallet billing service unavailable; submit paused');
+  const result = await walletBillingRegistrar({ action: 'reserve', userJid: String(jid || ''), sessionKey: String(session && session.sessionKey || ''), ownerBypassVerified: session?.ownerBypassVerified === true });
+  if (!result || !result.ok) { const available = Number(result && result.balance || 0), required = Number(result && result.amount || 5); throw new Error(result && result.message === 'Insufficient wallet balance' ? 'Wallet balance insufficient. Required: Tk ' + required.toFixed(2) + ' | Available: Tk ' + available.toFixed(2) : (result && result.message || 'Wallet account not found; contact admin')); }
+  session.walletReservationKey = String(result.reservationKey || ''); if (!session.walletReservationKey) throw new Error('Wallet reservation key missing');
+  persistState(); return result;
+}
+async function commitV153ApplicationWallet(jid, session) {
+  const reservationKey = String(session && session.walletReservationKey || ''); if (!reservationKey) throw new Error('Wallet reservation missing');
+  const result = await walletBillingRegistrar({ action: 'commit', userJid: String(jid || ''), sessionKey: String(session && session.sessionKey || ''), reservationKey, ownerBypassVerified: session?.ownerBypassVerified === true });
+  if (!result || !result.ok) throw new Error(result && result.message || 'Wallet charge settlement failed');
+  delete session.walletReservationKey; persistState(); return result;
+}
+async function releaseV153ApplicationWallet(jid, session, reason) {
+  const reservationKey = String(session && session.walletReservationKey || '');
+  if (session && session.bdrisSubmitConfirmed) return { ok: true, skipped: true, reason: 'BDRIS submit already confirmed' };
+  if (!reservationKey || typeof walletBillingRegistrar !== 'function') return { ok: true, skipped: true };
+  const result = await walletBillingRegistrar({ action: 'release', userJid: String(jid || ''), sessionKey: String(session && session.sessionKey || ''), reservationKey, reason: String(reason || 'BDRIS submit not confirmed').slice(0, 300), ownerBypassVerified: session?.ownerBypassVerified === true });
+  if (!result || !result.ok) throw new Error(result && result.message || 'Wallet hold release failed');
+  delete session.walletReservationKey; persistState(); return result;
+}
 let officeMatchRegistrar = null;
 function registerSubmittedOfficeMapping(row){
   if(typeof officeMatchRegistrar!=='function')throw new Error('Office mapping bridge not attached');
@@ -697,7 +840,9 @@ async function handleSubmittedApplicationReaction(jid,targetIds,reactionText){
       const dob=row.birthDate||person.birthDate||'';
       const officeLabel=String(row.officeLabel||office.name||office.id||'').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
        if(row.officeGlobalSerial==null){
-         const officeSerialKey=String(office.id||office.number||target).trim();
+         const rawOff = String(office.id||office.number||target).trim();
+         const zm = rawOff.match(/(?:অঞ্চল|zone|zon)\s*[-–—:：]?\s*([০-৯0-9]+)/i);
+         const officeSerialKey = zm ? `ZONE_${String(zm[1]||'').replace(/[০-৯]/g, d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d))).padStart(2,'0')}` : rawOff;
          row.officeGlobalSerial=sharedIdentityCounts.increment('OFFICE_APPLICATION_SERIAL',officeSerialKey,'GLOBAL');
          row.officeGlobalSerialReservedAt=Date.now();
          persistState();
@@ -779,8 +924,10 @@ async function handleIncomingReactionEntries(reactions){
     const targetChat=String(entry.key?.remoteJid || entry.reaction?.key?.remoteJid || '');
     const jid=targetChat;
     if(!jid || !entry.reaction?.text)continue;
+    // Only reactions authored by the connected WhatsApp account may select documents.
+    if(entry.reaction?.key?.fromMe!==true)continue;
     const targetIds=reactionTargetIds(entry);
-    console.log('[V294 REACTION EVENT]',JSON.stringify({jid,targetChat,targetIds,emoji:entry.reaction.text}));
+    console.log('[V294 REACTION EVENT]',JSON.stringify({jid,targetChat,targetIds,emoji:entry.reaction.text,actorFromMe:true}));
     if(await handleSubmittedApplicationReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Application Office reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
     if(await handleOfficeCommandReaction(jid,targetIds,entry.reaction.text).catch(error=>{send(jid,'Office command reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
     if(await handleOfficeFormatDocumentReaction(jid,targetIds,entry.reaction.text,targetChat).catch(error=>{send(jid,'Document reaction নেওয়া যায়নি: '+error.message).catch(console.warn);return false;}))continue;
@@ -803,24 +950,38 @@ async function handleOfficeCommandReaction(jid,targetIds,reactionText){
   return false;
 }
 async function handleOfficeFormatDocumentReaction(jid,targetIds,reactionText,targetChat=jid){
-  if(!String(reactionText||'').trim())return false;
+  // Document selection is intentionally limited to the explicit thumbs-up reaction.
+  if(String(reactionText||'').trim()!=='👍')return false;
   const ids=(Array.isArray(targetIds)?targetIds:[targetIds]).filter(Boolean).map(String);
   for(const id of ids){
     const chat=String(targetChat||jid||'');
     const key=officeFormatDocumentReactionKey(chat,id);
     let row=officeFormatDocumentReactionMap.get(key);
+    const exactChatMatch=!!row;
+    // Baileys may report the same original target under its LID/PN alias.
+    // Fall back by the globally unique original message ID, then authorize
+    // against the original chat's active application session below.
+    if(!row){
+      const matches=[...officeFormatDocumentReactionMap.values()].filter(candidate=>String(candidate.messageId||candidate.message?.key?.id||'')===id);
+      if(matches.length===1)row=matches[0];
+    }
     const consumedAt=officeFormatDocumentReactionConsumed.get(key);
     if(!row && consumedAt && Date.now()-consumedAt<10*60*1000)return true;
-    if(!row)continue;
+    if(!row){
+      console.warn('[V153 DOCUMENT REACTION IMAGE NOT FOUND]',JSON.stringify({chat,id,registeredImages:officeFormatDocumentReactionMap.size}));
+      continue;
+    }
 
     // Bind by the original image's chat/message pair, not by the reactor's JID.
     const originalChat=String(row.jid||row.message?.key?.remoteJid||'');
-    if(chat && originalChat && chat!==originalChat)continue;
+    if(chat && originalChat && chat!==originalChat && exactChatMatch)continue;
     const session=sessions.get(originalChat);
+    const formatAcknowledgedAt=Number(session?.formatAcknowledgedAt||0);
+    const formatReceivedAt=Number(session?.formatReceivedAt||0);
     const valid=session&&session.commandAuthorized===true&&
       String(session.authorizedJid||'')===String(row.authorizedJid||originalChat)&&
-      Number(session.commandStartedAt||0)===Number(row.commandStartedAt||0)&&
-      session.preReviewDocuments===true&&
+      formatAcknowledgedAt>0&&formatAcknowledgedAt>=formatReceivedAt&&
+      session.documentIntakeOpen===true&&
       ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(String(session.state||''));
     if(!valid){
       for(const [mapKey,candidate] of officeFormatDocumentReactionMap){
@@ -904,8 +1065,11 @@ async function ingestQuotedFormatAfterCommand(jid, raw){
   const verdict=await module.exports.classifyFormatText(text);
   if(!verdict.isFormat){await send(jid,'এই quoted message-টি Format condition পূরণ করেনি: '+verdict.reason);return false;}
   session.raw=text; session.preReviewDocuments=true; session.collageEligible=true;
-  session.state='collecting-documents'; session.parserPending=true; session.formatDob=verdict.dobRaw||''; sessions.set(jid,session);persistState();
+  session.formatReceivedAt=Date.now();session.formatAcknowledgedAt=0;
+  session.state='collecting-documents'; session.documentIntakeOpen=false; session.parserPending=true; session.formatDob=verdict.dobRaw||''; sessions.set(jid,session);persistState();
   await send(jid,'📋 ফরম্যাট ✓');
+  // Same acknowledgement boundary as the direct-format path.
+  session.formatAcknowledgedAt=Date.now();session.documentIntakeOpen=true;sessions.set(jid,session);persistState();
   try{
     const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
     if(parsed.fallback) await send(jid,'⚠️ API নেই • Local Rules');
@@ -1124,11 +1288,33 @@ async function sendYearCertificate(jid, data) {
     });
     const element = await page.$('#strict-print-page');
     const image = await screenshotVisibleElement(page,element,{ type: 'jpeg', quality: 90, captureBeyondViewport: true },'certificate-print');
-    await sendImage(jid, image, english ? `টিকা কার্ড • জন্মসাল ${year}` : `প্রত্যয়নপত্র • জন্মসাল ${year}`);
+    // Keep local card generation independent from WhatsApp group delivery.
+    // Baileys may temporarily fail to fetch group metadata; that must not
+    // discard a valid image or block the following React/BDRIS review.
+    const caption = english ? `???? ????? ? ??????? ${year}` : `???????????? ? ??????? ${year}`;
+    let delivered = false;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await sendImage(jid, image, caption);
+        delivered = true;
+        console.log(`[V153 CERTIFICATE] image delivered jid=${jid} attempt=${attempt}`);
+        break;
+      } catch (deliveryError) {
+        console.error(`[V153 CERTIFICATE] image delivery attempt ${attempt}/3 failed jid=${jid}:`, deliveryError?.message || deliveryError);
+        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1200));
+      }
+    }
+    if (!delivered) {
+      console.error(`[V153 CERTIFICATE] image rendered locally; WhatsApp delivery failed after 3 attempts jid=${jid}; continuing React review`);
+    }
     return image;
   } catch (error) {
-    console.error('Certificate image error:', error);
-    await send(jid, 'প্রত্যয়ন/টিকা কার্ডের ছবি পাঠানো যায়নি: ' + error.message);
+    console.error('Certificate render error:', error);
+    try {
+      await send(jid, '????????/???? ????? ???? ??? ?????: ' + error.message);
+    } catch (notifyError) {
+      console.error('[V153 CERTIFICATE] render-failure notification also failed:', notifyError?.message || notifyError);
+    }
     return null;
   } finally {
     if (page) await page.close().catch(() => {});
@@ -2023,7 +2209,7 @@ async function askMissingParentOrDocuments(jid,session){
   const role=nextMissingParent(session.data);
   if(role){session.state='waiting-parent-certificate';session.pendingParentRole=role;sessions.set(jid,session);persistState();
     await send(jid,`${role==='father'?'পিতার':'মাতার'} ১৭ সংখ্যার জন্ম নিবন্ধন নম্বর/জন্মতারিখ ফরম্যাটে নেই। এখন ${role==='father'?'পিতার':'মাতার'} জন্ম নিবন্ধনের পরিষ্কার ছবি অথবা ১৭ ডিজিট BRN ও জন্মতারিখ (DD/MM/YYYY) টেক্সটে পাঠান।`);return true;}
-  session.state='collecting-documents';sessions.set(jid,session);persistState();
+  session.state='collecting-documents';session.documentIntakeOpen=true;sessions.set(jid,session);persistState();
   await send(jid,'📎 ডকু (৬টি)');return false;
 }
 function unwrapIncomingMessageContent(value){
@@ -2045,6 +2231,43 @@ function hasImageMedia(message) {
   if(content.imageMessage) return true;
   const doc=content.documentMessage;
   return !!doc && /^image\//i.test(String(doc.mimetype||''));
+}
+
+// Separate image registry listener: deliberately does NOT call markIncomingOnce(),
+// because the Master Router may already have consumed that shared dedupe key.
+function handleOfficeDocumentImageRegistryUpsert({messages}={}) {
+  for(const message of messages||[]){
+    if(!message?.message || message.message.reactionMessage || !hasImageMedia(message))continue;
+    const id=String(message.key?.id||'');
+    const jid=String(message.key?.remoteJid||'');
+    if(!id||!jid)continue;
+    // Do not register images generated by this bot itself; manually sent images
+    // from the connected account remain eligible like images from other senders.
+    if(message.key?.fromMe===true && botSentMessageIds.has(id))continue;
+    const session=sessions.get(jid);
+    const state=String(session?.state||'');
+    const formatAcknowledgedAt=Number(session?.formatAcknowledgedAt||0);
+    const formatReceivedAt=Number(session?.formatReceivedAt||0);
+    const active=!!session && session.commandAuthorized===true &&
+      (!session.authorizedJid || String(session.authorizedJid)===jid) &&
+      formatAcknowledgedAt>0 && formatAcknowledgedAt>=formatReceivedAt &&
+      session.documentIntakeOpen===true &&
+      ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(state);
+    if(!active){
+      console.log('[V153 DOCUMENT IMAGE SKIPPED]',JSON.stringify({chat:jid,messageId:id,reason:'intake_not_active',state,intakeOpen:session?.documentIntakeOpen===true,authorized:session?.commandAuthorized===true}));
+      continue;
+    }
+    const registryKey=officeFormatDocumentReactionKey(jid,id);
+    officeFormatDocumentReactionMap.set(registryKey,{
+      jid,message,messageId:id,
+      authorizedJid:String(session.authorizedJid||jid),
+      commandStartedAt:Number(session.commandStartedAt||0),
+      createdAt:Date.now()
+    });
+    console.log('[V153 DOCUMENT IMAGE REGISTERED]',JSON.stringify({chat:jid,messageId:id,senderFromMe:message.key?.fromMe===true,state,intakeOpen:true}));
+    const expiry=Date.now()-24*60*60*1000;
+    for(const [key,row] of officeFormatDocumentReactionMap)if(Number(row.createdAt||0)<expiry)officeFormatDocumentReactionMap.delete(key);
+  }
 }
 
 function cancelPendingOfficeMenus(jid) {
@@ -2384,6 +2607,7 @@ async function activateNextDocumentSession(jid) {
 }
 
 async function startReviewedApplication(jid,session) {
+  closeOfficeDocumentIntake(jid,session);
   if(!session.reviewApproved){await send(jid,'আগে WhatsApp review ছবিতে reaction দিন অথবা React লিংকে তথ্য যাচাই করে সম্মতি দিন।');return;}
   const type=reactApplication.officeTypeForCommand(session.reviewCommand);
   // V100 STRICT PROFILE LEASE: every application must reserve one FREE
@@ -2645,12 +2869,13 @@ async function beginReviewDocuments(jid,session){
     return;
   }
   if(session.preReviewDocuments&&session.preparedDocuments?.length){
+    closeOfficeDocumentIntake(jid,session);
     session.reviewApproved=true;session.state='address';sessions.set(jid,session);persistState();
     console.log(`[V153 REVIEW DOCUMENTS] prepared documents found; starting Playwright session=${String(session.shortId||'')}`);
     await startReviewedApplication(jid,session);
     return;
   }
-  session.reviewApproved=true;session.state='collecting-documents';session.collageEligible=true;sessions.set(jid,session);persistState();
+  session.reviewApproved=true;session.state='collecting-documents';session.collageEligible=true;session.documentIntakeOpen=true;sessions.set(jid,session);persistState();
   console.log(`[V153 REVIEW DOCUMENTS] document collection opened session=${String(session.shortId||'')}`);
 
   // Never make the six-document prompt wait for local Chromium/certificate
@@ -2875,6 +3100,7 @@ async function requestPlaywright(target, action, data = {}, timeout = 60000) {
     switch (action) {
       case 'START_APPLICATION': return playwrightManager.startApplication({sessionKey:data.sessionKey, json:data.json, raw:data.raw||'', officeType:data.officeType || 'BIRTHPLACE'});
       case 'CHILD_ORDER_REPLY': { const result = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_CHILD_ORDER_REPLY', sessionKey:data.sessionKey, value:data.value}); if (!result?.ok) throw new Error(result?.error || 'সন্তান ক্রম গ্রহণ হয়নি'); return result; }
+      case 'PARENT_180_DAY_REPLY': { const result = await playwrightManager.dispatch(data.sessionKey, {type:'BDRIS_PARENT_180_DAY_REPLY', sessionKey:data.sessionKey, value:data.value}); return result; }
       case 'CREATE_MANUAL_OTP_KEEPER': return playwrightManager.createManualOtpKeeper({sessionKey:data.sessionKey});
       case 'UPLOAD_FILE': return playwrightManager.uploadFile({sessionKey:data.sessionKey, base64:data.base64, fileName:data.fileName, mimeType:data.mimeType, index:data.index});
       case 'FINALIZE_PREVIEW': return playwrightManager.finalizePreview({sessionKey:data.sessionKey, relation:data.relation || 'SELF'});
@@ -3094,6 +3320,7 @@ function loadDashboardToken() {
   console.warn('[DASHBOARD] First-run access token generated in dashboard-access-token.local. Keep it private.');
   return generated;
 }
+if (process.env.DISABLE_DASHBOARD_GATEWAY !== '1') {
 const dashboardToken = loadDashboardToken();
 const dashboardPort = Number(process.env.DASHBOARD_PORT || 8792);
 const dashboardOrigins = String(process.env.DASHBOARD_ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -3157,6 +3384,8 @@ dashboardGateway.listen().then(address => {
 }).catch(error => console.error('[DASHBOARD] Gateway failed:', error.message));
 process.once('SIGINT', () => { dashboardGateway.close().catch(() => {}); playwrightManager.close().catch(error => console.warn('[PLAYWRIGHT SHUTDOWN]', error.message)); });
 process.once('SIGTERM', () => { dashboardGateway.close().catch(() => {}); playwrightManager.close().catch(error => console.warn('[PLAYWRIGHT SHUTDOWN]', error.message)); });
+
+}
 
 function acquireWhatsAppProcessLock() {
   // Reconnect happens inside this same Node process. The original lock is
@@ -3248,6 +3477,10 @@ async function startWhatsApp(externalSocket = null) {
     whatsappConnectionState = externalSocket ? 'open' : 'connecting';
 
     if (!externalSocket) currentSocket.ev.on('creds.update', saveCreds);
+    // In embedded mode the Master passes a socket proxy, not the Baileys
+    // EventEmitter. The Master owns messages.upsert and forwards routed events
+    // to this worker; never attach Baileys listeners to the proxy here.
+    if (!externalSocket) currentSocket.ev.on('messages.upsert', handleOfficeDocumentImageRegistryUpsert);
     // Embedded mode receives reactions from the master transport on EACH newly
     // created Baileys socket, including sockets created after reconnect.
     if (!externalSocket) currentSocket.ev.on('messages.reaction', handleIncomingReactionEntries);
@@ -3294,6 +3527,10 @@ async function startWhatsApp(externalSocket = null) {
     const handleV153Upsert = async ({ messages }) => {
     for (const message of messages) {
       if (!message.message) continue;
+      // Embedded Master routes raw images through handleIncomingRaw(), not
+      // Baileys' EventEmitter. Register eligible images here BEFORE the shared
+      // message-id dedupe so a prior Master route cannot hide the image.
+      handleOfficeDocumentImageRegistryUpsert({ messages: [message] });
       if (!markIncomingOnce(message)) continue;
       // IMPORTANT: an own-account reaction can arrive through messages.upsert with
       // fromMe=true.  In some Baileys payloads its key/id overlaps a Bot-sent message
@@ -3309,26 +3546,12 @@ async function startWhatsApp(externalSocket = null) {
       const text = clean(message.message.conversation || message.message.extendedTextMessage?.text ||
         message.message.imageMessage?.caption || message.message.documentMessage?.caption || '');
       let session = sessions.get(jid) || { state: 'idle' };
-      // Register every incoming image (not just document-message attachments),
-      // including view-once/ephemeral-wrapped images, after an office command
-      // has opened this format/document intake. Ordinary chat reactions remain inert.
-      if(!reacted && hasImageMedia(message) && session.commandAuthorized===true &&
-         String(session.authorizedJid||'')===String(jid) &&
-         session.preReviewDocuments===true && 
-         ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(String(session.state||''))){
-        const documentMessageId=String(message.key?.id||'');
-        if(documentMessageId){
-          const registryKey=officeFormatDocumentReactionKey(jid,documentMessageId);
-          officeFormatDocumentReactionMap.set(registryKey,{
-            jid, message, messageId:documentMessageId,
-            authorizedJid:String(session.authorizedJid||jid),
-            commandStartedAt:Number(session.commandStartedAt||0),
-            createdAt:Date.now()
-          });
-          const expiry=Date.now()-24*60*60*1000;
-          for(const [key,row] of officeFormatDocumentReactionMap)if(Number(row.createdAt||0)<expiry)officeFormatDocumentReactionMap.delete(key);
-        }
-      }
+      // This flag is stamped by the V5.6 master only after authenticated
+      // fromMe + verified owner PN/LID resolution. Keep it with this session
+      // so later OTP/billing callbacks do not mistake a group JID for a sender.
+      if (message.__ownerBypassVerified === true) session.ownerBypassVerified = true;
+      // Document image registration runs in its own upsert listener before
+      // shared Master/V153 message de-duplication; do not register it twice here.
       // Standalone OTP relay for 01783177818 and 01783177818 (outside application sessions)
 const standaloneOtpTargetDigits = '01783177818';
 const standaloneOtpTargetLid = '01783177818';
@@ -3418,6 +3641,20 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
         }catch(error){await send(jid,'সন্তান ক্রম পাঠানো যায়নি: '+error.message);}
         continue;
       }
+      const pending180=[...applicationSessions.values()].filter(a=>a?.jid===jid&&a.pendingParent180===true&&!['cancelled','completed'].includes(a.state));
+      const normText=text.replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const has17Brn=/\b\d{17}\b/.test(normText.replace(/[^0-9\s]/g,' '));
+      if(!reacted && pending180.length && has17Brn){
+        if(pending180.length!==1){await send(jid,'একাধিক আবেদন ১৮০-দিনের তথ্যের অপেক্ষায় আছে। সঠিক আবেদনটি নির্বাচন করা প্রয়োজন।');continue;}
+        const app=pending180[0];
+        try{
+          const result=await requestPlaywright(jid,'PARENT_180_DAY_REPLY',{sessionKey:app.sessionKey,value:text},25000);
+          if(result?.ok===false)throw new Error(result.error||'BDRIS ১৮০-দিনের তথ্য নেয়নি');
+          app.pendingParent180=false;applicationSessions.set(app.sessionKey,app);persistState();
+          await send(jid,'✅ নতুন পিতা/মাতার তথ্য BDRIS-এ পাঠানো হয়েছে। ভেরিফাই ও পরবর্তী ধাপ যাচাই হচ্ছে।');
+        }catch(error){await send(jid,'১৮০-দিনের তথ্য পাঠানো যায়নি: '+error.message);}
+        continue;
+      }
       // V290: the inner V153 authorization gate must recognize the same office
       // shortcuts that the MAIN ROUTER already routes here. Otherwise /৯/ and
       // /৯/৩ are silently dropped before the numericOfficeShortcut handler.
@@ -3475,7 +3712,9 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
         if(!officeShortcut) continue;
       }
       if(reacted){
-        console.log(`[V153 REACTION UPSERT] fromMe=${!!message.key.fromMe} chat=${jid} target=${String(reacted.key?.id||'')} emoji=${String(reacted.text||'')}`);
+        // Ignore reactions from other participants; only the connected account can select its documents.
+        if(message.key.fromMe!==true)continue;
+        console.log(`[V153 REACTION UPSERT] fromMe=true chat=${jid} target=${String(reacted.key?.id||'')} emoji=${String(reacted.text||'')}`);
         // V309: Any explicit emoji reaction to the country suggestion confirms the proposed foreign country.
         const countrySession=sessions.get(jid);
         if(countrySession?.state==='foreign-country-confirmation' &&
@@ -3697,6 +3936,18 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
         continue;
       }
       if(session.state==='react-format'&&text){
+        // The Office command owns this format-selection window. Never allow a
+        // participant/other WhatsApp ID to use the same group chat's session.
+        const ownerJids=new Set((session.commandOwnerJids||[]).map(value=>String(value||'').split(':')[0]));
+        const participantJid=String(message.key?.participant||'').split(':')[0];
+        const socketJids=[socket?.user?.id,socket?.user?.lid].filter(Boolean).map(value=>String(value).split(':')[0]);
+        const ownerMatches=message.key?.fromMe===true &&
+          (ownerJids.size===0 || socketJids.some(value=>ownerJids.has(value))) &&
+          (!participantJid || ownerJids.size===0 || ownerJids.has(participantJid));
+        if(!ownerMatches){
+          console.log('[V153 FORMAT LOCK REJECTED]',JSON.stringify({jid,fromMe:!!message.key?.fromMe,participantJid,ownerJids:[...ownerJids],state:session.state}));
+          continue;
+        }
         // After an office command, replying/quoting the Format and typing ANY
         // Bangla/English letter (e.g. ক, a, OK) accepts the quoted Format.
         // No @Bot mention or specific mention name is required.
@@ -3711,13 +3962,16 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
         const formatMessageText=botMentioned?clean(text.replace(/@[\p{L}\p{M}\p{N}._-]+/gu,'')):text;
         if(!formatMessageText){await send(jid,'ফরম্যাটের লেখা পাওয়া যায়নি। Format message-এ Reply/Quote করে শুধু একটি বাংলা বা English অক্ষর লিখে Send করুন; @Bot mention লাগবে না।');continue;}
         // FORMAT FLOW RULES 1–3:
-        // Keep the original WhatsApp text in session.raw, open document intake immediately,
-        // and mark parserPending while requestParser works. Do not delay document reception.
-        // V138 behaviour: the moment the format arrives, open the document intake.
-        // Parsing may continue, but images sent immediately afterwards belong to this application.
-        session.raw=formatMessageText;session.preReviewDocuments=true;session.collageEligible=true;
+        // Open image intake immediately after the format acknowledgement; parsing
+        // continues asynchronously in this same handler and must not block registration.
+        session.raw=formatMessageText;session.preReviewDocuments=true;session.documentIntakeOpen=false;session.collageEligible=true;
+        session.formatReceivedAt=Date.now();session.formatAcknowledgedAt=0;
         session.state='collecting-documents';session.parserPending=true;sessions.set(jid,session);persistState();
         await send(jid,'📋 ফরম্যাট ✓');
+        // The acknowledgement is the intake boundary: images arriving from this
+        // point onward must be registered even while the parser is still pending.
+        session.formatAcknowledgedAt=Date.now();session.documentIntakeOpen=true;
+        sessions.set(jid,session);persistState();
         try{
           const parsed=await reactApplication.requestParser(session.raw,{addressMode:session.reviewCommand?.mode||'plain'});
           if(parsed.fallback) await send(jid,'⚠️ Rules');
@@ -3814,8 +4068,14 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             otpSession.phone=phone; otpSession.receivedOtp=otp; otpSession.state='submitting-otp';
             applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
             await send(jid,'⏳ BDRIS-এ OTP যাচাই…');
+            await reserveV153ApplicationWallet(jid,otpSession);
             const result=await submitOtpAndReadResult(otpSession,otp,otpSession.reviewCommand&&!otpSession.previewShotSent
               ? image=>sendImage(jid,image,'📄 Submit-এর আগে'):null);
+            otpSession.bdrisSubmitConfirmed = true;
+            otpSession.state = 'completed';
+            applicationSessions.set(otpSession.sessionKey,otpSession); persistState();
+            try { await commitV153ApplicationWallet(jid,otpSession); }
+            catch (billingError) { otpSession.walletSettlementPending = true; otpSession.walletSettlementError = String(billingError && billingError.message || billingError); applicationSessions.set(otpSession.sessionKey,otpSession); persistState(); console.error('[V153 WALLET COMMIT PENDING]',otpSession.walletSettlementError); }
             otpSession.targetId=result.targetId||otpSession.targetId; otpSession.state='completed';
             otpSession.applicationNumber=result.applicationNumber; otpSession.finalScreenshotPath=result.screenshotPath||otpSession.finalScreenshotPath||''; delete otpSession.receivedOtp; delete otpSession.otpExpiresAt;
             applicationSessions.set(otpSession.sessionKey,otpSession);activeOtpSessions.delete(jid);persistState();
@@ -3829,15 +4089,17 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             const officeShort = office ? (zone ? 'Zon-'+normalizeDigits(zone[1]).padStart(2,'0')+
               (office.address?.ward ? '/'+normalizeDigits(office.address.ward).padStart(2,'0') : '') : office.name) : '';
             const officeNameLabel = String(office?.name || otpSession.reviewCommand?.officeLabel || office?.id || '').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
-            const userCounter = recordUserV153Success(jid, otpSession.sessionKey);
+            const officeKeySource = [officeNameLabel, office?.address?.area, office?.address?.upazila, office?.address?.district, office?.id].filter(Boolean).join(' | ');
+            const userCounter = recordUserV153Success(jid, otpSession.sessionKey, officeKeySource, office);
             const quickFinalMessage = await send(jid, `\u2705 ${result.applicationNumber || 'BDRIS \u09b8\u09ab\u09b2'}\n\u09a8\u09be\u09ae: ${name || '-'}\nDOB: ${dob || '-'}\n\u0985\u09ab\u09bf\u09b8: ${officeNameLabel || '-'}${userCounter.count ? `\n${userCounter.badge} (\u09ae\u09cb\u099f \u09b8\u09ab\u09b2: ${userCounter.count})` : ''}`);
             const quickFinalId=String(quickFinalMessage?.key?.id||'');
             if(quickFinalId&&result.applicationNumber){submittedApplicationReactionMap.set(quickFinalId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${quickFinalId} -> ${result.applicationNumber}`);}
             await activateNextDocumentSession(jid);
           }catch(error){
-            otpSession.state='awaiting-otp'; otpSession.retryReady=true; otpSession.lastSubmitError=String(error?.message||'BDRIS Submit ব্যর্থ'); delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
+            await releaseV153ApplicationWallet(jid,otpSession,error && error.message || 'BDRIS submit not confirmed').catch(billingError=>console.error('[V153 WALLET RELEASE FAILED]',billingError.message));
+            otpSession.state=otpSession.bdrisSubmitConfirmed?'completed':'awaiting-otp'; otpSession.retryReady=!otpSession.bdrisSubmitConfirmed; otpSession.lastSubmitError=String(error?.message||'BDRIS Submit ব্যর্থ'); delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
             const submitError=String(error?.message||'BDRIS Submit ব্যর্থ');
-            otpSession.state='awaiting-otp';await send(jid,'❌ BDRIS: '+submitError.slice(0,700));
+            otpSession.state=otpSession.bdrisSubmitConfirmed?'completed':'awaiting-otp'; await send(jid,otpSession.bdrisSubmitConfirmed?'Application submitted successfully; post-submit processing needs admin review.':'BDRIS: '+submitError.slice(0,700));
             delete otpSession.receivedOtp; applicationSessions.set(otpSession.sessionKey,otpSession);persistState();
           }
           continue;
@@ -3851,7 +4113,7 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
           try {
             const otpRes = await sendOtpForSession(otpSession, phone);
             otpSession.phone = phone;
-            otpSession.state = 'awaiting-otp';
+            otpSession.state = otpSession.bdrisSubmitConfirmed ? 'completed' : 'awaiting-otp';
             otpSession.otpReadyAt = Date.now();
             otpSession.otpExpiresAt = Date.now() + 10 * 60 * 1000;
             applicationSessions.set(otpSession.sessionKey, otpSession);
@@ -3897,9 +4159,15 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             otpSession.state = 'submitting-otp';
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
+            await reserveV153ApplicationWallet(jid,otpSession);
             const result = await submitOtpAndReadResult(otpSession, otp,otpSession.reviewCommand && !otpSession.previewShotSent
               ? image=>sendImage(jid,image,'📄 Submit-এর আগে')
               : null);
+            otpSession.bdrisSubmitConfirmed = true;
+            otpSession.state = 'completed';
+            applicationSessions.set(otpSession.sessionKey,otpSession); persistState();
+            try { await commitV153ApplicationWallet(jid,otpSession); }
+            catch (billingError) { otpSession.walletSettlementPending = true; otpSession.walletSettlementError = String(billingError && billingError.message || billingError); applicationSessions.set(otpSession.sessionKey,otpSession); persistState(); console.error('[V153 WALLET COMMIT PENDING]',otpSession.walletSettlementError); }
             otpSession.targetId = result.targetId || otpSession.targetId;
             otpSession.state = 'completed';
             otpSession.applicationNumber = result.applicationNumber;
@@ -3928,7 +4196,7 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             const officeShort = office ? (zone ? 'Zon-'+normalizeDigits(zone[1]).padStart(2,'0')+
               (office.address?.ward ? '/'+normalizeDigits(office.address.ward).padStart(2,'0') : '') : office.name) : '';
             const officeNameLabel = String(office?.name || otpSession.reviewCommand?.officeLabel || office?.id || '').replace(/\(?\+?(?:880|0)1[0-9\s-]{8,15}\)?/g,'').trim();
-            const userCounter = recordUserV153Success(jid, otpSession.sessionKey);
+            const userCounter = recordUserV153Success(jid, otpSession.sessionKey, officeNameLabel || office?.id || '');
             const finalSubmittedMessage = await send(jid, `✅ ${result.applicationNumber || 'BDRIS সফল'}\nনাম: ${name || '-'}\nDOB: ${dob || '-'}\nঅফিস: ${officeNameLabel || '-'}`);
             if (userCounter.count) {
                 await send(jid, `${userCounter.badge} (মোট সফল: ${userCounter.count})`);
@@ -3937,14 +4205,15 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
             if(finalMessageId && result.applicationNumber){submittedApplicationReactionMap.set(finalMessageId,{jid,applicationNumber:result.applicationNumber,nameBn:name,nameEn:english,birthDate:dob,officeLabel:officeShort,session:otpSession,officeLabel:otpSession.reviewCommand?.office?.name||'',officeId:otpSession.reviewCommand?.office?.id||'',documents:[...new Set(otpSession.reactionDocumentFiles||[])],createdAt:Date.now()});persistState();console.log(`[REACTION APPLICATION REGISTERED] ${finalMessageId} → ${result.applicationNumber}`);}
             await activateNextDocumentSession(jid);
           } catch (error) {
-            otpSession.state = 'awaiting-otp';
-            otpSession.retryReady = true;
+            await releaseV153ApplicationWallet(jid,otpSession,error && error.message || 'BDRIS submit not confirmed').catch(billingError=>console.error('[V153 WALLET RELEASE FAILED]',billingError.message));
+            otpSession.state = otpSession.bdrisSubmitConfirmed ? 'completed' : 'awaiting-otp';
+            otpSession.retryReady = !otpSession.bdrisSubmitConfirmed;
             otpSession.lastSubmitError = String(error?.message||'BDRIS Submit ব্যর্থ');
             delete otpSession.receivedOtp;
             applicationSessions.set(otpSession.sessionKey, otpSession);
             persistState();
             const submitError=String(error?.message||'BDRIS Submit ব্যর্থ');
-            otpSession.state='awaiting-otp';
+            otpSession.state=otpSession.bdrisSubmitConfirmed?'completed':'awaiting-otp';
             await send(jid, '❌ BDRIS: '+submitError.slice(0,700));
           }
           continue;
@@ -3971,7 +4240,7 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
       // Bangla/English letter (e.g. হ / a). Treat the QUOTED media exactly like a
       // normally sent document while preserving the existing session/window rules.
       const quotedDocumentRaw=quotedMediaRawOf(message);
-      const quotedDocumentAllowed=!!quotedDocumentRaw && isQuotedDocumentTrigger(text) && !!session.preReviewDocuments &&
+      const quotedDocumentAllowed=!!quotedDocumentRaw && isQuotedDocumentTrigger(text) && !!session.preReviewDocuments && session.documentIntakeOpen===true &&
         ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(session.state);
       if(quotedDocumentAllowed){
         try { await queueFormatCollageImage(quotedDocumentRaw,jid,false,8000); }
@@ -3979,13 +4248,11 @@ const replyBody = '📱 নম্বর: ' + rawPhoneCandidate + '\n' + finalMsg
         continue;
       }
       const hasCollageImage=hasImageMedia(message);
-      // Office-command flow accepts user documents as soon as the format has been
-      // received. They may arrive back-to-back with the format; do not force the
-      // user to wait for the later "send documents" prompt. Parent-certificate
-      // state is intentionally excluded because that image has a different role.
-      const earlyOfficeDocument = !!session.preReviewDocuments &&
+      // Accept office documents only inside the explicit Bot-issued document window.
+      // The window opens with the 📎 ডকু prompt and closes when application startup begins.
+      const officeDocumentWindow = !!session.preReviewDocuments && session.documentIntakeOpen===true &&
         ['react-format','review-await-reaction','choose-district','birthplace-district-required','collecting-documents'].includes(session.state);
-      if(hasCollageImage&&(session.state==='collecting-documents'||earlyOfficeDocument)){
+      if(hasCollageImage&&officeDocumentWindow){
         try { await queueFormatCollageImage(message,jid); }
         catch(error){ await send(jid,'Document নেওয়া যায়নি: '+error.message); }
         continue;

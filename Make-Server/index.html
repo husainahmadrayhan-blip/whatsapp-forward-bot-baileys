@@ -1,10 +1,30 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brt Certificates Mak - LOCAL DIRECT</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<script>
+// Public /make is mounted below a path prefix. Keep API calls on the same mount.
+(function(){
+  if (!/^\/make(?:\/|$)/.test(window.location.pathname)) return;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    if (typeof input === 'string' && input.startsWith('/') && !input.startsWith('//') && !input.startsWith('/make/')) {
+      input = '/make' + input;
+    } else if (input instanceof URL && input.pathname.startsWith('/') && !input.pathname.startsWith('/make/')) {
+      input = new URL('/make' + input.pathname + input.search, input.origin);
+    } else if (input instanceof Request) {
+      const oldUrl = new URL(input.url);
+      if (oldUrl.origin === window.location.origin && oldUrl.pathname.startsWith('/') && !oldUrl.pathname.startsWith('/make/')) {
+        const newUrl = new URL('/make' + oldUrl.pathname + oldUrl.search, oldUrl.origin);
+        input = new Request(newUrl, input);
+      }
+    }
+    return nativeFetch(input, init);
+  };
+})();
+</script><script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
 <style>
 .death-cause-heading{display:block;font-weight:600;line-height:1.15}.death-cause-subtitle{display:block;font-size:11px;font-weight:400;opacity:.65;margin:2px 0 6px;line-height:1.1}
 
@@ -627,7 +647,7 @@ body:not(.login-locked) button:active, body:not(.login-locked) .btn:active{trans
 <body><div id="loginScreen"><div class="login-brand"><div class="login-brand-mark">🔒</div><div>BDRIS<small>BRT MAK</small></div></div><div class="login-grid"><section class="lamp-stage"><div class="lamp-glow"></div><div class="lamp-platform"></div><div class="walking-person" aria-hidden="true"><div class="person-head"></div><div class="person-hair"></div><div class="person-body"></div><div class="person-arm back"></div><div class="person-arm pointing"></div><div class="person-hand"></div><div class="person-leg left"></div><div class="person-leg right"></div><div class="person-shoe shoe-left"></div><div class="person-shoe shoe-right"></div></div><div class="lamp"><div class="lamp-shade"></div><div class="lamp-light"></div><div class="lamp-face"><span class="eye left"></span><span class="eye right"></span><span class="mouth"><span class="tongue"></span></span></div><div class="lamp-pole"></div><div class="lamp-base"></div><div class="pull-rope"></div></div></section><section class="login-card"><div class="login-icon">♙</div><h2>Welcome Back</h2><div class="subtitle">Login to your account</div><form id="loginForm"><div class="login-field"><label>USERNAME</label><input id="loginUsername" autocomplete="username" placeholder="Enter your username" required><span class="field-icon">♙</span></div><div class="login-field"><label>PASSWORD</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required><span class="field-icon">🔒</span></div><div class="login-options"><label class="remember"><input type="checkbox" checked> Remember me</label><span>Secure Access</span></div><button class="login-btn" id="loginBtn" type="submit">LOGIN&nbsp;&nbsp;→</button><div class="login-message" id="loginMessage"></div></form><div class="secure-note">🔐 <span>Secure</span> • <span>Private</span> • <span>Protected</span></div></section></div></div><div id="appShell"><div class="wrap">
 <div class="app-head"><div class="app-brand"><img class="app-logo" src="govt-logo.png" alt="BDRIS"><div><h1>BDRIS</h1><p class="brand-en">Birt Certified Mak</p></div></div><div class="online-pill"><span></span> System Online</div></div>
 <p class="sub">জন্ম নিবন্ধন নাম্বার আর জন্ম তারিখ দিয়ে Sertifiket Mak করুন</p>
-<div id="userBalanceBar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;margin:10px 0;border:1px solid #29432a;border-radius:12px;background:#07140d;color:#dcebd7"><b>💰 Balance: <span id="userBalance">৳0</span></b><a href="https://wa.me/8801331167629?text=BDRIS%20Payment%20Recharge" target="_blank" rel="noopener" style="color:#7bea5b;text-decoration:none;font-weight:700">💬 Payment Recharge</a></div>
+<div id="userBalanceBar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin:10px 0;border:1px solid #29432a;border-radius:12px;background:#07140d;color:#dcebd7"><b>💰 Unified Wallet: <span id="userBalance">৳0</span></b><span style="color:#b7d5c4;font-size:12px">সব সার্ভিসের একই Wallet · Top-up Platform Menu থেকে করুন</span></div>
 
 <!-- ইনপুট সেকশন -->
 <div class="search-fields-stack" style="margin-bottom:15px; background:#f4f6f8; padding:15px; border-radius:8px;">
@@ -666,6 +686,419 @@ body:not(.login-locked) button:active, body:not(.login-locked) .btn:active{trans
 <div id="status" class="status">
 <details id="geoDebugPanel" style="margin:8px 0;border:1px solid #bbb;border-radius:8px;padding:6px;background:#fafafa;font-size:12px;"><summary style="cursor:pointer;font-weight:700;">🔎 GEO DEBUG — District / Upazila</summary><pre id="geoDebugOutput" style="white-space:pre-wrap;max-height:360px;overflow:auto;margin:8px 0;"></pre></details>● Ready for certificate data.</div>
 
+<!-- Format paste workspace: data intake only; does not trigger React or PDF generation -->
+<style>
+.format-paste-card{width:100%;max-width:1100px;margin:18px auto 20px;padding:clamp(15px,3vw,24px);border:1px solid #dce5f1;border-radius:20px;background:linear-gradient(135deg,#f8fbff 0%,#eef5ff 55%,#f8faff 100%);box-shadow:0 12px 32px rgba(25,55,95,.08);box-sizing:border-box}
+.format-paste-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.format-paste-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;background:#e1edff;color:#2457a6;font-size:22px}
+.format-paste-title{margin:0;color:#172b4d;font-size:clamp(17px,2.4vw,21px);font-weight:800;line-height:1.35}
+.format-paste-subtitle{display:block;margin-top:4px;color:#64748b;font-size:13px;line-height:1.55}
+.format-paste-input{display:block;width:100%;min-height:155px;resize:vertical;box-sizing:border-box;padding:14px 15px;border:1.5px solid #cbd8e8;border-radius:13px;background:#fff;color:#172b4d;font:inherit;font-size:15px;line-height:1.65;outline:none;transition:border-color .2s,box-shadow .2s}
+.format-paste-input:focus{border-color:#3978d8;box-shadow:0 0 0 4px rgba(57,120,216,.12)}
+.format-paste-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:13px}
+.format-paste-actions button{min-height:44px;padding:10px 20px;border:0;border-radius:11px;font:inherit;font-weight:750;cursor:pointer}
+.format-paste-btn{background:#245fbd;color:#fff;box-shadow:0 5px 12px rgba(36,95,189,.2)}
+.format-clear-btn{background:#fff;color:#475569;border:1px solid #cbd5e1!important}
+.format-paste-status{min-height:18px;margin:9px 2px 0;color:#64748b;font-size:12px}
+@media(max-width:600px){.format-paste-card{margin:12px auto 16px;border-radius:16px;padding:15px}.format-paste-input{min-height:175px;font-size:14px}.format-paste-actions{display:grid;grid-template-columns:1fr 1fr}.format-paste-actions button{width:100%;padding:10px 8px}}
+</style>
+<section class="format-paste-card" aria-labelledby="formatPasteTitle">
+  <div class="format-paste-head">
+    <div class="format-paste-icon" aria-hidden="true">📋</div>
+    <div>
+      <h2 class="format-paste-title" id="formatPasteTitle">ফরম্যাট দিয়ে পিডিএফ মেক করতে ফরম্যাট পেস্ট করুন</h2>
+      <span class="format-paste-subtitle">ফরম্যাট পেস্ট করলেই React Parser ডাটা বের করে Make PDF-এর নির্ধারিত ঘরে বসাবে।</span>
+    </div>
+  </div>
+  <textarea id="formatPasteInput" class="format-paste-input" placeholder="এখানে আপনার সম্পূর্ণ ফরম্যাট পেস্ট করুন..." aria-label="ফরম্যাট পেস্ট করার ঘর"></textarea>
+  <div class="format-paste-actions">
+    <button type="button" class="format-paste-btn" onclick="pasteFormatToBox()">📋 পেস্ট</button>
+    <button type="button" class="format-clear-btn" onclick="clearFormatPasteBox()">✕ ডাটা ক্লিয়ার</button>
+  </div>
+  <div id="formatPasteStatus" class="format-paste-status" role="status" aria-live="polite">ফরম্যাট পেস্ট করার জন্য প্রস্তুত।</div>
+</section>
+<script>
+let formatParseTimer=null;
+let formatParseRunning=false;
+let lastFormatParsed='';
+function formatPasteStatus(message,type=''){
+  const el=document.getElementById('formatPasteStatus');
+  if(el){el.textContent=message;el.style.color=type==='err'?'#b42318':type==='ok'?'#18733a':'#64748b';}
+}
+function scheduleFormatParse(){
+  clearTimeout(formatParseTimer);
+  formatParseTimer=setTimeout(()=>processFormatPaste(),450);
+}
+function formatReactName(role,lang){
+  const row=role||{};
+  const suffix=lang==='Bn'?'Bn':'En';
+  const first=String(row['firstName'+suffix]||'').trim();
+  const last=String(row['lastName'+suffix]||'').trim();
+  const combined=[first,last].filter(Boolean).join(' ').trim();
+  return combined||String(row['name'+suffix]||'').trim();
+}
+function formatReactBirthPlace(place,lang){
+  if(!place||typeof place!=='object')return '';
+  const keys=lang==='Bn'
+    ? ['formattedBn','addressBn','houseRoadBn','villageBn','postOfficeBn','union','upazila','district','division','ward']
+    : ['formattedEn','addressEn','houseRoadEn','villageEn','postOfficeEn','unionEn','upazilaEn','districtEn','divisionEn','wardEn'];
+  const values=[];
+  for(const key of keys){
+    const value=String(place[key]??'').trim();
+    if(value&&!values.includes(value))values.push(value);
+  }
+  return values.join(', ');
+}
+function setFormatMappedField(id,value){
+  const el=document.getElementById(id);
+  if(!el)return false;
+  el.value=String(value??'');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+  return true;
+}
+let MAKE_DISTRICT_INDEX={byBn:{},byEn:{}};
+async function loadMakeDistrictIndex(){
+  if(MAKE_DISTRICT_INDEX.count===64)return MAKE_DISTRICT_INDEX;
+  const response=await fetch('/api/make-district-index',{cache:'no-store'});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||payload.ok!==true||payload.count!==64)throw new Error(payload.error||'Make-এর স্থানীয় ৬৪ জেলার তালিকা লোড হয়নি।');
+  MAKE_DISTRICT_INDEX=payload;
+  return MAKE_DISTRICT_INDEX;
+}
+// Address formatter: two lines, no field labels; Bengali and English are independent.
+function titleMakeEnglish(value){return String(value||'').toLocaleLowerCase('en').replace(/\b([a-z])/g,(_,c)=>c.toLocaleUpperCase('en'));}
+function normalizeMakeGeoKey(value){
+  return String(value??'').normalize('NFC').toLocaleLowerCase('en').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\p{L}\p{N}]+/gu,'');
+}
+let MAKE_ADDRESS_INDEX=null;
+async function loadMakeAddressIndex(){
+  if(MAKE_ADDRESS_INDEX?.districts?.length===64)return MAKE_ADDRESS_INDEX;
+  const response=await fetch('/api/make-address-index',{cache:'no-store'});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||payload.ok!==true||!Array.isArray(payload.districts)||payload.districts.length!==64)
+    throw new Error(payload.error||'Make bilingual Geo Index লোড হয়নি।');
+  MAKE_ADDRESS_INDEX=payload;
+  return MAKE_ADDRESS_INDEX;
+}
+function resolveMakeGeoPair(field,value){
+  const key=normalizeMakeGeoKey(value);
+  if(!key||!MAKE_ADDRESS_INDEX)return null;
+  for(const d of MAKE_ADDRESS_INDEX.districts){
+    if(field==='district' && [d.bn,d.en].some(x=>normalizeMakeGeoKey(x)===key))return {bn:d.bn,en:d.en};
+    for(const u of (d.upazilas||[])){
+      if(field==='upazila' && [u.bn,u.en].some(x=>normalizeMakeGeoKey(x)===key))return {bn:u.bn,en:u.en};
+      for(const un of (u.unions||[])){
+        if(field==='union' && [un.bn,un.en].some(x=>normalizeMakeGeoKey(x)===key))return {bn:un.bn,en:un.en};
+      }
+    }
+  }
+  return null;
+}
+// Two independent lines: house/road, village, post office; then ward, union, upazila, district.
+function formatMakeAddress(address,lang){
+  if(!address||typeof address!=='object')return '';
+  const bn=lang==='Bn';
+  const pick=(...keys)=>{for(const key of keys){const v=String(address[key]??'').trim();if(v)return v;}return '';};
+  const hasBn=value=>/[ঀ-৿]/.test(String(value||''));
+  const hasLatin=value=>/[A-Za-z]/.test(String(value||''));
+  const fits=(value)=>!!value&&(bn?hasBn(value)&&!hasLatin(value):!hasBn(value));
+  const explicit=(bnKeys,enKeys,genericKeys=[])=>{
+    const own=pick(...(bn?bnKeys:enKeys));
+    if(fits(own))return own;
+    const generic=pick(...genericKeys);
+    return fits(generic)?generic:'';
+  };
+  const house=explicit(['houseRoadBn','houseBn','roadBn'],['houseRoadEn','houseEn','roadEn'],['houseRoad','house','road']);
+  const village=explicit(['villageBn','mohallaBn'],['villageEn','mohallaEn'],['village','mohalla']);
+  const post=explicit(['postOfficeBn','postofficeBn'],['postOfficeEn','postofficeEn'],['postOffice','postoffice']);
+  let ward=explicit(['wardBn'],['wardEn'],['ward']);
+  // Use only a verified language-specific value. For administrative names,
+  // an exact Geo Index match may provide the paired spelling; never copy the
+  // opposite-script value directly into this language's output.
+  const geoValue=(field,bnKeys,enKeys,genericKeys=[])=>{
+    const own=explicit(bnKeys,enKeys,genericKeys);
+    if(own)return own;
+    const raw=pick(...bnKeys,...enKeys,...genericKeys);
+    const pair=raw?resolveMakeGeoPair(field,raw):null;
+    const paired=pair?(bn?pair.bn:pair.en):'';
+    return fits(paired)?paired:'';
+  };
+  const union=geoValue('union',['unionBn'],['unionEn'],['union']);
+  const upazila=geoValue('upazila',['upazilaBn'],['upazilaEn'],['upazila']);
+  const district=geoValue('district',['districtBn'],['districtEn'],['district']);
+  if(ward){
+    const digits=ward.match(/[0-9০-৯]+/)?.[0]||ward;
+    ward=(bn?'ওয়ার্ড-':'Ward-')+(bn?digits:digits.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/\s+/g,'');
+  }
+  const first=[house,village,post].filter(Boolean).join(', ');
+  const second=[ward,union,upazila,district].filter(Boolean).join(', ');
+  return [first,second].filter(Boolean).join('\n');
+}
+function extractMakeAddressFromRaw(raw){
+  const result={};
+  const patterns=[
+    ['houseRoadBn',/^(?:বাড়ি|বাড়ি|বাসা|রোড|সড়ক)(?:\s*\(বাংলা\))?\s*[:：ঃ-]\s*(.+)$/i],
+    ['houseRoadEn',/^(?:house|road|house\/road)(?:\s*\(english\))?\s*[:：ঃ-]\s*(.+)$/i],
+    ['villageBn',/^(?:গ্রাম|মহল্লা)(?:\s*\(বাংলা\))?\s*[:：ঃ-]\s*(.+)$/i],
+    ['villageEn',/^(?:village|mohalla)(?:\s*\(english\))?\s*[:：ঃ-]\s*(.+)$/i],
+    ['postOfficeBn',/^(?:ডাকঘর|ডাক\s*অফিস|পোঃ|পো\.?|পোস্ট\s*অফিস)(?:\s*কোড\s*সহ)?\s*[:：ঃ-]\s*(.+)$/i],
+    ['postOfficeEn',/^(?:post\s*office|postoffice|p\.?\s*o\.?|po\.?)(?:\s*with\s*code)?\s*[:：ঃ-]\s*(.+)$/i],
+    ['wardBn',/^(?:ওয়ার্ড|ওয়ার্ড)(?:\s*নং)?\s*[:：ঃ-]?\s*(.+)$/i],
+    ['wardEn',/^ward(?:\s*no\.?)?\s*[:：ঃ-]?\s*(.+)$/i],
+    ['unionBn',/^ইউনিয়ন(?:\/পৌরসভা)?\s*[:：ঃ-]\s*(.+)$/i],
+    ['unionEn',/^union(?:\/pourashava)?\s*[:：ঃ-]\s*(.+)$/i],
+    ['upazilaBn',/^উপজেলা\s*[:：ঃ-]\s*(.+)$/i],
+    ['upazilaEn',/^(?:up(?:a)?z?ila|upzala|upazala|upazila)\s*[:：ঃ-]\s*(.+)$/i],
+    ['districtBn',/^জেলা\s*[:：ঃ-]\s*(.+)$/i],
+    ['districtEn',/^district\s*[:：ঃ-]\s*(.+)$/i]
+  ];
+  const lines=String(raw||'').replace(/\r/g,'').split('\n');
+  const clean=s=>String(s||'').replace(/[.。]+$/,'').trim();
+  for(let line of lines){
+    line=line.replace(/^\s*[★♦•▪📍🏡#]+\s*/u,'').trim();
+    if(!line)continue;
+    for(const [key,re] of patterns){
+      const match=line.match(re);
+      if(match?.[1]?.trim()){result[key]=clean(match[1]);break;}
+    }
+    // Parse compact full-address lines into the same fields when labels are absent.
+    let m=line.match(/^(?:ঠিকানাঃ?|স্থায়ী\s*ঠিকানা\s*[:：ঃ-])\s*(.+)$/i);
+    if(m){
+      const parts=m[1].split(',').map(clean).filter(Boolean);
+      if(parts[0]&&!result.villageBn)result.villageBn=parts[0];
+      if(parts[1]&&!result.postOfficeBn)result.postOfficeBn=parts[1].replace(/^(?:পোঃ|ডাকঘর\s*[:：ঃ-]?)\s*/,'');
+      if(parts[2]&&!result.upazilaBn)result.upazilaBn=parts[2];
+      if(parts[3]&&!result.districtBn)result.districtBn=parts[3];
+    }
+    m=line.match(/^village\s*[:：ঃ-]\s*(.+)$/i);
+    if(m){
+      const parts=m[1].split(',').map(clean).filter(Boolean);
+      if(parts[0]&&!result.villageEn)result.villageEn=parts[0];
+      const po=parts.find(x=>/^(?:po\.?|post\s*office)\s*:/i.test(x));
+      if(po&&!result.postOfficeEn)result.postOfficeEn=po.replace(/^(?:po\.?|post\s*office)\s*:\s*/i,'');
+      const rest=parts.filter(x=>x!==parts[0]&&x!==po);
+      if(rest[0]&&!result.upazilaEn)result.upazilaEn=rest[0];
+      if(rest[1]&&!result.districtEn)result.districtEn=rest[1];
+    }
+  }
+  return result;
+}
+function mapMakeAddressToPdf(data,raw){
+  // The complete pasted format is sent once to React Parser. Use its permanentAddress,
+  // then prefer explicit bilingual labels found in that same raw input.
+  const parsed=data?.permanentAddress&&typeof data.permanentAddress==='object'
+    ? data.permanentAddress : {};
+  const fromRaw=extractMakeAddressFromRaw(raw);
+  const address={...parsed,...fromRaw};
+  setFormatMappedField('in_addrBn',formatMakeAddress(address,'Bn'));
+  setFormatMappedField('in_addrEn',formatMakeAddress(address,'En'));
+}
+function getBirthPlaceDistrict(place,lang){
+  const rawBn=String(place?.districtBn||place?.district||'').normalize('NFC').trim();
+  const rawEn=String(place?.districtEn||'').normalize('NFC').trim();
+  const found=(rawBn&&MAKE_DISTRICT_INDEX.byBn?.[rawBn]) || (rawEn&&MAKE_DISTRICT_INDEX.byEn?.[rawEn.toLocaleLowerCase('en')]);
+  if(lang==='Bn')return found?.bn||rawBn;
+  return found?.en||rawEn;
+}
+function formatBirthPlaceCandidate(place,lang){
+  // Keep birthplace output in its original single-line format.
+  const districtBn=getBirthPlaceDistrict(place,'Bn');
+  const districtEn=getBirthPlaceDistrict(place,'En');
+  const formatted=formatBirthPlaceByCountry(place||{},[],districtBn,districtEn);
+  return lang==='Bn'?formatted.bn:formatted.en;
+}
+function applySelectedBirthPlace(candidate){
+  const place=candidate?.place||{};
+  const bn=formatBirthPlaceCandidate(place,'Bn')||'বাংলাদেশ';
+  const en=formatBirthPlaceCandidate(place,'En')||'Bangladesh';
+  setFormatMappedField('in_pobBn',bn);
+  setFormatMappedField('in_pobEn',capitalizeCase(en));
+  const modal=document.getElementById('makeBirthPlaceChoice');
+  if(modal)modal.remove();
+  formatPasteStatus('জন্মস্থান নির্বাচন করে Make PDF-এ বসানো হয়েছে।','ok');
+}
+function showBirthPlaceChoice(candidates){
+  const existing=document.getElementById('makeBirthPlaceChoice');
+  if(existing)existing.remove();
+  const overlay=document.createElement('div');
+  overlay.id='makeBirthPlaceChoice';
+  overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:16px;';
+  const panel=document.createElement('div');
+  panel.style.cssText='width:min(560px,100%);max-height:85vh;overflow:auto;background:#fff;color:#172033;border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.28);';
+  const heading=document.createElement('h3');
+  heading.textContent='জন্মস্থান নির্বাচন করুন';
+  heading.style.cssText='margin:0 0 6px;font-size:19px;';
+  const note=document.createElement('p');
+  note.textContent='একাধিক জেলা পাওয়া গেছে। জন্মস্থানে কোন জেলাটি বসবে তা নির্বাচন করুন।';
+  note.style.cssText='margin:0 0 14px;color:#64748b;font-size:14px;';
+  panel.append(heading,note);
+  candidates.forEach((candidate,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.style.cssText='display:block;width:100%;text-align:left;padding:12px;margin:8px 0;border:1px solid #d7deea;border-radius:10px;background:#f8fafc;color:#172033;cursor:pointer;';
+    const title=document.createElement('strong');title.textContent=candidate.label;
+    const detail=document.createElement('div');detail.textContent=[formatBirthPlaceCandidate(candidate.place,'Bn'),formatBirthPlaceCandidate(candidate.place,'En')].filter(Boolean).join(' | ')||'ঠিকানার বিবরণ নেই';
+    detail.style.cssText='font-size:13px;color:#526078;margin-top:5px;line-height:1.5;white-space:normal;';
+    button.append(title,detail);
+    button.addEventListener('click',()=>applySelectedBirthPlace(candidate));
+    panel.append(button);
+  });
+  overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
+  overlay.append(panel);
+  document.body.append(overlay);
+}
+function formatDateDDMMYYYY(value) {
+  if (!value) return "";
+  const text = String(value).trim();
+  let day, month, year;
+  let match = text.match(/^(\\d{4})[-\\/](\\d{1,2})[-\\/](\\d{1,2})$/);
+  if (match) [year, month, day] = match.slice(1).map(Number);
+  if (!match) {
+    match = text.match(/^(\\d{1,2})[-\\/](\\d{1,2})[-\\/](\\d{4})$/);
+    if (match) [day, month, year] = match.slice(1).map(Number);
+  }
+  if (!match) {
+    match = text.match(/^(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})$/);
+    if (match) {
+      const months = {january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+      day = Number(match[1]); month = months[match[2].toLowerCase()]; year = Number(match[3]);
+    }
+  }
+  if (!day || !month || !year || month < 1 || month > 12 || day < 1 || day > 31) return text;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return text;
+  return `${String(day).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`;
+}
+
+function mapReactDataToMake(data){
+  document.getElementById('makeBirthPlaceChoice')?.remove();
+  const person=data?.person||{},father=data?.father||{},mother=data?.mother||{};
+  const dob=formatDateDDMMYYYY(person.birthDate||person.dob||'');
+  const gender=String(person.gender||'').toUpperCase();
+  const sex=gender==='MALE'?'Male':gender==='FEMALE'?'Female':String(person.gender||'');
+  const values={
+    in_nameBn:formatReactName(person,'Bn'),
+    in_nameEn:capitalizeCase(formatReactName(person,'En')),
+    in_fatherBn:formatReactName(father,'Bn'),
+    in_fatherEn:capitalizeCase(formatReactName(father,'En')),
+    in_motherBn:formatReactName(mother,'Bn'),
+    in_motherEn:capitalizeCase(formatReactName(mother,'En')),
+    in_dob:dob,
+    in_birthDate:dob,
+    in_sex:sex,
+    in_inWord:dob?dateToInWord(dob):'',
+    in_fatherNationalityBn:'বাংলাদেশ',
+    in_fatherNationalityEn:'Bangladesh',
+    in_motherNationalityBn:'বাংলাদেশ',
+    in_motherNationalityEn:'Bangladesh'
+  };
+  let count=0;
+  for(const [id,value] of Object.entries(values))if(setFormatMappedField(id,value))count++;
+  // React Parser keeps ambiguous address options in addressCandidates;
+  // birthPlace itself is intentionally empty when more than one candidate exists.
+  const parserCandidates=Array.isArray(data?.addressCandidates)?data.addressCandidates:[];
+  let candidates=parserCandidates.map((candidate,index)=>({
+    label:String(candidate?.label||('ঠিকানা '+(index+1))),
+    place:candidate?.address||candidate?.place||candidate
+  })).filter(item=>item.place&&typeof item.place==='object'&&
+    (getBirthPlaceDistrict(item.place,'Bn')||getBirthPlaceDistrict(item.place,'En')));
+  // Backward-compatible fallback for parser responses without addressCandidates.
+  if(!candidates.length){
+    const sources=[
+      {key:'birthPlace',label:'জন্মস্থানের ঠিকানা'},
+      {key:'permanentAddress',label:'স্থায়ী ঠিকানা'},
+      {key:'presentAddress',label:'বর্তমান ঠিকানা'}
+    ];
+    candidates=sources.map(source=>({label:source.label,place:data?.[source.key]}))
+      .filter(item=>item.place&&typeof item.place==='object'&&
+        (getBirthPlaceDistrict(item.place,'Bn')||getBirthPlaceDistrict(item.place,'En')));
+  }
+  // Collapse duplicate birthplace/permanent-address candidates when both resolve to the same district.
+  const seenDistricts=new Set();
+  candidates=candidates.filter(item=>{
+    const bn=formatBirthPlaceCandidate(item.place,'Bn').normalize('NFC').trim();
+    const en=formatBirthPlaceCandidate(item.place,'En').normalize('NFC').trim().toLocaleLowerCase('en');
+    const key=bn+'|'+en;
+    if(!bn&&!en)return true;
+    if(seenDistricts.has(key))return false;
+    seenDistricts.add(key);
+    return true;
+  });
+  if(candidates.length===1)applySelectedBirthPlace(candidates[0]);
+  else if(candidates.length>1){
+    setFormatMappedField('in_pobBn','বাংলাদেশ');
+    setFormatMappedField('in_pobEn','Bangladesh');
+    showBirthPlaceChoice(candidates);
+  }else{
+    setFormatMappedField('in_pobBn','বাংলাদেশ');
+    setFormatMappedField('in_pobEn','Bangladesh');
+  }
+  return {count,dob,placeCount:candidates.length};
+}
+async function processFormatPaste(){
+  const field=document.getElementById('formatPasteInput');
+  const raw=String(field?.value||'').trim();
+  if(!raw||raw===lastFormatParsed||formatParseRunning)return;
+  formatParseRunning=true;
+  formatPasteStatus('React Parser-এ ফরম্যাট পাঠানো হচ্ছে…');
+  try{
+    const response=await fetch('/api/react-format-parse',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({raw})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok||payload.ok!==true||!payload.result?.data)throw new Error(payload.error||'React Parser থেকে ডাটা পাওয়া যায়নি।');
+    if(String(field?.value||'').trim()!==raw)return;
+    // Load the compact district list first so both Bengali and English address fields normalize correctly.
+    try { await loadMakeDistrictIndex(); }
+    catch(districtError) { console.warn('District list unavailable; raw address values will be retained:', districtError); }
+    // Load the bilingual lookup only to supply the opposite-language spelling
+    // when the parser returned a recognized administrative place in one language.
+    try { await loadMakeAddressIndex(); } catch (addressGeoError) { console.warn('Bilingual address lookup unavailable:', addressGeoError); }
+    mapMakeAddressToPdf(payload.result.data,raw);
+    const mapped=mapReactDataToMake(payload.result.data);
+    lastFormatParsed=raw;
+    const provider=payload.provider==='rules'?'Local Rules':String(payload.provider||'React');
+    if(mapped.placeCount>1) formatPasteStatus('✓ '+provider+' দিয়ে ডাটা পাওয়া গেছে। জন্মস্থান বাছাই করতে তালিকা থেকে একটি ঠিকানা নির্বাচন করুন।','ok');
+    else if(mapped.placeCount===1) formatPasteStatus('✓ '+provider+' দিয়ে ডাটা পাওয়া গেছে এবং একমাত্র জন্মস্থানটি বসানো হয়েছে।','ok');
+    else formatPasteStatus('✓ '+provider+' দিয়ে অন্যান্য ডাটা ম্যাপ হয়েছে; জন্মস্থানের তথ্য পাওয়া যায়নি।','err');
+    if(!mapped.count)throw new Error('React JSON এসেছে, কিন্তু Make ফর্মের কোনো target field পাওয়া যায়নি।');
+  }catch(error){
+    formatPasteStatus('React Parse/Mapping ব্যর্থ: '+String(error.message||error),'err');
+  }finally{
+    formatParseRunning=false;
+  }
+}
+async function pasteFormatToBox(){
+  const field=document.getElementById('formatPasteInput');
+  if(!field)return;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      const value=await navigator.clipboard.readText();
+      if(value){field.value=value;field.focus();formatPasteStatus('ফরম্যাট পেস্ট হয়েছে—React Parser কল হচ্ছে…');await processFormatPaste();}
+      else formatPasteStatus('ক্লিপবোর্ডে কোনো লেখা পাওয়া যায়নি।');
+    }else{
+      field.focus();
+      formatPasteStatus('ঘরে টাচ করে Paste করুন—পেস্ট হলেই React Parser নিজে থেকে চলবে।');
+    }
+  }catch(error){
+    field.focus();
+    formatPasteStatus('ঘরে টাচ করে Paste করুন—পেস্ট হলেই React Parser নিজে থেকে চলবে।');
+  }
+}
+function clearFormatPasteBox(){
+  const field=document.getElementById('formatPasteInput');
+  if(field){field.value='';field.focus();}
+  lastFormatParsed='';
+  formatPasteStatus('ফরম্যাট বক্সের ডাটা ক্লিয়ার করা হয়েছে।');
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const field=document.getElementById('formatPasteInput');
+  if(field)field.addEventListener('input',scheduleFormatParse);
+});
+</script>
+
 <!-- Top certificate settings: keep these above the form/preview -->
 <div class="top-settings-panel">
   <div class="top-setting-card">
@@ -696,7 +1129,7 @@ body:not(.login-locked) button:active, body:not(.login-locked) .btn:active{trans
 <label class="brn-field">জন্ম নিবন্ধন নম্বর (Birth Registration Number)<input id="in_brn"></label><label class="dob-field"><span id="dateFieldLabel">জন্ম তারিখ</span><input id="in_dob"></label>
 <label>Sex / লিঙ্গ<input id="in_sex"></label><label>In Word<input id="in_inWord"></label><input id="in_birthDate" type="hidden">
 <label>Registration Date<input id="in_regDate"></label><label>Issuance Date<input id="in_issuanceDate"></label>
-<label>Registration Office<input id="in_registrationOffice"></label><label>Upazila/Pouroshava/Union<input id="in_upazilaPouroshavaUnion"></label><div class="section-divider" id="fatherSection"><span>👨</span><span>পিতার তথ্য <small>Father Information</small></span></div><label>পিতার নাম (বাংলা)<input id="in_fatherBn"></label>
+<label>Registration Office<input id="in_registrationOffice"></label><label>Upazila / City Corporation, District<input id="in_upazilaPouroshavaUnion" placeholder="Dhaka City Corporation, Dhaka"></label><div class="section-divider" id="fatherSection"><span>👨</span><span>পিতার তথ্য <small>Father Information</small></span></div><label>পিতার নাম (বাংলা)<input id="in_fatherBn"></label>
 <label>Father's Name (English)<input id="in_fatherEn"></label><label>পিতার জাতীয়তা (বাংলা)<input id="in_fatherNationalityBn"></label>
 <label>Father's Nationality (English)<input id="in_fatherNationalityEn"></label><div class="section-divider" id="motherSection"><span>👩</span><span>মাতার তথ্য <small>Mother Information</small></span></div><label>মাতার নাম (বাংলা)<input id="in_motherBn"></label>
 <label>Mother's Name (English)<input id="in_motherEn"></label><label>মাতার জাতীয়তা (বাংলা)<input id="in_motherNationalityBn"></label>
@@ -754,11 +1187,13 @@ body:not(.login-locked) button:active, body:not(.login-locked) .btn:active{trans
     </label>
     <button type="button" class="close-preview" onclick="savePDFImagePosition()">💾 পজিশন সেভ করুন</button>
     <button type="button" class="close-preview" onclick="closeCertificatePreview()">✕ প্রিভিউ বন্ধ করুন</button>
-    <button type="button" class="download-cert" onclick="downloadPDF()">⬇️ সার্টিফিকেট ডাউনলোড</button>
+    <button type="button" class="download-cert" onclick="printCertificateA4()">🖨️ সরাসরি A4 প্রিন্ট</button>
   </div>
 </div>
 </div>
 
+<!-- PDF-only address splitting is isolated from React Parser and Geo/application flows. -->
+<script src="/pdf-address-splitter.js"></script>
 <!-- QR generation is handled locally by the backend. -->
 <script>
 const $ = id => document.getElementById(id);
@@ -875,66 +1310,96 @@ function setPDFImageAdjust(axis,value){
 }
 function resetPDFImageAdjust(){imagePositionX=105;imagePositionY=247;imageZoom=100;imageWidth=24;imageHeight=10;updatePDFImageAdjustUI();status('Image center ও size reset হয়েছে।','ok');}
 function formatCertificateAddress(value, lang='bn') {
-  // Do not create artificial line breaks by character count.
-  // Keep the user's supplied line breaks, normalize only accidental spacing,
-  // and let the PDF layout wrap text according to the real cell width.
-  let text = String(value ?? '').replace(/\r/g, '').trim();
-  if (!text) return '';
-  return text
-    .split(/\n+/)
-    .map(line => line
-      .replace(/[ \t]+/g, ' ')
-      .replace(/[ \t]*,[ \t]*/g, ', ')
-      .replace(/,{2,}/g, ',')
-      .trim()
-    )
-    .filter(Boolean)
-    .join('\n');
+  // PDF-only formatting: never call React Parser or Geo here.
+  // Each language is split from its own original API-provided address field.
+  const source = String(value ?? '').replace(/\r/g, '').trim();
+  if (!source) return '';
+  if (window.__mPreserveManualAddressOrder === true) {
+    return source.split(/\n+/).map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n');
+  }
+  if (!window.PDFAddressSplitter || typeof window.PDFAddressSplitter.format !== 'function') {
+    console.warn('[PDF Address Splitter] module unavailable; preserving original address.');
+    return source.split(/\n+/).map(line => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n');
+  }
+  try {
+    return window.PDFAddressSplitter.format(source, lang);
+  } catch (error) {
+    console.error('[PDF Address Splitter] formatting failed; preserving original address:', error);
+    return source;
+  }
 }
 function buildInteractivePreviewHtml(baseHtml){
-  if(!selectedPDFImageDataUrl) return baseHtml;
+  const sourceHtml = String(baseHtml || '');
+  const fitStyle = '<style id="universal-a4-preview-fit">'
+    + '@page{size:210mm 297mm!important;margin:0!important}'
+    + 'html,body{margin:0!important;padding:0!important;width:210mm!important;min-height:297mm!important;background:#fff!important;overflow-x:hidden!important}'
+    + '.page-container{width:210mm!important;min-height:297mm!important;margin:0 auto!important;box-sizing:border-box!important;position:relative!important}'
+    + '@media screen{body{transform-origin:top left!important}}'
+    + '@media print{html,body{width:210mm!important;height:297mm!important;overflow:hidden!important}body{transform:none!important;zoom:1!important}.page-container{width:210mm!important;height:297mm!important;margin:0!important;page-break-after:avoid!important;break-after:avoid-page!important}}'
+    + '</style>';
+  const fitScript = '<scr' + 'ipt>(function(){'
+    + 'function fit(){'
+    + 'if(!document.body)return;'
+    + 'if(window.matchMedia && window.matchMedia("print").matches){document.body.style.transform="none";document.documentElement.style.height="297mm";return;}'
+    + 'var px=210*96/25.4,w=document.documentElement.clientWidth||window.innerWidth||px,k=Math.min(1,Math.max(0.25,w/px));'
+    + 'document.body.style.transform="scale("+k+")";'
+    + 'document.documentElement.style.height=(297*k)+"mm";'
+    + '}'
+    + 'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit,{once:true});else fit();'
+    + 'window.addEventListener("resize",fit,{passive:true});'
+    + 'window.addEventListener("beforeprint",function(){document.body.style.transform="none";document.documentElement.style.height="297mm";});'
+    + 'window.addEventListener("afterprint",fit);'
+    + '})();</scr' + 'ipt>';
+
+  if(!selectedPDFImageDataUrl){
+    if(sourceHtml.includes('</head>')){
+      return sourceHtml.replace('</head>', fitStyle + fitScript + '</head>');
+    }
+    return fitStyle + sourceHtml + fitScript;
+  }
+
   const safeX=Math.max(0,Math.min(210,Number(imagePositionX)||105));
   const safeY=Math.max(0,Math.min(297,Number(imagePositionY)||247));
   const safeW=Math.max(4,Math.min(80,Number(imageWidth)||24));
   const safeH=Math.max(3,Math.min(40,Number(imageHeight)||10));
   const safeZ=Math.max(50,Math.min(300,Number(imageZoom)||100));
-  const editor=`<div class="pdf-image-editor-frame" id="pdfImageEditorFrame">
-    <div class="pdf-image-placement-tip">🖱️ Certificate-এর যেকোনো জায়গায় <b>Click</b> করলে Image সেখানে বসবে • Image ধরে Move/Resize করা যাবে</div>
-    <div class="pdf-image-editor-box" id="pdfImageEditorBox" aria-label="Image placement area">
-      <img id="pdfImageEditorImg" src="${String(selectedPDFImageDataUrl).replace(/"/g,'&quot;')}" alt="Selected PDF Image">
-      <i class="h nw"></i><i class="h n"></i><i class="h ne"></i><i class="h e"></i>
-      <i class="h se"></i><i class="h s"></i><i class="h sw"></i><i class="h w"></i>
-    </div>
-  </div>`;
-  const html=baseHtml.replace(/<div class="pdf-image-overlay">[\s\S]*?<\/div>/, editor);
-  const fitStyle='<style id="mobile-a4-fit">html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important;width:210mm!important;height:297mm!important;}body{transform-origin:top left!important;}</style><scr'+'ipt>(function(){function fit(){const target=793.7008;const s=Math.min(1,Math.max(.01,window.innerWidth/target));document.body.style.transform="scale("+s+")";document.documentElement.style.height=(297*s)+"mm";}fit();window.addEventListener("resize",fit,{passive:true});})();</scr'+'ipt>';
-  const script=`<style>
-.pdf-image-editor-frame{position:absolute;inset:0;width:210mm;height:297mm;overflow:hidden;z-index:100;pointer-events:auto;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;background:transparent}
-.pdf-image-placement-tip{position:absolute;left:50%;top:5mm;transform:translateX(-50%);z-index:120;background:rgba(0,0,0,.78);color:#fff;padding:5px 10px;border-radius:7px;font:700 9pt Arial,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px #0005}
-.pdf-image-editor-box{position:absolute;box-sizing:border-box;border:2px solid #1976d2;cursor:move;transform:translate(-50%,-50%);transform-origin:center center;touch-action:none;min-width:12px;min-height:12px;will-change:left,top,width,height,transform;-webkit-user-select:none;user-select:none}
-.pdf-image-editor-box img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
-.pdf-image-editor-box .h{position:absolute;width:18px;height:18px;background:#fff;border:2px solid #1976d2;border-radius:50%;z-index:5;box-sizing:border-box;touch-action:none}
-.pdf-image-editor-box .nw{left:-11px;top:-11px;cursor:nwse-resize}.pdf-image-editor-box .n{left:50%;top:-11px;transform:translateX(-50%);cursor:ns-resize}.pdf-image-editor-box .ne{right:-11px;top:-11px;cursor:nesw-resize}.pdf-image-editor-box .e{right:-11px;top:50%;transform:translateY(-50%);cursor:ew-resize}.pdf-image-editor-box .se{right:-11px;bottom:-11px;cursor:nwse-resize}.pdf-image-editor-box .s{left:50%;bottom:-11px;transform:translateX(-50%);cursor:ns-resize}.pdf-image-editor-box .sw{left:-11px;bottom:-11px;cursor:nesw-resize}.pdf-image-editor-box .w{left:-11px;top:50%;transform:translateY(-50%);cursor:ew-resize}
-</style><script>(function(){
-const frame=document.getElementById('pdfImageEditorFrame'),box=document.getElementById('pdfImageEditorBox');if(!frame||!box)return;
-const INIT={x:${safeX},y:${safeY},w:${safeW},h:${safeH},z:${safeZ}};let current={...INIT},drag=null;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function apply(v){current.x=clamp(Number(v.x)||0,0,210);current.y=clamp(Number(v.y)||0,0,297);current.w=clamp(Number(v.w)||24,4,80);current.h=clamp(Number(v.h)||10,3,40);current.z=clamp(Number(v.z)||100,50,300);box.style.width=current.w+'%';box.style.height=current.h+'%';box.style.left=current.x+'mm';box.style.top=current.y+'mm';box.style.transform='translate(-50%,-50%) scale('+current.z/100+')';}
-function send(){parent.postMessage({type:'pdf-image-editor-change',x:current.x,y:current.y,w:current.w,h:current.h,z:current.z},'*');}
-function point(e){const r=frame.getBoundingClientRect();return {x:clamp(((e.clientX-r.left)/r.width)*210,0,210),y:clamp(((e.clientY-r.top)/r.height)*297,0,297)};}
-function begin(e){if(e.cancelable)e.preventDefault();e.stopPropagation();const h=e.target.classList.contains('h')?[...e.target.classList].find(c=>/^(nw|n|ne|e|se|s|sw|w)$/.test(c)):'';drag={mode:h?'resize':'move',handle:h,sx:e.clientX,sy:e.clientY,initial:{...current}};try{box.setPointerCapture(e.pointerId)}catch(_){} }
-function move(e){if(!drag)return;if(e.cancelable)e.preventDefault();e.stopPropagation();const r=frame.getBoundingClientRect(),dx=(e.clientX-drag.sx)/r.width*210,dy=(e.clientY-drag.sy)/r.height*297;let {x,y,w,h}=drag.initial;if(drag.mode==='move'){x=clamp(x+dx,w/2,210-w/2);y=clamp(y+dy,h/2,297-h/2);}else{let L=x-w/2,R=x+w/2,T=y-h/2,B=y+h/2,q=drag.handle||'';if(q.includes('w'))L+=dx;if(q.includes('e'))R+=dx;if(q.includes('n'))T+=dy;if(q.includes('s'))B+=dy;w=clamp(R-L,4,80);h=clamp(B-T,3,40);x=clamp((L+R)/2,w/2,210-w/2);y=clamp((T+B)/2,h/2,297-h/2);}apply({x,y,w,h,z:drag.initial.z});}
-function finish(e){if(!drag)return;if(e&&e.cancelable)e.preventDefault();send();drag=null;}
-box.addEventListener('pointerdown',begin,{passive:false});box.addEventListener('pointermove',move,{passive:false});box.addEventListener('pointerup',finish,{passive:false});box.addEventListener('pointercancel',finish,{passive:false});box.addEventListener('lostpointercapture',()=>{if(drag)finish()},{passive:true});
-frame.addEventListener('click',e=>{if(e.target===frame){const p=point(e);apply({x:p.x,y:p.y,w:current.w,h:current.h,z:current.z});send();}},false);
-box.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();apply({x:current.x,y:current.y,w:current.w,h:current.h,z:current.z+10});send();});
-box.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();apply({x:current.x,y:current.y,w:current.w,h:current.h,z:clamp(current.z+(e.deltaY<0?10:-10),50,300)});send();},{passive:false});
-box.addEventListener('touchstart',e=>{if(drag)return;const t=e.touches[0];if(!t)return;begin({clientX:t.clientX,clientY:t.clientY,target:e.target,cancelable:e.cancelable,stopPropagation:()=>{},preventDefault:()=>{}});},{passive:false});
-box.addEventListener('touchmove',e=>{if(!drag)return;const t=e.touches[0];if(!t)return;move({clientX:t.clientX,clientY:t.clientY,cancelable:e.cancelable,stopPropagation:()=>{},preventDefault:()=>{}});},{passive:false});
-box.addEventListener('touchend',e=>finish(e),{passive:false});box.addEventListener('touchcancel',e=>finish(e),{passive:false});
-window.addEventListener('message',e=>{if(e.data?.type==='pdf-image-sync')apply(e.data)});apply(INIT);
-})();<\/script>`;
-  return html.replace('</bo'+'dy>',fitStyle+script+'</bo'+'dy>');
+  const editor='<div class="pdf-image-editor-frame" id="pdfImageEditorFrame">'
+    + '<div class="pdf-image-placement-tip">Certificate-এর ওপর <b>Click</b> করে Image বসান বা Drag করে Move/Resize করুন</div>'
+    + '<div class="pdf-image-editor-box" id="pdfImageEditorBox" aria-label="Image placement area">'
+    + '<img id="pdfImageEditorImg" src="' + String(selectedPDFImageDataUrl).replace(/"/g,'&quot;') + '" alt="Selected PDF Image">'
+    + '<i class="h nw"></i><i class="h n"></i><i class="h ne"></i><i class="h e"></i>'
+    + '<i class="h se"></i><i class="h s"></i><i class="h sw"></i><i class="h w"></i>'
+    + '</div></div>';
+  const html = sourceHtml.includes('<div class="pdf-image-overlay">')
+    ? sourceHtml.replace(/<div class="pdf-image-overlay">[\s\S]*?<\/div>/, editor)
+    : sourceHtml.replace('</body>', editor + '</body>');
+  const script = '<style>'
+    + '.pdf-image-editor-frame{position:absolute;inset:0;width:210mm;height:297mm;overflow:hidden;z-index:100;pointer-events:auto;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;background:transparent}'
+    + '.pdf-image-placement-tip{position:absolute;left:50%;top:5mm;transform:translateX(-50%);z-index:120;background:rgba(0,0,0,.78);color:#fff;padding:5px 10px;border-radius:7px;font:700 9pt Arial,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px #0005}'
+    + '.pdf-image-editor-box{position:absolute;box-sizing:border-box;border:2px solid #1976d2;cursor:move;transform:translate(-50%,-50%);transform-origin:center center;touch-action:none;min-width:12px;min-height:12px;will-change:left,top,width,height,transform;-webkit-user-select:none;user-select:none}'
+    + '.pdf-image-editor-box img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}'
+    + '.pdf-image-editor-box .h{position:absolute;width:18px;height:18px;background:#fff;border:2px solid #1976d2;border-radius:50%;z-index:5;box-sizing:border-box;touch-action:none}'
+    + '.pdf-image-editor-box .nw{left:-11px;top:-11px;cursor:nwse-resize}.pdf-image-editor-box .n{left:50%;top:-11px;transform:translateX(-50%);cursor:ns-resize}.pdf-image-editor-box .ne{right:-11px;top:-11px;cursor:nesw-resize}.pdf-image-editor-box .e{right:-11px;top:50%;transform:translateY(-50%);cursor:ew-resize}.pdf-image-editor-box .se{right:-11px;bottom:-11px;cursor:nwse-resize}.pdf-image-editor-box .s{left:50%;bottom:-11px;transform:translateX(-50%);cursor:ns-resize}.pdf-image-editor-box .sw{left:-11px;bottom:-11px;cursor:nesw-resize}.pdf-image-editor-box .w{left:-11px;top:50%;transform:translateY(-50%);cursor:ew-resize}'
+    + '</style><scr' + 'ipt>(function(){'
+    + 'const frame=document.getElementById("pdfImageEditorFrame"),box=document.getElementById("pdfImageEditorBox");if(!frame||!box)return;'
+    + 'const INIT={x:' + safeX + ',y:' + safeY + ',w:' + safeW + ',h:' + safeH + ',z:' + safeZ + '};let current={...INIT},drag=null;'
+    + 'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));'
+    + 'function apply(v){current.x=clamp(Number(v.x)||0,0,210);current.y=clamp(Number(v.y)||0,0,297);current.w=clamp(Number(v.w)||24,4,80);current.h=clamp(Number(v.h)||10,3,40);current.z=clamp(Number(v.z)||100,50,300);box.style.width=current.w+"%";box.style.height=current.h+"%";box.style.left=current.x+"mm";box.style.top=current.y+"mm";box.style.transform="translate(-50%,-50%) scale("+current.z/100+")";}'
+    + 'function send(){parent.postMessage({type:"pdf-image-editor-change",x:current.x,y:current.y,w:current.w,h:current.h,z:current.z},"*");}'
+    + 'function point(e){const r=frame.getBoundingClientRect();return {x:clamp(((e.clientX-r.left)/r.width)*210,0,210),y:clamp(((e.clientY-r.top)/r.height)*297,0,297)};}'
+    + 'function begin(e){if(e.cancelable)e.preventDefault();e.stopPropagation();const h=e.target.classList.contains("h")?[...e.target.classList].find(c=>/^(nw|n|ne|e|se|s|sw|w)$/.test(c)):"";drag={mode:h?"resize":"move",handle:h,sx:e.clientX,sy:e.clientY,initial:{...current}};try{box.setPointerCapture(e.pointerId)}catch(_){}}'
+    + 'function move(e){if(!drag)return;if(e.cancelable)e.preventDefault();e.stopPropagation();const r=frame.getBoundingClientRect(),dx=(e.clientX-drag.sx)/r.width*210,dy=(e.clientY-drag.sy)/r.height*297;let {x,y,w,h}=drag.initial;if(drag.mode==="move"){x=clamp(x+dx,w/2,210-w/2);y=clamp(y+dy,h/2,297-h/2);}else{let L=x-w/2,R=x+w/2,T=y-h/2,B=y+h/2,q=drag.handle||"";if(q.includes("w"))L+=dx;if(q.includes("e"))R+=dx;if(q.includes("n"))T+=dy;if(q.includes("s"))B+=dy;w=clamp(R-L,4,80);h=clamp(B-T,3,40);x=clamp((L+R)/2,w/2,210-w/2);y=clamp((T+B)/2,h/2,297-h/2);}apply({x,y,w,h,z:drag.initial.z});}'
+    + 'function finish(e){if(!drag)return;if(e&&e.cancelable)e.preventDefault();send();drag=null;}'
+    + 'box.addEventListener("pointerdown",begin,{passive:false});box.addEventListener("pointermove",move,{passive:false});box.addEventListener("pointerup",finish,{passive:false});box.addEventListener("pointercancel",finish,{passive:false});box.addEventListener("lostpointercapture",()=>{if(drag)finish()},{passive:true});'
+    + 'frame.addEventListener("click",e=>{if(e.target===frame){const p=point(e);apply({x:p.x,y:p.y,w:current.w,h:current.h,z:current.z});send();}},false);'
+    + 'box.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();apply({x:current.x,y:current.y,w:current.w,h:current.h,z:current.z+10});send();});'
+    + 'box.addEventListener("wheel",e=>{e.preventDefault();e.stopPropagation();apply({x:current.x,y:current.y,w:current.w,h:current.h,z:clamp(current.z+(e.deltaY<0?10:-10),50,300)});send();},{passive:false});'
+    + 'window.addEventListener("message",e=>{if(e.data?.type==="pdf-image-sync")apply(e.data)});apply(INIT);'
+    + '})();</scr' + 'ipt>';
+  const targetClose = html.includes('</body>') ? '</body>' : '</html>';
+  return html.includes('</body>')
+    ? html.replace('</body>', fitStyle + script + '</body>')
+    : html.replace('</html>', fitStyle + script + '</html>');
 }
 
 function scrollToPdfImage(){const el=document.querySelector('.pdf-image-panel'); if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}}
@@ -1322,6 +1787,21 @@ async function fill(d) {
   }
   const rowValueBn = (...labels) => findRow(...labels)?.value || "";
   const rowValueEn = (...labels) => findRow(...labels)?.englishValue || findRow(...labels)?.value || "";
+  // Permanent-address fallback: accept common API keys and address rows whose labels vary.
+  const addressRow = fields.find(item => {
+    const label = getNormalized(`${item?.label || ''} ${item?.englishLabel || ''}`);
+    return /স্থায়ীঠিকানা|স্থায়িঠিকানা|permanentaddress/.test(label);
+  }) || null;
+  const addressBnSource = resolvedAddressValue => resolvedAddressValue || addressRow?.value || '';
+  const addressEnSource = resolvedAddressValue => resolvedAddressValue || addressRow?.englishValue || addressRow?.value || '';
+  const appendBangladesh = (value, lang) => {
+    const text = String(value ?? '').trim();
+    const country = lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh';
+    if (!text) return country;
+    const normalized = text.toLocaleLowerCase('en');
+    if (normalized.includes('বাংলাদেশ') || normalized.includes('bangladesh')) return text;
+    return `${text.replace(/[ ,，]+$/, '')}, ${country}`;
+  };
   const dob = formatDateDDMMYYYY(d?.dob || "");
   const resolved = {};
   for (const [key, value] of Object.entries(d || {})) {
@@ -1331,8 +1811,8 @@ async function fill(d) {
     in_nameBn: resolved?.nameBn || rowValueBn("নিবন্ধিত ব্যক্তির নাম"),
     in_nameEn: capitalizeCase(resolved?.nameEn || rowValueEn("registered person name")),
     in_dob: registrationMode === 'death' ? '' : dob, in_birthDate: dob, in_sex: capitalizeCase(resolved?.sex || ""), in_inWord: registrationMode === 'death' ? dateToInWord(formatDateDDMMYYYY($('in_dob')?.value || '')) : dateToInWord(dob),
-    in_brn: resolved?.brn || "", in_regDate: formatDateDDMMYYYY(resolved?.regDate || ""),
-    in_issuanceDate: formatDateDDMMYYYY(resolved?.issuanceDate || ""),
+    in_brn: resolved?.brn || "", in_regDate: formatDateDDMMYYYY(resolved?.regDate || "") || getTodayDateDDMMYYYY(),
+    in_issuanceDate: formatDateDDMMYYYY(resolved?.issuanceDate || "") || getTodayDateDDMMYYYY(),
     in_registrationOffice: capitalizeCase(resolved?.registrationOffice || resolved?.registerOfficeLocation || ""),
     in_upazilaPouroshavaUnion: capitalizeCase(resolved?.upazilaPouroshavaUnion || ""),
     in_fatherBn: resolved?.fatherBn || rowValueBn("পিতার নাম"),
@@ -1345,7 +1825,8 @@ async function fill(d) {
     in_motherNationalityEn: capitalizeCase(resolved?.motherNationalityEn || rowValueEn("Mother's Nationality")),
     in_pobBn: '',
     in_pobEn: '',
-    in_addrBn: resolved?.addrBn || resolved?.permanentAddressBn || rowValueBn("স্থায়ী ঠিকানা", "স্থায়ী ঠিকানা", "Permanent Address"), in_addrEn: capitalizeCase(resolved?.addrEn || resolved?.permanentAddressEn || rowValueEn("Permanent Address"))
+    in_addrBn: appendBangladesh(addressBnSource(resolved?.addrBn || resolved?.permanentAddressBn || resolved?.addressBn || resolved?.permanentAddress?.bn || rowValueBn("স্থায়ী ঠিকানা", "স্থায়ী ঠিকানা", "Permanent Address")), 'bn'),
+    in_addrEn: capitalizeCase(appendBangladesh(addressEnSource(resolved?.addrEn || resolved?.permanentAddressEn || resolved?.addressEn || resolved?.permanentAddress?.en || rowValueEn("Permanent Address")), 'en'))
   };
   const birthPlace = formatBirthPlaceByCountry(
     resolved,
@@ -1462,25 +1943,10 @@ function setQRStatus(text, type = "") {
   el.style.color = type === "err" ? "#9b1c1c" : type === "ok" ? "#176b35" : "#68737e";
 }
 
-function generateQRImage(link) {
-  return new Promise((resolve, reject) => {
-    if (!link) return reject(new Error("QR Link দিন।"));
-    fetch("/api/qr", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({text: link})
-    })
-    .then(async r => {
-      let data = null;
-      try { data = await r.json(); } catch (_) {}
-      if (!r.ok || !data?.ok || !data?.dataUrl) {
-        throw new Error(data?.error || `QR server error: HTTP ${r.status}`);
-      }
-      resolve(data.dataUrl);
-    })
-    .catch(reject);
-  });
-}
+const qrImageCache=new Map();
+function generateQRImage(payload){const key=String(payload||"").trim();if(!key)return Promise.reject(Error("QR data empty"));if(qrImageCache.has(key))return qrImageCache.get(key);
+const task=fetch("/api/qr",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:key})}).then(async r=>{const v=await r.json().catch(()=>null);if(!r.ok||!v?.ok||!v?.dataUrl)throw Error(v?.error||("QR HTTP "+r.status));return v.dataUrl});
+qrImageCache.set(key,task);task.catch(()=>qrImageCache.delete(key));return task;}
 function getAutoQRLink() {
   const d = currentData || {};
   const candidates = [
@@ -1567,7 +2033,25 @@ function syncDeathCauseSelectors(){
   }
 }
 
+function getTodayDateDDMMYYYY() {
+  const now = new Date();
+  return `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+}
+
+// Registration and issuance dates default to today's local date, but remain editable.
+function applyDefaultCertificateDates() {
+  const today = getTodayDateDDMMYYYY();
+  ['in_regDate', 'in_issuanceDate'].forEach(id => {
+    const field = $(id);
+    if (field && !field.value.trim()) field.value = today;
+  });
+}
+
+// Apply defaults as soon as the Make form loads.
+applyDefaultCertificateDates();
+
 function setRegistrationMode(mode) {
+  applyDefaultCertificateDates();
   registrationMode = mode === 'death' ? 'death' : 'birth';
   const death = registrationMode === 'death';
   const dateLabel = $('dateFieldLabel');
@@ -2090,10 +2574,11 @@ function generateBarcodeSvg(value) {
 async function generatePDF(options = {}) {
   const saveHistory = options.saveHistory !== false;
   if(saveHistory) pdfPreviewNeedsHistorySave = false;
-  // Generate a fresh printed 4-letter label for every PDF generation.
-  // This label is independent from the QR payload.
-  const qrLinkForPdf = getAutoQRLink();
-  currentQRLabel = getQRLabelFromData(qrLinkForPdf);
+  // Encode all populated format fields in QR for the generated PDF.
+  const brnForQR=String($("in_brn")?.value||"").replace(/\D/g,"");
+  const dobForQR=String($("in_dob")?.value||"").trim();
+  const qrRecordData={brn:brnForQR,dob:dobForQR};
+  const qrPayloadForPdf=JSON.stringify({type:'BDRIS_FORMAT_DATA',version:1,data:qrRecordData});currentQRLabel=getQRLabelFromData(qrPayloadForPdf);
   let backgroundImage, bengaliRegularFont, qrImage, barcodeSvg, selectedPDFImage;
   try {
     [backgroundImage, bengaliRegularFont] = await Promise.all([
@@ -2106,13 +2591,7 @@ async function generatePDF(options = {}) {
     if(sealToggle && sealToggle.checked && !selectedPDFImageId){ sealToggle.checked=false; sealToggle.disabled=true; }
     selectedPDFImage = printWithSeal ? await ensureSelectedPDFImageData() : '';
 
-    const qrLink = getAutoQRLink();
-    if (currentQRImage) {
-      qrImage = currentQRImage;
-    } else if (qrLink) {
-      qrImage = await generateQRImage(qrLink);
-      currentQRImage = qrImage;
-    }
+    qrImage=await generateQRImage(qrPayloadForPdf);currentQRImage=qrImage;
 
     const brn = $("in_brn").value.trim();
     if (brn) {
@@ -2120,7 +2599,7 @@ async function generatePDF(options = {}) {
     }
   } catch (error) {
     status('PDF asset/barcode load failed: ' + error.message, 'err');
-    return;
+    return false;
   }
 
   const escPdf = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -2704,8 +3183,10 @@ body:not(.login-locked) .pdf-preview-frame iframe{width:100%!important;height:10
     } else {
       pdfPreviewNeedsHistorySave = true;
     }
+    return true;
   } catch (e) {
     status('PDF তৈরি করতে ব্যর্থ: ' + e.message, 'err');
+    return false;
   }
 }
 
@@ -2728,22 +3209,68 @@ function persistFreshAuth(d){
   }catch(_){}
 }
 async function refreshUserBalance(){
-  try{const r=await fetch('/api/balance');const d=await r.json();if(r.ok&&d.ok){persistFreshAuth(d);if($('userBalance'))$('userBalance').textContent='৳'+Number(d.balance||0);}}
-  catch(_){}
+  try{
+    const r=await fetch('/api/balance',{credentials:'same-origin'});
+    const d=await r.json();
+    if(r.ok&&d.ok&&$('userBalance'))$('userBalance').textContent='৳'+Number(d.balance||0);
+  }catch(_){}
 }
 let previewChargeInFlight = null;
-async function chargeForPreview(){
-  if(previewChargeInFlight) return previewChargeInFlight;
-  previewChargeInFlight = (async()=>{
-  const r=await fetch('/api/balance/charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:4})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.ok) throw new Error(d.error||'Balance charge failed');
-  persistFreshAuth(d);
-  if($('userBalance'))$('userBalance').textContent='৳'+Number(d.balance||0);
-  return d;
-  })();
-  try { return await previewChargeInFlight; } finally { previewChargeInFlight = null; }
+let activePreviewHold = null;
+let previewJobId = null;
+function makePreviewJobId(){
+  try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();}catch(_){}
+  return 'make-web-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 }
+async function chargeForPreview(){
+  if(activePreviewHold)return activePreviewHold;
+  if(previewChargeInFlight)return previewChargeInFlight;
+  if(!previewJobId)previewJobId=makePreviewJobId();
+  previewChargeInFlight=(async()=>{
+    const r=await fetch('/api/balance/hold',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:previewJobId})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ok){if(r.status===402)previewJobId=null;throw new Error(d.error||'Central Wallet Hold করা যায়নি');}
+    activePreviewHold={holdId:d.holdId,jobId:previewJobId};
+    if($('userBalance'))$('userBalance').textContent='৳'+Number(d.balance||0);
+    return activePreviewHold;
+  })();
+  try{return await previewChargeInFlight;}finally{previewChargeInFlight=null;}
+}
+async function settlePreviewCharge(){
+  if(!activePreviewHold)return true;
+  const hold=activePreviewHold;
+  let lastError=null;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const r=await fetch('/api/balance/settle',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(hold)});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok&&d.ok){
+        activePreviewHold=null;previewJobId=null;
+        await refreshUserBalance();
+        return true;
+      }
+      lastError=new Error(d.error||'Wallet Settle নিশ্চিত করা যায়নি');
+    }catch(error){lastError=error;}
+    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  throw lastError||new Error('Wallet Settle নিশ্চিত করা যায়নি');
+}
+async function releasePreviewCharge(reason){
+  if(!activePreviewHold){previewJobId=null;return true;}
+  const hold={...activePreviewHold,reason:String(reason||'PDF generation failed')};
+  const r=await fetch('/api/balance/release',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(hold)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok)throw new Error(d.error||'Wallet Hold Release করা যায়নি');
+  activePreviewHold=null;previewJobId=null;
+  await refreshUserBalance();
+  return true;
+}
+refreshUserBalance();
+window.addEventListener('pagehide',()=>{
+  if(!activePreviewHold)return;
+  const payload=JSON.stringify({...activePreviewHold,reason:'User left before PDF completion'});
+  fetch('/api/balance/release',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:payload,keepalive:true}).catch(()=>{});
+});
 function togglePrintSeal(enabled){
   if(enabled && !selectedPDFImageId){
     const t=$('printWithSeal'); if(t){t.checked=false;t.disabled=true;}
@@ -2757,22 +3284,97 @@ function togglePrintSeal(enabled){
   if($('certPreview')?.style.display!=='none') previewPDF({skipCharge:true});
 }
 
+function renderPreviewErrorInFrame(message){
+  const preview = $("certPreview");
+  const frame = $("certIframe");
+  if (preview) preview.style.display = "block";
+  if (!frame) return;
+  frame.removeAttribute("src");
+  const safeMsg = String(message || "Certificate preview render failed").replace(/[<>&"]/g, function(ch){
+    return ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === "&" ? "&amp;" : "&quot;";
+  });
+  frame.srcdoc = "<!doctype html><html><head><meta charset=\"utf-8\"><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:420px;background:#fff;color:#991b1b;font:600 15px/1.6 'Noto Sans Bengali',Arial,sans-serif;padding:24px;text-align:center}.box{max-width:520px;border:1px solid #fecaca;background:#fef2f2;border-radius:12px;padding:20px}</style></head><body><div class=\"box\"><strong>Certificate Preview লোড হয়নি</strong><div style=\"margin-top:8px;font-weight:400;color:#7f1d1d\">" + safeMsg + "</div></div></body></html>";
+}
+
 async function previewPDF(options={}){
+  if(pdfUrl){try{URL.revokeObjectURL(pdfUrl);}catch(_){}pdfUrl=null;}
+  pdfBlob=null;
+  const preview = $("certPreview");
+  if (preview) preview.style.display = "block";
   if(!options.skipCharge){
-    try{ await chargeForPreview(); }catch(e){ status(e.message,'err'); await refreshUserBalance(); return; }
+    try{
+      await chargeForPreview();
+    }catch(e){
+      const msg = e && e.message ? e.message : "Balance charge failed";
+      status(msg, "err");
+      renderPreviewErrorInFrame(msg);
+      await refreshUserBalance();
+      return;
+    }
   }
-  const previewPromise = generatePDF({saveHistory:false,showPreviewEarly:true});
-  setTimeout(()=>$('certPreview')?.scrollIntoView({behavior:'smooth',block:'start'}),40);
-  await previewPromise;
+  try{
+    const previewPromise = generatePDF({saveHistory:false,showPreviewEarly:true});
+    setTimeout(()=>preview?.scrollIntoView({behavior:"smooth",block:"start"}),40);
+    const generated = await previewPromise;
+    if(!generated || !pdfBlob || !pdfBlob.size || !pdfUrl){
+      if(!options.skipCharge)await releasePreviewCharge('PDF generation failed');
+      const msg = "PDF তৈরি হয়নি; Wallet Hold Release করা হয়েছে।";
+      status(msg, "err");
+      renderPreviewErrorInFrame(msg);
+      return;
+    }
+    if(!options.skipCharge)await settlePreviewCharge();
+    const frame = $("certIframe");
+    const hasDoc = frame && frame.contentDocument && frame.contentDocument.querySelector(".page-container");
+    if (!hasDoc && !pdfUrl) {
+      renderPreviewErrorInFrame("ফর্মের তথ্য বা টেমপ্লেট থেকে Certificate রেন্ডার করা যায়নি।");
+    }
+  }catch(e){
+    const msg = e && e.message ? e.message : "Preview render error";
+    if(!options.skipCharge && activePreviewHold){
+      try{await releasePreviewCharge('PDF generation failed: '+msg);}
+      catch(releaseError){status(msg+' · Wallet Hold Release pending: '+releaseError.message,'err');}
+    }
+    status("Preview ত্রুটি: " + msg, "err");
+    renderPreviewErrorInFrame(msg);
+  }
+}
+
+async function printCertificateA4(){
+  try{
+    const frame=$("certIframe");
+    if(!frame){
+      if(pdfUrl){ window.open(pdfUrl,"_blank","noopener"); status("PDF প্রিভিউ নতুন ট্যাবে খোলা হয়েছে।","ok"); return; }
+      throw new Error("Certificate preview পাওয়া যায়নি। আগে Certificate Preview চাপুন।");
+    }
+    const doc=frame.contentDocument;
+    const w=frame.contentWindow;
+    if(!doc || !w || !doc.querySelector(".page-container")){
+      if(pdfUrl){ window.open(pdfUrl,"_blank","noopener"); status("PDF ডকুমেন্ট প্রিন্টের জন্য খোলা হয়েছে।","ok"); return; }
+      throw new Error("সার্টিফিকেট প্রিভিউ এখনো তৈরি হয়নি। আগে Certificate Preview চাপুন।");
+    }
+    if(doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+    await Promise.all([...doc.images].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+    let a4=doc.getElementById("forced-a4-print");
+    if(!a4){a4=doc.createElement("style");a4.id="forced-a4-print";doc.head.appendChild(a4);}
+    a4.textContent="@page{size:210mm 297mm!important;margin:0!important}html,body{width:210mm!important;height:297mm!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}body{transform:none!important;zoom:1!important}.page-container{width:210mm!important;height:297mm!important;margin:0!important;page-break-after:avoid!important;break-after:avoid-page!important}.pdf-image-placement-tip{display:none!important;visibility:hidden!important}.pdf-image-editor-frame{pointer-events:none!important;background:transparent!important}.pdf-image-editor-box{border:0!important;outline:0!important;box-shadow:none!important;cursor:default!important}.pdf-image-editor-box .h{display:none!important;visibility:hidden!important}";
+    w.focus();
+    w.print();
+    status("A4 প্রিন্ট ডায়ালগ খোলা হয়েছে। Paper size A4 এবং Scale 100% রাখুন।","ok");
+  }catch(e){status("A4 প্রিন্ট ব্যর্থ হয়েছে: "+e.message,"err");}
 }
 
 async function downloadPDF() {
   try {
     // Image editor changes live in the preview. Rebuild the real PDF only once, at download time.
-    if(!pdfBlob || pdfPreviewNeedsHistorySave){
-      await generatePDF({saveHistory:true});
+    if(!pdfBlob || !pdfBlob.size){
+      await previewPDF();
     }
-    if(!pdfBlob || !pdfBlob.size) throw new Error('PDF ফাইল তৈরি হয়নি।');
+    if(!pdfBlob || !pdfBlob.size) throw new Error('PDF ফাইল তৈরি হয়নি বা Wallet Hold করা যায়নি।');
+    if(pdfPreviewNeedsHistorySave){
+      const generated = await generatePDF({saveHistory:true});
+      if(!generated || !pdfBlob || !pdfBlob.size) throw new Error('Final PDF তৈরি হয়নি।');
+    }
     pdfPreviewNeedsHistorySave=false;
     const link = document.createElement('a');
     link.href = pdfUrl;
@@ -2814,6 +3416,7 @@ Object.assign(window, {
   generatePDF,
   previewPDF,
   downloadPDF,
+  printCertificateA4,
   setRegistrationMode,
   addPDFImageName,
   selectPDFImage,
@@ -2874,7 +3477,29 @@ async function autoFillCaptchaFromLab(imageBase64) {
   }
 }
 
-</script></body>
+</script>
+<script>
+(function(){
+ const brnInput=document.getElementById('in_brn'); if(!brnInput||window.__makeAutoBrnOfficeBound)return; window.__makeAutoBrnOfficeBound=true;
+ const ascii=v=>String(v||'').replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+ let last='',timer=null,seq=0;
+ const put=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null){e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));}};
+ async function run(){const brn=ascii(brnInput.value).replace(/\D/g,'');if(brn.length!==17){last='';return;}if(brn===last)return;last=brn;const n=++seq;
+ try{const route=window.__mPreserveManualAddressOrder===true?'/api/m/brn-office-lookup':'/api/brn-office-lookup';const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brn}),cache:'no-store'});const d=await r.json();if(n!==seq||brn!==ascii(brnInput.value).replace(/\D/g,''))return;if(!r.ok||!d.ok)throw Error(d.error||'BRN office mapping unavailable');
+ put('in_registrationOffice',d.registrarOffice||'');const localArea=d.localAreaLabel||(d.cityCorporation||d.upazila||d.union||'');put('in_upazilaPouroshavaUnion',d.localAreaLabel?localArea:[localArea,d.district].filter(Boolean).join(', '));
+ const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();const imgs=typeof pdfImageLibrary!=='undefined'?pdfImageLibrary:[];const want=norm(d.registrarOffice);let img=imgs.find(x=>x.hasImage&&norm(x.name)===want);
+ if(!img&&d.imagePath){const file=d.imagePath.split('/').pop().toLowerCase();img=imgs.find(x=>x.hasImage&&String(x.fileName||'').toLowerCase()===file);}
+ if(img&&typeof selectPDFImage==='function')await selectPDFImage(img);
+ console.info('[Make Auto BRN Office]',{code:d.wardCode,office:d.registrarOffice,district:d.district,seal:img?.name||'not found'});
+ }catch(e){console.warn('[Make Auto BRN Office]',e.message);last='';}}
+ brnInput.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(run,350);});brnInput.addEventListener('change',run);let prev='';
+ setInterval(()=>{const v=ascii(brnInput.value).replace(/\D/g,'');if(v.length===17&&v!==prev){prev=v;run();}else if(v.length!==17)prev='';},500);window.addEventListener('load',()=>setTimeout(run,800));
+})();
+</script>
+
+
+<div id="mWorkflowHelperPanel" style="display:none" data-workflow="m-brn-pdf"><select id="mWorkflowFormatSelect" data-m-format="make"><option value="make">Make Server Format</option><option value="office">Office Format</option></select><input id="mWorkflowBrnInput" maxlength="17" /><input id="mWorkflowAddrBnInput" /><input id="mWorkflowAddrEnInput" /></div>
+</body>
 </html><style id="final-three-dot-sidebar-fix">
 /* Final Three-Dot Sidebar: clear, large, easy-to-understand, preserves original menu/options */
 body:not(.login-locked) .side-menu-trigger{
@@ -3016,3 +3641,94 @@ body:not(.login-locked) .brn-field{font-family:Arial,sans-serif!important;font-w
 body:not(.login-locked) .brn-field input{font-family:Arial,sans-serif!important;font-weight:700!important}
 /* Certificate Bengali text: use the embedded mobile-safe font and a little smaller sizing */
 </style>
+
+<script id="m-review-main-ui-integration">
+(()=>{
+ 'use strict';
+ const match=location.pathname.match(/^\/m\/review\/([A-Za-z0-9_-]{5,80})\/?$/);
+ if(!match)return;
+ const token=match[1],api='/api/m-review/'+encodeURIComponent(token);
+ let review=null;
+ const set=(id,value)=>{const el=document.getElementById(id);if(!el||value===undefined||value===null||String(value).trim()==='')return false;el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true;};
+ const status=(message,error=false)=>{const el=document.getElementById('mReviewStatus');if(el){el.textContent=message;el.style.color=error?'#b42318':'#166534';}};
+ function ensureOfficeCorrection(){
+  const office=document.getElementById('in_registrationOffice');
+  if(!office||!String(office.value||'').trim()){
+   status('PDF করার আগে Registration Office ঘরে সঠিক অফিসের নাম লিখুন।',true);
+   office?.scrollIntoView({behavior:'smooth',block:'center'});office?.focus();
+   return false;
+  }
+  return true;
+ }
+ function toolbar(){
+  if(document.getElementById('mReviewToolbar'))return;
+  const bar=document.createElement('section');bar.id='mReviewToolbar';
+  bar.style.cssText='position:sticky;top:0;z-index:10050;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 auto 14px;max-width:1100px;background:#eaf2ff;border:1px solid #b8d1f4;border-radius:12px;box-shadow:0 4px 14px #173b6818';
+  bar.innerHTML='<strong style="color:#173b68;margin-right:auto">/m Review Mode</strong><button type="button" id="mReviewSave">তথ্য সংরক্ষণ</button><button type="button" id="mReviewPreview">Preview PDF</button><button type="button" id="mReviewDownload">PDF Download</button><button type="button" id="mReviewPrint">Print A4</button><span id="mReviewStatus" role="status" style="flex-basis:100%;font-size:13px">Review Data লোড হচ্ছে…</span>';
+  document.body.prepend(bar);
+  for(const id of ['mReviewSave','mReviewPreview','mReviewDownload','mReviewPrint']){const b=document.getElementById(id);b.style.cssText='border:0;border-radius:8px;padding:9px 13px;background:#1d5fbf;color:white;font-weight:700;cursor:pointer';}
+  document.getElementById('mReviewSave').onclick=save;
+  document.getElementById('mReviewPreview').onclick=async()=>{if(!await save()||!ensureOfficeCorrection())return;if(typeof previewPDF!=='function')return status('Main UI Preview function পাওয়া যায়নি।',true);await previewPDF({skipCharge:true});};
+  document.getElementById('mReviewDownload').onclick=async()=>{if(!await save()||!ensureOfficeCorrection())return;if(typeof previewPDF==='function'&&!document.querySelector('#certIframe')?.contentDocument?.querySelector('.page-container'))await previewPDF({skipCharge:true});if(typeof downloadPDF!=='function')return status('Main UI PDF Download function পাওয়া যায়নি।',true);await downloadPDF();};
+  document.getElementById('mReviewPrint').onclick=async()=>{if(!await save()||!ensureOfficeCorrection())return;if(typeof printCertificateA4!=='function')return status('Main UI Print function পাওয়া যায়নি।',true);if(typeof previewPDF==='function'&&!document.querySelector('#certIframe')?.contentDocument?.querySelector('.page-container'))await previewPDF({skipCharge:true});await printCertificateA4();};
+ }
+ function normalizeData(source){
+  const p=Object.assign({},source.formData||{},source.parsedData||{});
+  const choose=(...v)=>v.find(x=>x!==undefined&&x!==null&&String(x).trim()!=='')||'';
+  p.person=Object.assign({},source.formData?.person||{},source.parsedData?.person||{});
+  p.father=Object.assign({},source.formData?.father||{},source.parsedData?.father||{});
+  p.mother=Object.assign({},source.formData?.mother||{},source.parsedData?.mother||{});
+  p.father.nameBn=choose(p.father.nameBn,p.fatherBn,p.fatherNameBn,p.father_name_bn,p['father.nameBn'],p.in_fatherBn,source.formData?.in_fatherBn);
+  p.father.nameEn=choose(p.father.nameEn,p.fatherEn,p.fatherNameEn,p.father_name_en,p['father.nameEn'],p.in_fatherEn,source.formData?.in_fatherEn);
+  p.mother.nameBn=choose(p.mother.nameBn,p.motherBn,p.in_motherBn,source.formData?.in_motherBn);
+  p.mother.nameEn=choose(p.mother.nameEn,p.motherEn,p.in_motherEn,source.formData?.in_motherEn);
+  p.person.nameBn=choose(p.person.nameBn,p.nameBn,p.fullNameBn);
+  p.person.nameEn=choose(p.person.nameEn,p.nameEn,p.fullNameEn,p.name);
+  p.person.birthDate=choose(p.person.birthDate,p.person.dob,p.dob,p.dateOfBirth,source.dob);
+  p.person.gender=choose(p.person.gender,p.sex,p.gender);
+  return p;
+ }
+ async function hydrate(){
+  toolbar();
+  const response=await fetch(api,{cache:'no-store'}),payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.ok)throw new Error(payload.error||'Review Data পাওয়া যায়নি।');
+  review=payload.review;const data=normalizeData(review);
+  if(typeof loadMakeDistrictIndex==='function')try{await loadMakeDistrictIndex();}catch(e){console.warn('[M REVIEW] district index:',e);}
+  if(typeof loadMakeAddressIndex==='function')try{await loadMakeAddressIndex();}catch(e){console.warn('[M REVIEW] address index:',e);}
+  if(typeof mapReactDataToMake==='function')await mapReactDataToMake(data);
+  else throw new Error('Main UI-এর বিদ্যমান Data Mapper পাওয়া যায়নি।');
+  // Preserve explicitly supplied /m address lines; do not let geo normalization rewrite them.
+  set('in_brn',review.brn);
+  const dob=review.dob||data.person.birthDate;
+  if(dob&&typeof formatDateDDMMYYYY==='function'){const normalized=formatDateDDMMYYYY(String(dob));set('in_dob',normalized);set('in_birthDate',normalized);}
+  set('in_addrBn',review.addressBn);set('in_addrEn',review.addressEn);
+  const direct=review.formData||{};
+  for(const [id,value] of Object.entries(direct))if(/^in_[A-Za-z0-9_]+$/.test(id))set(id,value);
+  set('in_brn',review.brn);set('in_addrBn',review.addressBn);set('in_addrEn',review.addressEn);
+  for(const [id,value] of [['in_regDate',data.regDate||data.dateOfRegistration],['in_issuanceDate',data.issuanceDate||data.dateOfIssuance],['in_registrationOffice',data.registrationOffice||data.regOffice],['in_upazilaPouroshavaUnion',data.upazilaPouroshavaUnion||data.localOffice]])set(id,value);
+  if(typeof mapMakeAddressToPdf==='function'&&review.sourceFormatText&&!review.addressBn&&!review.addressEn)mapMakeAddressToPdf(data,review.sourceFormatText);
+  window.currentData=data;
+  if(typeof generateQRForCertificate==='function')generateQRForCertificate().catch(()=>{});
+  const officeField=document.getElementById('in_registrationOffice');
+  if(officeField&&!String(officeField.value||'').trim()){
+   officeField.placeholder='Registrar Office পাওয়া যায়নি — এখানে সঠিক অফিসের নাম লিখুন';
+   officeField.style.border='2px solid #d97706';
+   officeField.style.background='#fffbeb';
+   officeField.scrollIntoView({behavior:'smooth',block:'center'});
+   status('BRN থেকে Registrar Office নিশ্চিত হয়নি। Registration Office ঘরে সঠিক অফিসের নাম লিখে তথ্য সংরক্ষণ করুন, তারপর Preview PDF / Print করুন।',true);
+  }else{
+   status('Review Data Prefill হয়েছে। প্রয়োজন হলে Registration Office সংশোধন করে Preview / Download / Print করুন।');
+  }
+ }
+ async function collect(){
+  const parsedData=normalizeData(review);
+  const formData={...(review.formData||{})};
+  document.querySelectorAll('[id^="in_"]').forEach(el=>{if(el.id)formData[el.id]=el.value;});
+  return {brn:document.getElementById('in_brn')?.value||review.brn,addressBn:document.getElementById('in_addrBn')?.value||'',addressEn:document.getElementById('in_addrEn')?.value||'',format:review.format||'make',sourceFormatText:review.sourceFormatText||'',parsedData,formData};
+ }
+ async function save(){
+  try{if(!review)throw new Error('Review Data এখনও লোড হয়নি।');const body=await collect();const r=await fetch(api+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'তথ্য সংরক্ষণ হয়নি।');review={...review,...body};status('তথ্য সংরক্ষণ হয়েছে।');return true;}catch(e){status(e.message,true);return false;}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>hydrate().catch(e=>status(e.message,true)),{once:true});else hydrate().catch(e=>status(e.message,true));
+})();
+</script>

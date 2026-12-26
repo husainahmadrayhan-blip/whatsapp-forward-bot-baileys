@@ -69,6 +69,15 @@ function validateData(d) {
   return { missing, validDob, gender, ok: !missing.length && validDob && gender };
 }
 
+function formatBdrisError(error) {
+  const detail = String(error?.message || error || 'BDRIS request failed').trim();
+  if (/The resource cannot be found|Requested URL:|HTTP\s*404|BDRIS_SEARCH_ROUTE_404|Server Error in .{0,30}Application|HTTP\s*5\d\d|internal server error|bad gateway|gateway timeout|service unavailable|temporarily unavailable/i.test(detail)) {
+    return `⚠️ BDRIS মূল সার্ভারে সাময়িক সমস্যা হচ্ছে।\n${detail}\n\n🔗 BDRIS সার্ভার নিজে পরীক্ষা করুন: https://everify.bdris.gov.bd/UBRNVerification/Search
+
+সার্ভার ঠিক হলে আবার চেষ্টা করবেন। এখন অপেক্ষা করুন; এই আবেদনটি সম্পন্ন হয়নি।`;
+  }
+  return detail;
+}
 export default function WebDirectSubmit({ data, raw = '', approved, officeMode }) {
   const [session, setSession] = useState(null);
   const [queue, setQueue] = useState({ parent: null, medical: null });
@@ -153,7 +162,7 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       }));
       setStatus(`✅ ${jpegName} Queue-তে সংরক্ষিত হয়েছে`);
     } catch (e) {
-      setError(e.message);
+      setError(formatBdrisError(e));
       setStatus('');
     } finally {
       setBusy(false);
@@ -177,7 +186,7 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       if (Array.isArray(j.stepLogs)) setStepLogs(j.stepLogs);
       setStatus('✅ ২টি ডকুমেন্ট আপলোড সম্পন্ন এবং BDRIS Preview/OTP পেজ প্রস্তুত। এখন মোবাইল নম্বর দিন।');
     } catch (e) {
-      setError(e.message);
+      setError(formatBdrisError(e));
       setStatus('');
     } finally {
       setBusy(false);
@@ -200,7 +209,7 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       setSession(prev => ({ ...prev, otpSent: true, stage: j.stage, state: j.state }));
       setStatus('✅ ' + (j.serverMessage || 'মোবাইলে OTP পাঠানো হয়েছে। কোডটি নিচে বসান।'));
     } catch (e) {
-      setError(e.message);
+      setError(formatBdrisError(e));
       setStatus('');
     } finally {
       setBusy(false);
@@ -224,7 +233,7 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       setSession(prev => ({ ...prev, state: 'completed', applicationNumber: j.applicationNumber }));
       setStatus('✅ আবেদন সফলভাবে জমা হয়েছে! Application No: ' + (j.applicationNumber || 'CONFIRMED'));
     } catch (e) {
-      setError(e.message);
+      setError(formatBdrisError(e));
       setStatus('');
     } finally {
       setBusy(false);
@@ -244,7 +253,7 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       setSession(prev => (prev ? { ...prev, browserClosed: true, state: 'closed' } : null));
       setStatus('Playwright সেশন বন্ধ করা হয়েছে');
     } catch (e) {
-      setError(e.message);
+      setError(formatBdrisError(e));
     } finally {
       setBusy(false);
     }
@@ -401,8 +410,8 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
             </label>
           </div>
           <div className="actions" style={{ marginTop: 10 }}>
-            <button type="button" disabled={busy || !otp.trim() || !submitConfirm} onClick={submitFinal}>
-              ✅ চূড়ান্ত আবেদন Submit করুন
+            <button type="button" className="otp-submit-button" style={{ minWidth: 260, minHeight: 48, fontSize: 16, fontWeight: 800, background: '#087443', color: '#fff', border: '2px solid #075d36', borderRadius: 9, boxShadow: '0 3px 10px #08744333' }} disabled={busy || !otp.trim() || !submitConfirm} onClick={submitFinal}>
+              {busy ? 'OTP verification in progress...' : 'SUBMIT OTP & FINAL APPLICATION'}
             </button>
           </div>
         </div>
@@ -420,10 +429,13 @@ export default function WebDirectSubmit({ data, raw = '', approved, officeMode }
       )}
 
       {result && (
-        <div className="direct-result">
-          <strong>✅ আবেদন সফলভাবে সম্পন্ন হয়েছে</strong>
-          <div>Application Number: <code>{result.applicationNumber || 'CONFIRMED'}</code></div>
-          {result.serverMessage && <div>বার্তা: {result.serverMessage}</div>}
+        <div className="direct-result" style={{ marginTop: 16, padding: 18, border: '2px solid #16834a', borderRadius: 12, background: '#effaf3', color: '#123b27', lineHeight: 1.9 }}>
+          <strong style={{ display: 'block', fontSize: 18, color: '#087443', marginBottom: 8 }}>SUCCESS: Application submitted</strong>
+          <div><b>Application Number:</b> <code style={{ fontSize: 16 }}>{result.applicationNumber || 'Confirmed by BDRIS'}</code></div>
+          <div><b>Applicant Name (Bangla):</b> {[data?.person?.firstNameBn, data?.person?.lastNameBn].filter(Boolean).join(' ') || '?'}</div>
+          <div><b>Applicant Name (English):</b> {[data?.person?.firstNameEn, data?.person?.lastNameEn].filter(Boolean).join(' ') || '?'}</div>
+          <div><b>Date of Birth:</b> {data?.person?.birthDate || '?'}</div>
+          {result.serverMessage && <div><b>BDRIS Message:</b> {result.serverMessage}</div>}
         </div>
       )}
 

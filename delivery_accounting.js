@@ -10,7 +10,26 @@ function load(){
  }
  return fallback;
 }
-function save(d){const tmp=FILE+'.'+process.pid+'.'+Math.random().toString(36).slice(2)+'.tmp';fs.writeFileSync(tmp,JSON.stringify(d,null,2),'utf8');try{if(fs.existsSync(FILE))fs.copyFileSync(FILE,FILE+'.bak');fs.renameSync(tmp,FILE)}finally{try{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}catch(_){}}}
+function save(d){
+ const tmp=FILE+'.'+process.pid+'.'+Math.random().toString(36).slice(2)+'.tmp';
+ const backup=FILE+'.bak';
+ fs.writeFileSync(tmp,JSON.stringify(d,null,2),'utf8');
+ try {
+  // Never replace the last good backup with a malformed/empty primary file.
+  if(fs.existsSync(FILE)){
+   try {
+    const previous=JSON.parse(fs.readFileSync(FILE,'utf8'));
+    if(!previous||!Array.isArray(previous.events))throw new Error('Invalid accounting schema');
+    const backupTmp=backup+'.'+process.pid+'.tmp';
+    try { fs.copyFileSync(FILE,backupTmp); fs.renameSync(backupTmp,backup); }
+    finally { try { if(fs.existsSync(backupTmp))fs.unlinkSync(backupTmp); } catch(_) {} }
+   } catch(error) {
+    console.error('[ACCOUNTING PRIMARY INVALID; BACKUP PRESERVED]',error.message);
+   }
+  }
+  fs.renameSync(tmp,FILE);
+ } finally { try { if(fs.existsSync(tmp))fs.unlinkSync(tmp); } catch(_) {} }
+}
 function windowStart(ts=Date.now()){
  // Accounting cycle: 11:30 Asia/Dhaka through the following day 11:30.
  // Dhaka is UTC+06:00, so 11:30 local is 05:30 UTC.
@@ -46,6 +65,15 @@ function rangeReport(period='day',at=Date.now()){
   const c=customers.get(jid)||{customerJid:jid,name:d.customerNames?.[jid]||'',count:0,amount:0};c.count++;c.amount+=rate;customers.set(jid,c);count++;total+=rate;
  }
  return {period,start,end:Number.isFinite(end)?end:null,count,total,rows:[...rows.values()],offices:[...offices.values()],customers:[...customers.values()]};
+}
+function targetDeliveryReport(fromDate,toDate){
+ const validDate=v=>{const s=String(v||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(s))throw new Error('তারিখ YYYY-MM-DD ফরম্যাটে দিন');const d=new Date(s+'T00:00:00+06:00'),check=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime())||!Number.isFinite(check.getTime())||check.toISOString().slice(0,10)!==s)throw new Error('সঠিক তারিখ দিন');return d.getTime();};
+ const start=validDate(fromDate),end=validDate(toDate)+86400000;if(end<=start)throw new Error('শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না');
+ const d=load(),lidMap=new Map(),zoneMap=new Map();let total=0;
+ const zoneOf=e=>{const text=String(e.officeName||'')+' '+String(e.officeId||'');const m=text.match(/(?:ZONE|ZON|ZONE_|জোন|অঞ্চল)[\s_-]*0*([০-৯0-9]{1,3})/i);const z=m?String(m[1]).replace(/[০-৯]/g,c=>String('০১২৩৪৫৬৭৮৯'.indexOf(c))):'';return m?'ZONE_'+String(Number(z)).padStart(2,'0'):(String(e.officeId||e.officeName||'ZONE_UNKNOWN').trim()||'ZONE_UNKNOWN');};
+ for(const e of d.events){if(e.type!=='delivered'||Number(e.at)<start||Number(e.at)>=end)continue;const jid=String(e.customerJid||'').trim();if(!jid)continue;const zone=zoneOf(e),lid=lidMap.get(jid)||{customerJid:jid,total:0,zones:new Map()};lid.total++;lid.zones.set(zone,(lid.zones.get(zone)||0)+1);lidMap.set(jid,lid);zoneMap.set(zone,(zoneMap.get(zone)||0)+1);total++;}
+ const lids=[...lidMap.values()].map(x=>({customerJid:x.customerJid,total:x.total,zones:[...x.zones].map(([zone,count])=>({zone,count})).sort((a,b)=>a.zone.localeCompare(b.zone))})).sort((a,b)=>a.customerJid.localeCompare(b.customerJid));
+ const zones=[...zoneMap].map(([zone,count])=>({zone,count})).sort((a,b)=>a.zone.localeCompare(b.zone));return {fromDate,toDate,start,end,total,lidCount:lids.length,zones,lids};
 }
 function summary(at=Date.now(),period='day'){const d=load(),start=period==='all'?0:windowStart(at),end=period==='all'?Infinity:start+86400000,ev=d.events.filter(x=>x.at>=start&&x.at<end);const offices={},customers={};
  for(const e of ev){if(e.officeId){const o=offices[e.officeId]||(offices[e.officeId]={officeId:e.officeId,officeName:e.officeName||e.officeId,received:0,matched:0,delivered:0,failed:0,rate:Number(d.officeRates[e.officeId]||0),amount:0,items:[]});if(e.type==='received')o.received++;if(e.type==='matched')o.matched++;if(e.type==='delivered')o.delivered++;if(e.type==='failed')o.failed++;o.items.push({at:e.at,type:e.type,applicationNumber:e.applicationNumber||'',dob:e.dob||'',manual:!!e.manual});}
@@ -98,4 +126,42 @@ function listOcrPlainTexts(limit=200){
  const list=Array.isArray(d.ocrPlainTexts)?d.ocrPlainTexts:[];
  return list.slice(-Math.max(1,Number(limit)||200)).reverse();
 }
-module.exports={listPending,add,setRate,setServiceRate,setCustomerName,setPairRate,rangeReport,summary,workSummary,windowStart,saveClosedWindowSnapshot,getClosedWindowSnapshot,closedReport,storePending,getPending,updatePending,pendingMedia,resolvePending,clearPending,recordOcrPlainText,listOcrPlainTexts};
+function searchOcrPlainTexts(opts = {}) {
+ const q = String(opts.query ?? opts.q ?? '').trim().toLowerCase();
+ const nameQ = String(opts.name || '').trim().toLowerCase();
+ const dobQ = String(opts.dob || '').trim().toLowerCase();
+ const limit = Math.max(1, Math.min(1000, Number(opts.limit || 200) || 200));
+ const list = typeof listOcrPlainTexts === 'function' ? listOcrPlainTexts(1000) : [];
+ const filtered = list.filter((item) => {
+  if (!item || typeof item !== 'object') return false;
+  if (nameQ) {
+   const hayName = `${item.nameBn || ''} ${item.nameEn || ''} ${item.applicantName || ''} ${item.name || ''}`.toLowerCase();
+   if (!hayName.includes(nameQ)) return false;
+  }
+  if (dobQ) {
+   const hayDob = String(item.dob || item.birthDate || '').toLowerCase();
+   if (!hayDob.includes(dobQ)) return false;
+  }
+  if (q) {
+   const hay = [
+    item.plainText,
+    item.nameBn,
+    item.nameEn,
+    item.applicantName,
+    item.name,
+    item.dob,
+    item.birthDate,
+    item.brn,
+    item.applicationNumber,
+    item.officeName,
+    item.officeId,
+    item.customerJid,
+    item.sourceJid
+   ].map(v => String(v || '')).join(' ').toLowerCase();
+   if (!hay.includes(q)) return false;
+  }
+  return true;
+ });
+ return filtered.slice(0, limit);
+}
+module.exports={listPending,add,setRate,setServiceRate,setCustomerName,setPairRate,rangeReport,targetDeliveryReport,summary,workSummary,windowStart,saveClosedWindowSnapshot,getClosedWindowSnapshot,closedReport,storePending,getPending,updatePending,pendingMedia,resolvePending,clearPending,recordOcrPlainText,listOcrPlainTexts,searchOcrPlainTexts};

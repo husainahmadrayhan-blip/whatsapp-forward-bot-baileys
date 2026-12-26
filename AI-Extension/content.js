@@ -211,16 +211,61 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
     return flowTrace.slice(-12).map(x=>`${x.stage}[vis=${x.visibility},focus=${x.focus},ready=${x.ready}]`).join(' -> ');
   }
   function isChildOrderError(text) {
-    return /সন্তান.{0,80}(ক্রম|সংখ্যা|ইতিমধ্যে|আছে)|child\s*(?:order|number)|(?:mother|father).{0,100}already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child|already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child/i.test(String(text||''));
+    const raw = String(text||'');
+    const domErr = ['#motherBrn-error','#fatherBrn-error','#motherBrnError','#fatherBrnError']
+      .map(sel => { const n = document.querySelector(sel); return n && n.offsetParent !== null ? (n.innerText||n.textContent||'') : ''; })
+      .join(' ');
+    const combined = `${raw} ${domErr}`;
+    return /সন্তান.{0,80}(ক্রম|সংখ্যা|ইতিমধ্যে|আছে)|child\s*(?:order|number)|(?:mother|father).{0,120}already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child|already\s*(?:has|have)?\s*(?:a\s*)?\d+(?:st|nd|rd|th)?\s*child/i.test(combined);
   }
-  // V258: Never guess a child order. Wait for the owning WhatsApp user.
+  // Auto-chain child order 1..11 before falling back to manual WhatsApp prompt.
   let childOrderWaiter=null;
   async function recoverChildOrderAndAdvance(buttonSelector,nextSelector,initialError='') {
     const select=el('thChild'); if(!select){reportStageFailure('সন্তান ক্রম','thChild select পাওয়া যায়নি');return false;}
     const sessionKey=sessionStorage.getItem('bdrisBotSessionKey');
     if(!sessionKey){reportStageFailure('সন্তান ক্রম','Session key পাওয়া যায়নি');return false;}
-    if(childOrderWaiter){return false;}
-    let nextPrompt='';
+    const initialVal=String(select.value||'').trim();
+    const tried=new Set();
+    let retriedInitial=false;
+    let lastErr=String(initialError||visibleBdrisError()||'BDRIS সন্তান ক্রম গ্রহণ করেনি');
+    for(let orderNum=1;orderNum<=11;orderNum++) {
+      const candidate=String(orderNum);
+      if(tried.has(candidate))continue;
+      const option=findOption(select,candidate);
+      if(!option)continue;
+      if(initialVal && String(option.value)===initialVal && retriedInitial)continue;
+      if(initialVal && String(option.value)===initialVal)retriedInitial=true;
+      tried.add(candidate);
+      select.value=option.value;fireSelectEvents(select);await sleep(450);
+      const button=document.querySelector(buttonSelector);
+      if(!button||button.disabled||button.getAttribute('aria-disabled')==='true'){
+        reportStageFailure('সন্তান ক্রম','Next button পাওয়া যায়নি');return false;
+      }
+      const before=visibleBdrisError();
+      pushFlowTrace('CHILD_ORDER_AUTO_RETRY',{orderNum,optionValue:option.value});
+      button.click();
+      const deadline=Date.now()+9000;
+      let hitNonChildError='';
+      while(Date.now()<deadline){
+        await sleep(300);
+        const next=document.querySelector(nextSelector),previous=document.querySelector(buttonSelector);
+        if(next && next.offsetParent!==null && (!previous||previous.offsetParent===null)){
+          pushFlowTrace('CHILD_ORDER_AUTO_ACCEPTED',{orderNum,optionValue:option.value});return true;
+        }
+        const err=visibleBdrisError();
+        if(err && err!==before){
+          lastErr=err;
+          if(!isChildOrderError(err)){hitNonChildError=err;break;}
+          break;
+        }
+      }
+      if(hitNonChildError){
+        reportStageFailure('সন্তান ক্রম',hitNonChildError);return false;
+      }
+      lastErr=visibleBdrisError()||lastErr;
+    }
+    if(childOrderWaiter){try{clearTimeout(childOrderWaiter.timer);}catch(_){}childOrderWaiter=null;}
+    let nextPrompt=`${lastErr}; ১–১১ অটো লোপে মেলেনি, সঠিক ক্রম লিখুন`;
     for(let attempt=0;attempt<11;attempt++) {
       // Install the waiter BEFORE telling WhatsApp, so a fast reply cannot be lost.
       let notifyReady;
@@ -231,8 +276,7 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
         notifyReady();
       });
       await ready;
-      if(attempt===0)reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${initialError || visibleBdrisError() || 'BDRIS সন্তান ক্রম গ্রহণ করেনি'}`);
-      else reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${nextPrompt || 'আবার ১–১১ লিখুন'}`);
+      reportStageFailure('সন্তান ক্রম',`CHILD_ORDER_INPUT_REQUIRED: ${nextPrompt || 'আবার ১–১১ লিখুন'}`);
       const candidate=await candidatePromise;
       if(!candidate){reportStageFailure('সন্তান ক্রম','CHILD_ORDER_TIMEOUT: ১০ মিনিটে কোনো সংখ্যা পাওয়া যায়নি');return false;}
       const option=findOption(select,candidate);
@@ -287,11 +331,15 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
           // comparing against beforeError alone misses the child-order failure.
           // Allow a short response window to avoid treating an old warning as
           // a fresh failure before the server has processed this click.
-          if(childStage && isChildOrderError(error)) {
+          const parentBrnErr = ['#motherBrn-error','#fatherBrn-error']
+            .map(s=>{const n=document.querySelector(s);return n&&n.offsetParent!==null?(n.innerText||n.textContent||'').trim():'';})
+            .filter(Boolean).join(' | ');
+          const effError = error || parentBrnErr;
+          if(childStage && (isChildOrderError(effError) || parentBrnErr)) {
             if(!childErrorFirstSeen) childErrorFirstSeen=Date.now();
-            if(error!==beforeError || Date.now()-childErrorFirstSeen>=1800) {
+            if(effError!==beforeError || Date.now()-childErrorFirstSeen>=1200) {
               pushFlowTrace(`${label}:CHILD_ORDER_DETECTED`,{error,unchanged:error===beforeError});
-              const recovered=await recoverChildOrderAndAdvance(selector,nextSelector,error);
+              const recovered=await recoverChildOrderAndAdvance(selector,nextSelector,effError);
               if(recovered)return true;
               return false;
             }
@@ -304,9 +352,13 @@ try { chrome.runtime.sendMessage({type:'BDRIS_HTTP_KEEPALIVE'}).catch(()=>{}); }
         }
         if(childStage){
           const lastError=visibleBdrisError();
-          if(isChildOrderError(lastError)){
-            pushFlowTrace(`${label}:CHILD_ORDER_TIMEOUT_RECOVERY`,{error:lastError});
-            if(await recoverChildOrderAndAdvance(selector,nextSelector,lastError))return true;
+          const parentBrnErr = ['#motherBrn-error','#fatherBrn-error']
+            .map(s=>{const n=document.querySelector(s);return n&&n.offsetParent!==null?(n.innerText||n.textContent||'').trim():'';})
+            .filter(Boolean).join(' | ');
+          const effLastErr = lastError || parentBrnErr || 'child-order-timeout-auto-chain';
+          if(isChildOrderError(effLastErr) || parentBrnErr || document.querySelector('#thChild')){
+            pushFlowTrace(`${label}:CHILD_ORDER_TIMEOUT_RECOVERY`,{error:effLastErr});
+            if(await recoverChildOrderAndAdvance(selector,nextSelector,effLastErr))return true;
             return false;
           }
         }

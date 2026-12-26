@@ -11,6 +11,7 @@
         "test:format-bridge": "node v336-v153-format-test.js",
         "test:ai-installation": "node v337-installation-test.js",
         "test:office-persistence": "node v337-pending-application-office-match-test.js && node v333-routing-test.js && node v334-pair-group-test.js && node v336-v153-format-test.js",
+        "test:m-review": "node Make-Server/m-review.test.js",
         "test:v155": "node V153-Engine/src/playwright-session-queue.test.js && node V153-Engine/src/v155-ipc-client.test.js && node V153-Engine/src/v155-architecture-regression.test.js && node V153-Engine/src/session-recovery-regression.test.js && node V153-Engine/src/dashboard-logs-regression.test.js && node v337-installation-test.js",
         "dev": "node dev.js"
     },

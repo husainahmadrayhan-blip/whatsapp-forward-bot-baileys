@@ -47,8 +47,10 @@ ROOT = Path(__file__).resolve().parent
 DEPLOY_MODE = os.environ.get('DEPLOY_MODE') == '1'
 HOST = os.environ.get('HOST', '0.0.0.0' if DEPLOY_MODE else '127.0.0.1')
 PORT = int(os.environ.get('PORT', '10000' if DEPLOY_MODE else '62829'))
-MAX_BYTES = 100_000
+MAX_BYTES = 10_000_000  # 10 MB request cap for large pasted/source text
 VERSION='v59-playwright-live-status'
+PLATFORM_API_ORIGIN=os.environ.get('PLATFORM_API_ORIGIN','http://127.0.0.1:3400').rstrip('/')
+PLATFORM_INTERNAL_KEY=os.environ.get('PLATFORM_INTERNAL_KEY','')
 DIRECT_APPLY_DIR=ROOT/'direct-apply-sessions'
 DIRECT_APPLY_SESSIONS={}
 DIRECT_APPLY_LOCK=__import__('threading').Lock()
@@ -164,9 +166,19 @@ def _direct_apply_cleanup():
             try:age=now-datetime.fromisoformat(created).timestamp()
             except (ValueError,TypeError):age=now
             if age>DIRECT_APPLY_TTL_MS/1000:
-                expired.append(rec);DIRECT_APPLY_SESSIONS.pop(sid,None)
+                expired.append((sid,rec))
     base=DIRECT_APPLY_DIR.resolve()
-    for rec in expired:
+    for sid,rec in expired:
+        if rec.get('walletHoldId') and not rec.get('walletSettled') and not rec.get('walletReleased'):
+            try:
+                release_status,release_data=_direct_apply_wallet_settle(rec,False,sid)
+                if release_status>=300 or not release_data.get('ok'):
+                    rec['walletReleasePending']=True
+                    continue
+            except Exception:
+                rec['walletReleasePending']=True
+                continue
+        with DIRECT_APPLY_LOCK:DIRECT_APPLY_SESSIONS.pop(sid,None)
         if rec.get('browserStarted'):
             _direct_apply_node_request('/session/close','POST',{'sessionId':rec.get('id','')},timeout=5)
         for meta in (rec.get('files') or {}).values():
@@ -174,6 +186,88 @@ def _direct_apply_cleanup():
                 target=Path(meta.get('path','')).resolve()
                 if target.is_relative_to(base):target.unlink(missing_ok=True)
             except (OSError,ValueError):pass
+
+def _platform_gateway_user(handler):
+    supplied=str(handler.headers.get('X-Platform-Gateway-Key',''))
+    if not PLATFORM_INTERNAL_KEY or not hmac.compare_digest(supplied,PLATFORM_INTERNAL_KEY):
+        return None
+    try:user_id=int(handler.headers.get('X-Platform-User-Id',''))
+    except (TypeError,ValueError):return None
+    role=str(handler.headers.get('X-Platform-User-Role','user'))
+    if user_id<=0 or role not in ('user','admin'):return None
+    return {'id':user_id,'role':role}
+
+def _platform_internal_post(path,payload):
+    if not PLATFORM_INTERNAL_KEY:return 503,{'ok':False,'error':'Unified Platform internal key is not configured'}
+    raw=json.dumps(payload,ensure_ascii=False).encode('utf-8')
+    req=Request(PLATFORM_API_ORIGIN+path,data=raw,headers={
+        'Content-Type':'application/json','Accept':'application/json',
+        'X-Platform-Key':PLATFORM_INTERNAL_KEY
+    },method='POST')
+    last_error=None
+    for attempt in range(2):
+        try:
+            with urlopen(req,timeout=8) as response:
+                return response.status,json.loads(response.read().decode('utf-8') or '{}')
+        except HTTPError as error:
+            try:data=json.loads(error.read().decode('utf-8') or '{}')
+            except Exception:data={'ok':False,'error':'Unified Platform HTTP '+str(error.code)}
+            if error.code>=500 and attempt==0:
+                last_error=(error.code,data);time.sleep(0.25);continue
+            return error.code,data
+        except (URLError,TimeoutError,OSError) as error:
+            last_error=(503,{'ok':False,'error':str(error)[:200]})
+            if attempt==0:time.sleep(0.25);continue
+            return last_error
+    return last_error or (503,{'ok':False,'error':'Unified Platform unavailable'})
+
+def _platform_service_price_paisa(code):
+    req=Request(PLATFORM_API_ORIGIN+'/api/services',headers={'Accept':'application/json'})
+    with urlopen(req,timeout=5) as response:
+        data=json.loads(response.read().decode('utf-8') or '{}')
+    for service in data.get('services',[]):
+        if service.get('code')==code:
+            if not service.get('enabled'):raise RuntimeError('এই সার্ভিসটি বর্তমানে বন্ধ আছে।')
+            amount=int(service.get('pricePaisa',0))
+            if amount<=0:raise RuntimeError('সার্ভিসের মূল্য নির্ধারিত নেই।')
+            return amount
+    raise RuntimeError('Unified Platform service registry-তে React Parser পাওয়া যায়নি।')
+
+def _direct_apply_wallet_hold(handler,rec):
+    existing=rec.get('walletHoldId')
+    if existing:return 200,{'ok':True,'holdId':existing,'status':rec.get('walletHoldStatus','held'),'duplicate':True}
+    identity=_platform_gateway_user(handler)
+    if not identity:return 401,{'ok':False,'error':'Unified Platform Login যাচাই করা যায়নি।'}
+    try:amount=_platform_service_price_paisa('react-parser')
+    except Exception as error:return 503,{'ok':False,'error':str(error)[:220]}
+    sid=str(rec.get('id',''))
+    if not sid:return 400,{'ok':False,'error':'Direct Apply session ID পাওয়া যায়নি।'}
+    payload={'userId':identity['id'],'amountPaisa':amount,'serviceCode':'react-parser',
+        'idempotencyKey':'web-react-parser:'+str(identity['id'])+':'+sid}
+    status,data=_platform_internal_post('/api/internal/bot/hold',payload)
+    if status==200 and data.get('ok'):
+        rec['walletHoldId']=data.get('holdId')
+        rec['walletUserId']=identity['id']
+        rec['walletAmountPaisa']=amount
+        rec['walletHoldStatus']=data.get('status','held')
+        rec['walletHeldAt']=datetime.now().astimezone().isoformat()
+    return status,data
+
+def _direct_apply_wallet_settle(rec,success,job_id=''):
+    hold_id=str(rec.get('walletHoldId') or '')
+    if not hold_id:return 200,{'ok':True,'status':'no-hold'}
+    user_id=rec.get('walletUserId')
+    if not user_id:return 403,{'ok':False,'error':'Wallet hold owner is missing'}
+    status,data=_platform_internal_post('/api/internal/bot/settle',{
+        'holdId':hold_id,'success':bool(success),'jobId':str(job_id or rec.get('id',''))[:120],
+        'userId':int(user_id)
+    })
+    if status==200 and data.get('ok'):
+        rec['walletHoldStatus']=data.get('status')
+        if data.get('status')=='settled':rec['walletSettled']=True
+        if data.get('status')=='released':rec['walletReleased']=True
+    return status,data
+
 AI_USAGE_FILE=ROOT/'ai-usage-daily.json'
 AI_USAGE_LOCK=__import__('threading').Lock()
 def _load_ai_usage():
@@ -456,7 +550,7 @@ def _save_custom_offices(rows):
     tmp.write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(CUSTOM_OFFICES_FILE)
 
-AI_PROVIDERS=('gemini','groq','cloudflare','playwright-gemini','deepseek-ext','opencode')
+AI_PROVIDERS=('gemini','groq','openrouter','cloudflare','playwright-gemini','deepseek-ext','opencode','hybrid')
 AI_ENABLED_FILE=ROOT/'ai-providers-enabled.local'
 def enabled_ai_providers():
     try:
@@ -473,6 +567,11 @@ def local_ai_status():
     except FileNotFoundError:provider='auto'
     providers={}
     for name in AI_PROVIDERS:
+        if name=='hybrid':
+            enabled_ai=[x for x in enabled_ai_providers() if x!='hybrid']
+            ready_ai=[x for x in enabled_ai if _resolve_key_for_provider(x)]
+            providers[name]={'configured':bool(ready_ai),'source':'hybrid-ensemble' if ready_ai else 'missing'}
+            continue
         if name=='opencode':
             try:bridge_key=Path(r'C:\Users\rayhan\Desktop\OpenCodeBrowserBridge\BRIDGE-KEY.txt').read_text(encoding='utf-8').strip()
             except OSError:bridge_key=''
@@ -486,7 +585,7 @@ def local_ai_status():
             except FileNotFoundError:saved=''
             providers[name]={'configured':bool(saved),'source':'saved' if saved else 'missing'}
             continue
-        if name in ('gemini','groq'):
+        if name in ('gemini','groq','openrouter'):
             try:saved=(ROOT/(name+'-key.local')).read_text(encoding='utf-8').strip()
             except FileNotFoundError:saved=''
             env=os.environ.get(name.upper()+'_API_KEY','').strip()
@@ -998,6 +1097,148 @@ def evidence_report(raw, data, method):
 ADDRESS_TEXT_FIELDS = ('postOfficeBn','postOfficeEn','villageBn','villageEn','houseRoadBn','houseRoadEn')
 BRACKET_CHARS = str.maketrans('', '', '()[]{}（）［］｛｝')
 
+HYBRID_SEVEN_FIELDS = (
+    'person.nameBn',
+    'person.nameEn',
+    'person.birthDate',
+    'father.nameBn',
+    'father.nameEn',
+    'mother.nameBn',
+    'mother.nameEn',
+)
+HYBRID_BIRTHPLACE_KEYS = (
+    'division',
+    'district',
+    'upazila',
+    'union',
+    'ward',
+    'postOfficeBn',
+    'postOfficeEn',
+    'villageBn',
+    'villageEn',
+    'houseRoadBn',
+    'houseRoadEn',
+)
+
+
+def _format_birth_place_summary(addr):
+    if not isinstance(addr, dict):
+        return ''
+    parts = [
+        str(addr.get(k) or '').strip()
+        for k in (
+            'houseRoadBn',
+            'villageBn',
+            'postOfficeBn',
+            'ward',
+            'union',
+            'upazila',
+            'district',
+            'division',
+            'houseRoadEn',
+            'villageEn',
+            'postOfficeEn',
+        )
+        if str(addr.get(k) or '').strip()
+    ]
+    seen = []
+    for p in parts:
+        if p.casefold() not in {x.casefold() for x in seen}:
+            seen.append(p)
+    return ', '.join(seen)
+
+
+def _snapshot_hybrid_fields(data):
+    person = data.get('person') if isinstance(data.get('person'), dict) else {}
+    father = data.get('father') if isinstance(data.get('father'), dict) else {}
+    mother = data.get('mother') if isinstance(data.get('mother'), dict) else {}
+    birth_place = data.get('birthPlace') if isinstance(data.get('birthPlace'), dict) else {}
+    return {
+        'person.nameBn': ' '.join(x for x in (str(person.get('firstNameBn') or '').strip(), str(person.get('lastNameBn') or '').strip()) if x).strip(),
+        'person.nameEn': ' '.join(x for x in (str(person.get('firstNameEn') or '').strip(), str(person.get('lastNameEn') or '').strip()) if x).strip(),
+        'person.birthDate': str(person.get('birthDate') or '').strip(),
+        'father.nameBn': str(father.get('nameBn') or '').strip(),
+        'father.nameEn': str(father.get('nameEn') or '').strip(),
+        'mother.nameBn': str(mother.get('nameBn') or '').strip(),
+        'mother.nameEn': str(mother.get('nameEn') or '').strip(),
+        'birthPlace': _format_birth_place_summary(birth_place),
+    }
+
+
+def _apply_accepted_seven_fields(data, accepted):
+    for path_name, value in (accepted or {}).items():
+        if path_name not in HYBRID_SEVEN_FIELDS or not isinstance(value, str) or not value.strip():
+            continue
+        role, field = path_name.split('.', 1)
+        val = value.strip()
+        if path_name == 'person.nameBn':
+            data['person']['firstNameBn'], data['person']['lastNameBn'] = split_name(normalize_bn_name(val))
+        elif path_name == 'person.nameEn':
+            data['person']['firstNameEn'], data['person']['lastNameEn'] = split_name(val)
+        elif path_name == 'person.birthDate':
+            normalized = groq_day(val)
+            if normalized:
+                data['person']['birthDate'] = normalized
+        elif role in ('father', 'mother') and field in ('nameBn', 'nameEn'):
+            data[role][field] = normalize_bn_name(val) if field == 'nameBn' else val
+
+
+def _apply_accepted_birthplace(data, accepted, address_mode='plain'):
+    allowed_roles = (
+        {'birthPlace', 'permanentAddress', 'presentAddress'} if address_mode == 'plain'
+        else {'birthPlace'} if address_mode == 'permanentPresent'
+        else set()
+    )
+    if 'birthPlace' not in allowed_roles:
+        return False
+    bp = data.setdefault('birthPlace', {})
+    if not isinstance(bp, dict):
+        bp = {}
+        data['birthPlace'] = bp
+    changed = False
+    for key in HYBRID_BIRTHPLACE_KEYS:
+        val = str((accepted or {}).get('birthPlace.' + key) or '').strip()
+        if not val:
+            continue
+        if key in ADDRESS_TEXT_FIELDS:
+            val = re.sub(r'\s+', ' ', val.translate(BRACKET_CHARS)).strip()
+        if val and not str(bp.get(key) or '').strip():
+            bp[key] = val
+            changed = True
+    return changed
+
+
+def _build_hybrid_review_summary(rules_snap, ai_snap, final_snap, accepted, rejected):
+    keys = (*HYBRID_SEVEN_FIELDS, 'birthPlace')
+    items = []
+    for k in keys:
+        r_val = str(rules_snap.get(k) or '').strip()
+        a_val = str(ai_snap.get(k) or '').strip()
+        f_val = str(final_snap.get(k) or '').strip()
+        if r_val and a_val and r_val.casefold() != a_val.casefold():
+            status = 'conflict_or_updated'
+        elif f_val:
+            status = 'ok'
+        else:
+            status = 'empty'
+        items.append({
+            'field': k,
+            'rules': r_val,
+            'ai': a_val,
+            'merged': f_val,
+            'status': status,
+        })
+    return {
+        'mode': 'rules-base-plus-ai-seven-plus-birthplace',
+        'fields': list(keys),
+        'rulesCandidates': rules_snap,
+        'aiCandidates': ai_snap,
+        'merged': final_snap,
+        'aiAccepted': sorted((accepted or {}).keys()),
+        'aiRejected': sorted(rejected or []),
+        'items': items,
+    }
+
 def apply_fixed_output_rules(data):
     """Final hard rules: address bracket cleanup + 2013+ child order override."""
     if not isinstance(data,dict):
@@ -1077,11 +1318,18 @@ class Handler(BaseHTTPRequestHandler):
             return True
         from urllib.parse import urlsplit as split
         try:
-            host=split(origin).netloc.lower()
-            return host == self.headers.get('Host', '').lower() and split(origin).scheme in ('https','http')
-        except ValueError:
+            parsed = split(origin)
+            origin_host = (parsed.hostname or '').lower().rstrip('.')
+            request_host = self.headers.get('Host', '').split(':', 1)[0].lower().rstrip('.')
+            if parsed.scheme not in ('https', 'http'):
+                return False
+            # Tailscale forwards to localhost but preserves the browser Origin.
+            trusted_public_hosts = {'desktop-18jqpvf.tail3c7dea.ts.net'}
+            if origin_host in trusted_public_hosts and parsed.scheme == 'https':
+                return True
+            return origin_host == request_host
+        except (ValueError, TypeError):
             return False
-
     def respond(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode('utf-8')
         try:
@@ -1195,6 +1443,13 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, {'offices':_load_custom_offices()})
         elif path == '/api/geo/districts':
             self.respond(200, {'districts':[{'id':d['id'],'name':d['nameBn'].strip(),'division':div['nameBn'].strip(),'divisionId':div['id']} for div,d in DISTRICTS]})
+        elif path == '/api/geo/catalog':
+            catalog=[]
+            for div,district in DISTRICTS:
+                selected=address_tree(district['id'])
+                if selected:
+                    catalog.append({'id':district['id'],'name':district['nameBn'].strip(),'division':div['nameBn'].strip(),'divisionId':div['id'],'districtId':district['id'],'upazilas':selected.get('upazilas',[])})
+            self.respond(200, {'districts':catalog,'count':len(catalog)})
         elif path == '/api/geo/tree':
             district_id=parse_qs(urlsplit(self.path).query).get('district',[''])[0]
             selected=address_tree(district_id)
@@ -1282,7 +1537,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not rec.get('reviewed') or not rec.get('consent'):return self.respond(403,{'error':'Review and consent required'})
                 files=rec.get('files') or {}
                 if 'parent' not in files or 'medical' not in files:return self.respond(400,{'error':'আগে ২টি ডকুমেন্ট (Parent ও Medical/Certificate) Queue-তে দিন'})
-                if not _ensure_direct_apply_node_worker():return self.respond(503,{'error':'Direct Apply Playwright engine could not start'})
+                wallet_status,wallet_data=_direct_apply_wallet_hold(self,rec)
+                if wallet_status>=300 or not wallet_data.get('ok'):return self.respond(wallet_status,wallet_data)
+                if not _ensure_direct_apply_node_worker():
+                    release_status,release_data=_direct_apply_wallet_settle(rec,False,sid)
+                    return self.respond(503,{'error':'Direct Apply Playwright engine could not start','walletReleased':release_status==200 and bool(release_data.get('ok')),'walletReleasePending':release_status>=300})
                 docs_payload=[]
                 for kind in ('parent','medical'):
                     meta=files[kind];raw=Path(meta['path']).read_bytes()
@@ -1293,13 +1552,17 @@ class Handler(BaseHTTPRequestHandler):
                     with DIRECT_APPLY_LOCK:
                         _direct_apply_stage(rec,str(result.get('stage') or 'start-failed'),'error')
                         rec['lastError']=str(result.get('error') or 'Direct Apply start failed')
-                    return self.respond(status,result)
+                    release_status,release_data=_direct_apply_wallet_settle(rec,False,sid)
+                    return self.respond(status,{**result,'walletReleased':release_status==200 and bool(release_data.get('ok')),'walletReleasePending':release_status>=300})
                 with DIRECT_APPLY_LOCK:
                     rec['browserStarted']=True;rec['browser']=result;rec['documentsUploaded']=bool(result.get('documentsUploaded'))
                     rec['previewReady']=bool(result.get('previewReady'))
                     _direct_apply_stage(rec,str(result.get('stage') or 'preview-ready'),str(result.get('state') or 'awaiting-phone'))
                 return self.respond(200,result)
-            except (ValueError,TypeError,KeyError,OSError) as error:return self.respond(400,{'error':str(error)[:240]})
+            except (ValueError,TypeError,KeyError,OSError) as error:
+                failed_rec=locals().get('rec')
+                release_status,release_data=(200,{'ok':True}) if not failed_rec or not failed_rec.get('walletHoldId') else _direct_apply_wallet_settle(failed_rec,False,locals().get('sid',''))
+                return self.respond(400,{'error':str(error)[:240],'walletReleased':release_status==200 and bool(release_data.get('ok')),'walletReleasePending':release_status>=300})
         if path == '/api/direct-apply/otp/send':
             if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
             try:
@@ -1326,8 +1589,17 @@ class Handler(BaseHTTPRequestHandler):
                 if status>=300:
                     with DIRECT_APPLY_LOCK:rec['submitIntent']=False;_direct_apply_stage(rec,'otp-submit-rejected','awaiting-otp')
                     return self.respond(status,result)
+                if result.get('ok') is not True or result.get('state')!='completed':
+                    release_status,release_data=_direct_apply_wallet_settle(rec,False,sid)
+                    with DIRECT_APPLY_LOCK:rec['submitIntent']=False;_direct_apply_stage(rec,'final-submit-not-confirmed','error')
+                    return self.respond(502,{**result,'error':result.get('error') or 'Backend did not confirm successful submission','walletReleased':release_status==200 and bool(release_data.get('ok')),'walletReleasePending':release_status>=300})
                 with DIRECT_APPLY_LOCK:rec['applicationResult']=result;_direct_apply_stage(rec,'final-submit-completed','completed')
-                return self.respond(200,result)
+                wallet_status,wallet_data=_direct_apply_wallet_settle(rec,True,sid)
+                if wallet_status>=300 or not wallet_data.get('ok') or wallet_data.get('status')!='settled':
+                    with DIRECT_APPLY_LOCK:rec['walletSettlementPending']=True
+                    return self.respond(200,{**result,'walletSettlementPending':True,'walletMessage':'আবেদন সফল হয়েছে; Wallet settlement নিশ্চিতকরণ অপেক্ষমাণ। পুনরায় Submit করবেন না।'})
+                with DIRECT_APPLY_LOCK:rec['walletSettlementPending']=False
+                return self.respond(200,{**result,'walletStatus':'settled'})
             except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
         if path == '/api/direct-apply/browser/close':
             if not self._is_local_client():return self.respond(403,{'error':'Local access only'})
@@ -1336,8 +1608,13 @@ class Handler(BaseHTTPRequestHandler):
                 status,result=_direct_apply_node_request('/session/close','POST',{'sessionId':sid},timeout=15)
                 if status>=300:return self.respond(status,result)
                 with DIRECT_APPLY_LOCK:rec=DIRECT_APPLY_SESSIONS.get(sid)
-                if rec:rec['browserClosed']=True;_direct_apply_stage(rec,'playwright-closed','closed')
-                return self.respond(200,result)
+                release_status,release_data=(200,{'ok':True}) if not rec or not rec.get('walletHoldId') or rec.get('walletSettled') or rec.get('walletReleased') else _direct_apply_wallet_settle(rec,False,sid)
+                if rec:
+                    rec['browserClosed']=True
+                    if release_status==200 and release_data.get('status')=='released':rec['walletReleased']=True
+                    if release_status>=300:rec['walletReleasePending']=True
+                    _direct_apply_stage(rec,'playwright-closed','closed')
+                return self.respond(200,{**result,'walletReleased':release_status==200 and bool(release_data.get('ok')),'walletReleasePending':release_status>=300})
             except (ValueError,TypeError,KeyError) as error:return self.respond(400,{'error':str(error)})
         if path == '/api/local-ai-config':
             if not self._is_local_client():return self.respond(403,{'error':'শুধু এই PC থেকে অনুমোদিত'})
@@ -1354,7 +1631,7 @@ class Handler(BaseHTTPRequestHandler):
                     tmp.replace(AI_ENABLED_FILE)
                     return self.respond(200,{'ok':True,'enabledProviders':enabled_ai_providers()})
                 provider=body.get('provider')
-                if provider not in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode','auto','rules'):raise ValueError('Invalid provider')
+                if provider not in ('gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode','hybrid','auto','rules'):raise ValueError('Invalid provider')
                 (ROOT/'ai-provider.local').write_text(provider)
                 return self.respond(200,{'ok':True,'provider':provider})
             except (ValueError,TypeError,OSError) as error:return self.respond(400,{'error':str(error)})
@@ -1437,6 +1714,11 @@ class Handler(BaseHTTPRequestHandler):
                     status=local_ai_status()
                     if provider=='rules':
                         internal_provider='rules'
+                    elif provider=='hybrid':
+                        enabled_ai=[x for x in status.get('enabledProviders',AI_PROVIDERS) if x!='hybrid' and status['providers'].get(x,{}).get('configured')]
+                        if not enabled_ai:
+                            return self.respond(400,{'error':'Hybrid-এর জন্য কোনো সক্রিয় AI Provider Key সেভ করা নেই'})
+                        internal_provider='hybrid'
                     else:
                         if provider not in status.get('enabledProviders',AI_PROVIDERS):return self.respond(403,{'error':provider+' বর্তমানে System UI থেকে বন্ধ রাখা হয়েছে'})
                         if not status['providers'].get(provider,{}).get('configured'):
@@ -1620,6 +1902,7 @@ class Handler(BaseHTTPRequestHandler):
         self._parse_started=time.monotonic();self._parse_trace=uuid.uuid4().hex[:12]
         try:
             length = int(self.headers.get('Content-Length','0'))
+            print('[PARSER DIAG REQUEST_SIZE] ' + json.dumps({'path':'/api/parse','contentLength':length,'maxBytes':MAX_BYTES,'client':self.client_address[0] if self.client_address else None}, ensure_ascii=False), flush=True)
             if length < 1 or length > MAX_BYTES: return self.respond(413, {'error':'ইনপুটের আকার সীমার বাইরে'})
             body = json.loads(self.rfile.read(length))
             raw, model, provider = body.get('raw'), body.get('model', ''),body.get('provider', '')
@@ -1638,7 +1921,7 @@ class Handler(BaseHTTPRequestHandler):
                 key_path = ROOT / (provider+'-key.local')
                 local_key = key_path.read_text(encoding='utf-8').strip() if key_path.is_file() else ''
                 if local_key: body['apiKey'] = local_key
-            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','rules','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode'):
+            if not isinstance(raw,str) or not raw.strip() or not isinstance(model,str) or provider not in ('','rules','groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode','hybrid'):
                 return self.respond(400, {'error':'লেখা দিন'})
             # Keep the user's pasted text untouched for the UI/review.
             # Only a private parser copy may remove invisible WhatsApp direction
@@ -1657,6 +1940,73 @@ class Handler(BaseHTTPRequestHandler):
                 result['localRules']={'assist':assist_meta}
                 result['providerStatus']='Local Rules: Regex extraction + local assist + validation'
                 _record_ai_usage('rules',original_raw,'success','Local rules extracted')
+                return self.respond(200,result)
+            if provider=='hybrid':
+                extracted,missing=rules_extract(raw)
+                extracted,assist_meta=local_rules_assist(raw,extracted)
+                data,warnings=validate(raw,extracted,use_rule_fallback=True)
+                fill_parent_documents(raw,data)
+                rules_snap=_snapshot_hybrid_fields(data)
+                st=local_ai_status()
+                enabled_list=[x for x in st.get('enabledProviders',AI_PROVIDERS) if x!='hybrid']
+                active_ai=[x for x in enabled_list if _resolve_key_for_provider(x,body)]
+                requested_hybrid=(*HYBRID_SEVEN_FIELDS,*(f'birthPlace.{k}' for k in HYBRID_BIRTHPLACE_KEYS))
+                accepted,rejected={},[]
+                chosen_ai=''
+                ai_error=''
+                for cand_provider in active_ai:
+                    cand_key=_resolve_key_for_provider(cand_provider,body)
+                    try:
+                        if cand_provider=='opencode':
+                            accepted,rejected=opencode_extract(raw,model,list(requested_hybrid))
+                        elif cand_provider=='playwright-gemini':
+                            prompt_payload=gemini_payload(raw,requested_fields=list(requested_hybrid))
+                            prompt_text=prompt_payload['contents'][0]['parts'][0]['text']
+                            worker_request=Request('http://127.0.0.1:62631/extract',data=json.dumps({'prompt':prompt_text},ensure_ascii=False).encode('utf-8'),headers={'Content-Type':'application/json'},method='POST')
+                            with urlopen(worker_request,timeout=180) as worker_response: worker_result=json.loads(worker_response.read().decode('utf-8'))
+                            if worker_result.get('needsLogin'): raise ValueError('DeepSeek Browser login required')
+                            if worker_result.get('ok') is not True: raise ValueError(worker_result.get('error') or 'DeepSeek Browser response invalid')
+                            fields=_normalize_ai_json_fields(worker_result.get('json',{}), requested_hybrid)
+                            accepted,rejected={},[]
+                            for p_name in requested_hybrid:
+                                item=fields.get(p_name)
+                                if not isinstance(item,dict): continue
+                                val=gemini_clean_field_value(p_name,item.get('value',''))
+                                if val: accepted[p_name]=val
+                        elif cand_provider=='gemini':
+                            accepted,rejected=gemini_extract(raw,cand_key,trace_id=self._parse_trace,requested_fields=requested_hybrid)
+                        elif cand_provider=='groq':
+                            accepted,rejected=groq_extract(raw,sorted(requested_hybrid),cand_key)
+                        elif cand_provider=='openrouter':
+                            accepted,rejected=openrouter_extract(raw,cand_key,requested_fields=requested_hybrid)
+                        elif cand_provider in ('mistral','cloudflare','sambanova','freellmapi'):
+                            account_id=(ROOT/'cloudflare-account.local').read_text(encoding='utf-8').strip() if cand_provider=='cloudflare' and (ROOT/'cloudflare-account.local').is_file() else ''
+                            accepted,rejected=compatible_extract(raw,cand_key,cand_provider,account_id=account_id)
+                        elif cand_provider=='deepseek-ext':
+                            accepted,rejected=deepseek_ext_extract(raw,cand_key)
+                        chosen_ai=cand_provider
+                        break
+                    except Exception as err:
+                        ai_error=str(err)[:220]
+                        continue
+                ai_proposal_data=blank()
+                _apply_accepted_seven_fields(ai_proposal_data,accepted)
+                _apply_accepted_birthplace(ai_proposal_data,accepted,address_mode)
+                ai_snap=_snapshot_hybrid_fields(ai_proposal_data)
+                _apply_accepted_seven_fields(data,accepted)
+                _apply_accepted_birthplace(data,accepted,address_mode)
+                result=parse_result(raw,data,warnings,'hybrid',missing,accepted if chosen_ai else None)
+                final_snap=_snapshot_hybrid_fields(data)
+                result['localRules']={'assist':assist_meta}
+                result['hybridReview']=_build_hybrid_review_summary(rules_snap,ai_snap,final_snap,accepted,rejected)
+                if chosen_ai:
+                    result['providerStatus']=f'Hybrid (Local Rules + {chosen_ai}): 7 fields + birthPlace reviewed & merged ({len(accepted)} AI fields)'
+                    _record_ai_usage('hybrid',original_raw,'success',f'ai={chosen_ai}; accepted={len(accepted)}')
+                else:
+                    msg='Hybrid: কোনো সক্রিয় AI সাড়া দেয়নি; Local Rules ফলাফল রাখা হয়েছে'+(f' ({ai_error})' if ai_error else '')
+                    warnings.append(msg)
+                    result['providerStatus']=msg
+                    _record_ai_usage('hybrid',original_raw,'failed',ai_error or 'no active AI provider')
                 return self.respond(200,result)
             if provider in ('groq','gemini','openrouter','mistral','cloudflare','sambanova','freellmapi','playwright-gemini','deepseek-ext','opencode'):
                 label = 'OpenCode Browser Bridge' if provider=='opencode' else provider.title()
@@ -1697,7 +2047,7 @@ class Handler(BaseHTTPRequestHandler):
                         elif provider=='groq':
                             accepted,rejected=groq_extract(raw,paths,key.strip())
                         elif provider=='openrouter':
-                            accepted,rejected=openrouter_extract(raw,paths,key.strip())
+                            accepted,rejected=openrouter_extract(raw,key.strip())
                         elif provider in ('mistral','cloudflare','sambanova','freellmapi'):
                             account_id=(ROOT/'cloudflare-account.local').read_text(encoding='utf-8').strip() if provider=='cloudflare' and (ROOT/'cloudflare-account.local').is_file() else ''
                             accepted,rejected=compatible_extract(raw,key.strip(),provider,account_id=account_id)
@@ -1786,7 +2136,10 @@ if __name__ == '__main__':
             pass
     # Local Windows Dashboard uses a stable port so Tailscale Funnel does not
     # break after restart. Set PORT explicitly only when intentionally overriding.
-    start_deepseek_bridge_server()
+    if os.environ.get('V153_ENABLE_DEEPSEEK_EXTENSION_BRIDGE', '0') == '1':
+        start_deepseek_bridge_server()
+    else:
+        print('[DEEPSEEK EXTENSION BRIDGE] Disabled by configuration', flush=True)
     # Keep the DeepSeek CDP worker alive, but reuse an already healthy worker.
     try:
         _DS_WORKER=ROOT/'deepseek-cdp-worker.cjs'
@@ -1806,7 +2159,11 @@ if __name__ == '__main__':
                 return
             print('[DEEPSEEK CDP SUPERVISOR] Health check failed; launching worker...',flush=True)
             _DS_NODE=subprocess.Popen(['node',str(_DS_WORKER)],cwd=str(ROOT),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        _ds_start_worker()
+        _ds_cdp_enabled = os.environ.get('V153_ENABLE_DEEPSEEK_CDP', '0') == '1'
+        if _ds_cdp_enabled:
+            _ds_start_worker()
+        else:
+            print('[DEEPSEEK CDP SUPERVISOR] Disabled by configuration',flush=True)
         def _monitor_deepseek_worker():
             global _DS_NODE
             while True:
@@ -1822,8 +2179,9 @@ if __name__ == '__main__':
                     _ds_start_worker()
                 except Exception as _ds_err:
                     print('[DEEPSEEK CDP SUPERVISOR] Recovery failed: '+str(_ds_err),flush=True)
-        threading.Thread(target=_monitor_deepseek_worker,daemon=True,name='DeepSeek-CDP-Supervisor').start()
-        print('[DEEPSEEK CDP SUPERVISOR] Health-based recovery enabled',flush=True)
+        if _ds_cdp_enabled:
+            threading.Thread(target=_monitor_deepseek_worker,daemon=True,name='DeepSeek-CDP-Supervisor').start()
+            print('[DEEPSEEK CDP SUPERVISOR] Health-based recovery enabled',flush=True)
     except Exception as _ds_start_err:
         print('[DEEPSEEK CDP SUPERVISOR] Worker startup failed: '+str(_ds_start_err),flush=True)
     try:

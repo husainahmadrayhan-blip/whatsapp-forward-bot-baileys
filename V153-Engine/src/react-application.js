@@ -1,4 +1,4 @@
-const presets = require('./react-office-presets.json');
+﻿const presets = require('./react-office-presets.json');
 const CUSTOM_OFFICES_FILE = pathSafeCustomOfficeFile();
 function pathSafeCustomOfficeFile(){ return require('path').join(__dirname,'react-custom-offices.json'); }
 function customOffices(){
@@ -14,6 +14,10 @@ function officeNameOverrides(){
 function allOffices(){
   const names=officeNameOverrides();
   return [...presets,...customOffices()].map(item=>({...item,name:String(names[item.id]||item.name)}));
+}
+function listOffices(){
+  const seen=new Set();
+  return allOffices().filter(item=>{const key=String(item.id||item.name||'').trim();if(!key||seen.has(key))return false;seen.add(key);return true;}).map(item=>({id:String(item.id||''),name:String(item.name||'').trim()}));
 }
 const http = require('http');
 const net = require('net');
@@ -527,7 +531,7 @@ async function requestParser(raw, options={}) {
   if(!Array.isArray(config.enabledProviders))throw Error('React Parser-এর enabled Provider তালিকা পাওয়া যায়নি');
 
   const enabled=[...new Set(config.enabledProviders.filter(name=>
-    ['playwright-gemini','gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi'].includes(name)
+    ['playwright-gemini','gemini','groq','openrouter','mistral','cloudflare','sambanova','freellmapi','hybrid'].includes(name)
   ))];
   const configured=enabled.filter(name=>name==='playwright-gemini'||config.providers?.[name]?.configured===true);
   const selected=String(config.provider||'auto');
@@ -578,6 +582,12 @@ async function reviewApi(path, method, body) {
   return result;
 }
 async function createReview(session){ const data=structuredClone(session.data||{}); const result=session.parserResult&&typeof session.parserResult==='object'?session.parserResult:{data,addressCandidates:[]}; return reviewApi('/api/reviews','POST',{raw:String(session.raw||''),result,data,office:String(session.reviewCommand?.office?.name||session.officeName||'BDRIS আবেদন').slice(0,200)}); }
+
+const mReviewCallbacks = new Map();
+function registerMReviewCallback(token, cb){ if(token && typeof cb==='function') mReviewCallbacks.set(String(token), cb); }
+function getMReviewCallback(token){ return mReviewCallbacks.get(String(token||'')) || null; }
+async function createMReview(mSession){ const bn=String.fromCharCode(2454,2455,2456,2457,2458,2459,2460,2461,2462,2463); const brn=String((mSession&&mSession.brn)||'').trim().replace(/[\u09E6-\u09EF]/g,c=>String(bn.indexOf(c))); const payload={workflow:'m-brn-pdf',sessionId:String((mSession&&mSession.id)||''),brn,addressBn:String((mSession&&mSession.addressBn)||''),addressEn:String((mSession&&mSession.addressEn)||''),format:String((mSession&&mSession.format)||'make'),chatJid:String((mSession&&mSession.chatJid)||''),updatedAt:Date.now()}; const created=await createReview({raw:'/m '+brn,data:payload,officeName:payload.format==='office'?'/m Office Format':'/m Make Server Format'}); const token=(created&&(created.token||(created.review&&created.review.token)||created.id))||''; return Object.assign({},created,{token,mPayload:payload}); }
+async function submitMReviewEdit(token, patch, regenerateFn){ const p=patch||{}; const bn=String.fromCharCode(2454,2455,2456,2457,2458,2459,2460,2461,2462,2463); const cur=await getReview(token).catch(()=>({})); const prev=(cur&&cur.review&&cur.review.data)||(cur&&cur.data)||{}; const next={sessionId:String(p.sessionId!=null?p.sessionId:(prev.sessionId||'')),brn:String(p.brn!=null?p.brn:(prev.brn||'')).trim().replace(/[\u09E6-\u09EF]/g,c=>String(bn.indexOf(c))),addressBn:String(p.addressBn!=null?p.addressBn:(prev.addressBn||'')).trim(),addressEn:String(p.addressEn!=null?p.addressEn:(prev.addressEn||'')).trim(),format:(String(p.format!=null?p.format:(prev.format||'make')).toLowerCase()==='office'?'office':'make'),chatJid:String(p.chatJid!=null?p.chatJid:(prev.chatJid||''))}; if(!/^[0-9]{17}$/.test(next.brn))throw new Error('BRN must be exactly 17 digits'); const cb=(typeof regenerateFn==='function')?regenerateFn:getMReviewCallback(token); const pdfResult=cb?await cb(next,token):null; return {ok:true,token,data:next,pdfResult}; }
 async function getReview(token){ return reviewApi('/api/reviews/'+encodeURIComponent(token),'GET'); }
 async function autoApproveReview(token){ return reviewApi('/api/reviews/'+encodeURIComponent(token)+'/approve-auto','POST',{consent:'reaction'}); }
 function siteUrl(){ const configured=configuredOrigin(); return discoveredOrigin || (configured && !isFixedLocalParserOrigin(configured) ? configured : 'http://127.0.0.1:62829'); }
@@ -701,4 +711,4 @@ function countryFallbackCandidate(input){
     sources:{country:{source:'geo',detail:'BDRIS_COUNTRIES match'}},
     warnings:['বিদেশি জন্মস্থান হিসেবে দেশটি প্রস্তাব করা হয়েছে; Reaction দেওয়ার পর Review-তে বাকি ঠিকানা যাচাই/পূরণ করুন।'],input:String(input||'')};
 }
-module.exports={districtFallbackCandidate,countryFallbackCandidate,createReview,getReview,autoApproveReview,parseCommand,findOffice,applyNameModifier,withOffice,officeTypeForCommand,restoreOfficeAddressSelection,requestParser,siteUrl,reviewSiteUrl,localReviewUrl,presets,startEmbeddedParser};
+module.exports={createMReview,submitMReviewEdit,registerMReviewCallback,getMReviewCallback,districtFallbackCandidate,countryFallbackCandidate,createReview,getReview,autoApproveReview,parseCommand,findOffice,listOffices,applyNameModifier,withOffice,officeTypeForCommand,restoreOfficeAddressSelection,requestParser,siteUrl,reviewSiteUrl,localReviewUrl,presets,startEmbeddedParser};

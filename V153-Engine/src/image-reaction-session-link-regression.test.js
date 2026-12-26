@@ -16,6 +16,14 @@ must(source.includes('handleOfficeFormatDocumentReaction(jid,targetIds,entry.rea
 must(source.includes('handleOfficeFormatDocumentReaction(jid,[reacted.key?.id],reacted.text,reacted.key?.remoteJid||jid)'), 'messages.upsert does not pass original target chat');
 must(source.includes('[entry?.key?.id,entry?.message?.reactionMessage?.key?.id].filter(Boolean)'), 'only actual target message IDs may be used');
 must(source.includes('entry.reaction.key identifies the actor\'s reaction event message, NOT its target.'), 'reaction event ID must never be treated as target document ID');
+must(source.includes('function handleOfficeDocumentImageRegistryUpsert({messages}={})'), 'dedicated image registry listener missing');
+must(source.includes("currentSocket.ev.on('messages.upsert', handleOfficeDocumentImageRegistryUpsert)"), 'dedicated image registry listener is not attached to the Baileys socket');
+must(source.includes('does NOT call markIncomingOnce()'), 'image registry must run independently of shared message deduplication');
+must(source.includes("session.documentIntakeOpen===true"), 'image registration must be limited to active document intake');
+must(source.includes("if(entry.reaction?.key?.fromMe!==true)continue;"), 'reactions from other accounts must be rejected');
+must(source.includes("if(entry.reaction?.key?.fromMe!==true)continue;"), 'reactions from other accounts must be rejected');
+must(source.includes("if(String(reactionText||'').trim()!=='👍')return false;"), 'only thumbs-up may select a document');
 console.log('PASS: targetMessageId -> original image -> original chat -> authorized application session -> document queue');
+console.log('PASS: images from either sender are eligible; only connected-account 👍 reactions are accepted');
 console.log('PASS: duplicate reaction delivery is locked and consumed once');
 console.log('PASS: target chat and message are both part of image registry identity');
