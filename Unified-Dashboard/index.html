@@ -1,0 +1,65 @@
+﻿<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11131b"><title>Glassy Dashboard V2 â€” Billing & Access</title>
+<style>
+:root{color-scheme:dark;--text:#f6f3f1;--muted:#b8b2b1;--line:#ffffff25}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;background:radial-gradient(ellipse at 15% 8%,#7d5d4a55,transparent 38%),radial-gradient(ellipse at 85% 30%,#3b776a55,transparent 38%),linear-gradient(135deg,#101116,#211b1c 48%,#12181b);background-attachment:fixed}
+.shell{max-width:1440px;margin:auto;padding:28px 30px 48px;position:relative}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 4px 24px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#c3f1df,#70bda8);color:#15251f;font-size:22px;font-weight:900}.brand h1{font-size:19px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.topright{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#ffffff0c;font-size:12px}
+.billing{margin:0 0 24px;padding:20px 24px;border:1px solid #ffffff30;border-radius:22px;background:linear-gradient(120deg,#ffffff1c,#ffffff08);backdrop-filter:blur(20px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:center}
+.stat{padding:12px 14px;border:1px solid #ffffff20;border-radius:14px;background:#00000024}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:20px;color:#c3f1df}
+.adminbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.adminbox input{padding:9px 12px;border-radius:10px;border:1px solid #ffffff30;background:#00000040;color:#fff;font-size:13px;min-width:160px}.btn{padding:9px 14px;border-radius:10px;border:1px solid #9be3c888;background:#8ce1c428;color:#e8fff6;font-weight:700;cursor:pointer;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{min-height:175px;text-decoration:none;color:inherit;border:1px solid #ffffff2c;border-radius:21px;padding:20px;background:linear-gradient(145deg,#ffffff21,#ffffff09);display:flex;flex-direction:column;position:relative}.card.locked{opacity:.58;border-style:dashed}.icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:20px;background:#ffffff1b;margin-bottom:14px}.card h4{font-size:16px;margin:0 0 6px}.card p{font-size:12px;color:#c9c2c0;margin:0 0 14px}.open{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#bdebd8;font-weight:700}.wide{grid-column:span 2}
+.footer{margin-top:28px;padding:17px 4px;border-top:1px solid #ffffff1b;color:#aaa3a2;font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="mark">à§³</div><div><h1>Unified Workspace</h1><p>Make Server (à§³4 Print) â€¢ V59 Submit (à§³5) â€¢ Admin Locked Bot Control</p></div></div><div class="topright"><span class="pill" id="rolePill">Role: User</span><span class="pill" id="clock">LOCAL</span></div></header>
+<section class="billing">
+  <div class="stat"><small>à¦†à¦ªà¦¨à¦¾à¦° à¦¬à§à¦¯à¦¾à¦²à§‡à¦¨à§à¦¸ (User Wallet)</small><strong id="balVal">à§³0.00</strong></div>
+  <div class="stat"><small>à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ à¦•à¦¾à¦‰à¦¨à§à¦Ÿ (à§³4 / à¦¸à¦«à¦² à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ)</small><strong id="printVal">0</strong></div>
+  <div class="stat"><small>à¦¸à¦¾à¦¬à¦®à¦¿à¦Ÿ à¦•à¦¾à¦‰à¦¨à§à¦Ÿ (à§³5 / à¦¸à¦«à¦² à¦†à¦¬à§‡à¦¦à¦¨)</small><strong id="submitVal">0</strong></div>
+  <div class="adminbox">
+    <input id="topupUser" type="text" placeholder="userId (default)" value="default" style="min-width:110px">
+    <input id="topupAmt" type="number" placeholder="à¦Ÿà¦¾à¦•à¦¾" min="1" style="min-width:85px">
+    <button class="btn" id="topupBtn" type="button">Topup</button>
+  </div>
+</section>
+<section class="grid">
+  <a class="card wide" href="/make/"><div class="icon">ðŸ§¾</div><h4>Make Server</h4><p>à¦ªà§à¦°à¦¤à¦¿ à¦¸à¦«à¦² à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ / PDF à¦¤à§ˆà¦°à¦¿à¦¤à§‡ à§ª à¦Ÿà¦¾à¦•à¦¾ à¦•à¦¾à¦Ÿà¦¬à§‡à¥¤</p><div class="open"><span>OPEN MAKE SERVER</span><span>â†’</span></div></a>
+  <a class="card" href="/parser/"><div class="icon">âš¡</div><h4>V59 React Parser & Hybrid AI</h4><p>à¦ªà§à¦°à¦¤à¦¿ à¦¸à¦«à¦² à¦†à¦¬à§‡à¦¦à¦¨ à¦¸à¦¾à¦¬à¦®à¦¿à¦Ÿà§‡ à§« à¦Ÿà¦¾à¦•à¦¾ à¦•à¦¾à¦Ÿà¦¬à§‡à¥¤</p><div class="open"><span>OPEN V59 PARSER</span><span>â†’</span></div></a>
+  <a class="card" href="https://digitaldokaan.win/dashboard.php" target="_blank" rel="noopener noreferrer"><div class="icon">ðŸªª</div><h4>DigitalDokaan Server</h4><p>Registration data search & purchase service.</p><div class="open"><span>OPEN DIGITALDOKAAN</span><span>â†’</span></div></a>
+  <a class="card locked" id="v153Card" href="/v153/otp"><div class="icon">ðŸ”’</div><h4>V153 Engine (Admin Only)</h4><p>Bot Control â€” à¦¸à¦¾à¦§à¦¾à¦°à¦£ User à¦…à§à¦¯à¦¾à¦•à§à¦¸à§‡à¦¸ à¦•à¦°à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡ à¦¨à¦¾à¥¤</p><div class="open"><span>ADMIN LOCKED</span><span>â›”</span></div></a>
+  <a class="card locked" id="botAdminCard" href="/bot-admin/"><div class="icon">ðŸ”’</div><h4>Bot Admin (Admin Only)</h4><p>Bot Control â€” à¦¸à¦¾à¦§à¦¾à¦°à¦£ User à¦…à§à¦¯à¦¾à¦•à§à¦¸à§‡à¦¸ à¦•à¦°à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡ à¦¨à¦¾à¥¤</p><div class="open"><span>ADMIN LOCKED</span><span>â›”</span></div></a>
+  <a class="card" href="/review/"><div class="icon">ðŸ‘ï¸</div><h4>Review Service</h4><p>Review service interface.</p><div class="open"><span>OPEN REVIEW</span><span>â†’</span></div></a>
+</section>
+<footer class="footer"><span>Unified Glass Dashboard V2</span><span>https://desktop-18jqpvf.tail3c7dea.ts.net/</span></footer>
+</main>
+<script>
+const c=document.getElementById('clock');function tick(){c.textContent=new Date().toLocaleString()}tick();setInterval(tick,1000);
+async function refreshBilling(){
+  const uid=encodeURIComponent(document.getElementById('topupUser').value||'default');
+  const r=await fetch('/api/billing/status?userId='+uid,{cache:'no-store'}).then(x=>x.json()).catch(()=>null);
+  if(!r||!r.ok)return;
+  const w=r.wallet||{};
+  document.getElementById('balVal').textContent='à§³'+Number(w.balance||0).toFixed(2);
+  document.getElementById('printVal').textContent=String(w.printCount||0);
+  document.getElementById('submitVal').textContent=String(w.submitCount||0);
+  const pill=document.getElementById('rolePill');
+  pill.textContent=r.isAdmin?'Role: ADMIN (Bot Control Unlocked)':'Role: User (Bot Control Locked)';
+  for(const id of ['v153Card','botAdminCard']){
+    const el=document.getElementById(id);
+    if(!el)continue;
+    el.classList.toggle('locked',!r.isAdmin);
+    el.querySelector('.open span:first-child').textContent=r.isAdmin?'OPEN WORKSPACE':'ADMIN LOCKED';
+    el.querySelector('.open span:last-child').textContent=r.isAdmin?'â†’':'â›”';
+  }
+}
+document.getElementById('topupBtn').onclick=async()=>{
+  const userId=document.getElementById('topupUser').value||'default';
+  const amount=Number(document.getElementById('topupAmt').value||0);
+  const r=await fetch('/api/billing/topup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,amount,note:'Dashboard topup'})});
+  const j=await r.json().catch(()=>({}));
+  alert(j.ok?'Topup OK. Balance: à§³'+j.wallet.balance:'Topup failed: '+(j.error||'admin required'));
+  refreshBilling();
+};
+refreshBilling();
+</script></body></html>
