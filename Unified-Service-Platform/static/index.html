@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Unified Service Platform</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/platform/style.css"></head>
+<body><div class="shell"><header class="topbar"><div class="brand"><span class="brand-mark">U</span><div><b>Unified Platform</b><small>এক অ্যাকাউন্ট · এক Wallet · সব সার্ভিস</small></div></div><button id="logout" class="ghost hidden">Logout</button></header>
+<nav id="platform-nav" class="platform-nav hidden" aria-label="প্রধান নেভিগেশন">
+<button type="button" data-platform-view="home" class="active">ড্যাশবোর্ড</button>
+<button type="button" data-platform-view="make">Make Server</button>
+<button type="button" data-platform-view="react-parser">React Parser V59</button>
+<button type="button" data-platform-view="wallet">Wallet Top-up</button>
+</nav>
+<main><section id="auth-view" class="auth-layout"><div class="intro"><span class="eyebrow">ONE ACCOUNT, ONE WALLET</span><h1>সব সার্ভিস,<br><em>এক জায়গায়।</em></h1><p>একটি WhatsApp নম্বর দিয়ে অ্যাকাউন্ট খুলুন। ওয়েবসাইট ও WhatsApp বটে একই পরিচয় ও Wallet ব্যবহার হবে।</p><div class="feature-list"><div>✓ Make Server</div><div>✓ React Parser V59</div><div>⏸ Data Store (আপাতত বন্ধ)</div><div>✓ একই Wallet ও Transaction History</div></div></div>
+<div class="auth-card"><div class="tabs"><button class="tab active" data-purpose="login">Login</button><button class="tab" data-purpose="register">নতুন Account</button></div>
+<form id="request-form"><div id="name-wrap" class="field hidden"><label>আপনার নাম</label><input id="name" maxlength="100" placeholder="নাম লিখুন"></div><div class="field"><label>WhatsApp মোবাইল নম্বর</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required></div><button class="primary" type="submit">WhatsApp OTP পাঠান <span>→</span></button></form>
+<form id="verify-form" class="hidden"><div class="otp-note">আপনার WhatsApp নম্বরে ৬ সংখ্যার OTP পাঠানো হবে।</div><div class="field"><label>৬ সংখ্যার OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="••••••" required></div><button class="primary" type="submit">Verify করে প্রবেশ করুন</button><button id="back" type="button" class="text-button">নম্বর পরিবর্তন করুন</button></form><p id="auth-message" class="message" aria-live="polite"></p><p class="muted">নতুন ব্যবহারকারী? <a href="/?mode=register">এখানে ক্লিক করে নতুন Account খুলুন</a>।</p><small class="muted">নম্বর যাচাই ছাড়া অ্যাকাউন্ট তৈরি বা Login হবে না।</small></div></section>
+<section id="dashboard-view" class="hidden"><div id="dashboard-home"><div class="welcome"><div><span class="eyebrow">YOUR WORKSPACE</span><h1>স্বাগতম, <span id="user-name"></span></h1><p id="user-phone" class="muted"></p></div><div class="balance"><small>WALLET BALANCE</small><strong id="balance">৳0.00</strong></div></div>
+<div class="section-heading"><div><h2>আপনার সার্ভিস</h2><p>একই অ্যাকাউন্ট দিয়ে ব্যবহার করুন</p></div></div><div id="services" class="service-grid"></div>
+<div id="wallet-section" class="section-heading"><div><h2>Wallet Top-up</h2><p>নির্বাচিত নম্বরে টাকা পাঠিয়ে Transaction ID জমা দিন। Admin যাচাইয়ের পর Wallet-এ টাকা যোগ হবে।</p></div></div>
+<div class="payment-layout"><div class="panel payment-panel"><h3>পেমেন্ট মাধ্যম নির্বাচন করুন</h3><div id="payment-method-tabs" class="payment-tabs">লোড হচ্ছে…</div><div id="payment-methods" class="payment-detail"></div></div><div class="panel payment-submit"><h3>পেমেন্টের তথ্য জমা দিন</h3><form id="topup-form"><input id="topup-method" type="hidden" required><label for="topup-amount">কত টাকা পাঠিয়েছেন?</label><input id="topup-amount" type="number" min="10" step="0.01" placeholder="পরিমাণ (৳)" required><label for="topup-reference">Transaction ID (TrxID)</label><input id="topup-reference" maxlength="120" placeholder="আপনার TrxID লিখুন" required><button class="primary">পেমেন্ট রিকোয়েস্ট পাঠান</button></form><p id="topup-message" class="message"></p><small class="muted">সঠিক Transaction ID দিন। Admin যাচাই না করা পর্যন্ত টাকা Wallet-এ যোগ হবে না।</small></div></div>
+<div class="section-heading"><div><h2>আমার Top-up History</h2></div></div><div id="my-topups" class="ledger"></div>
+<div class="section-heading"><div><h2>লেনদেনের ইতিহাস</h2><p>Wallet-এর সর্বশেষ কার্যক্রম</p></div></div><div id="ledger" class="ledger"><p class="muted">লোড হচ্ছে…</p></div>
+<section id="admin-panel" class="admin-panel hidden"><div class="section-heading"><div><h2>Admin Control</h2><p>User, Payment, Wallet ও Service রিপোর্ট</p></div></div>
+<div class="admin-grid"><div class="panel"><h3>Registered Users</h3><div id="users-list" class="users-list"></div></div><div class="panel"><h3>Pending Top-up Requests</h3><div id="topups-admin"></div></div></div>
+<div class="panel"><h3>Payment Method Control</h3><div id="payment-admin"></div></div>
+<div class="panel"><h3>Service Pricing</h3><div id="service-admin"></div></div>
+<div class="panel"><h3>Service Usage Report</h3><div id="usage-report"></div></div>
+<div class="panel"><h3>Admin Wallet Credit (manual)</h3><form id="credit-form"><input id="credit-phone" placeholder="User WhatsApp নম্বর" required><input id="credit-amount" type="number" min="1" step="0.01" placeholder="টাকার পরিমাণ (৳)" required><button class="primary">Balance যোগ করুন</button></form></div>
+</section></div>
+<section id="service-view" class="hidden">
+<div class="service-toolbar"><button id="service-back" type="button" class="ghost">← Dashboard</button><strong id="service-title">Service</strong><button id="service-reload" type="button" class="ghost">Reload</button></div>
+<iframe id="service-frame" class="service-frame" title="Unified Platform Service" referrerpolicy="same-origin"></iframe>
+</section></section></main>
+<footer>Unified Service Platform <span>·</span> Secure phone verification</footer></div><script src="/platform/app.js" defer></script></body></html>
