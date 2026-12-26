@@ -349,9 +349,40 @@ function isPublicReviewRequest(req,url) {
   if (req.method==='GET' && /^\/m\/review\/[A-Za-z0-9_-]{1,64}\/?$/.test(path)) return true;
   if (req.method==='GET' && /^\/api\/m-review\/[A-Za-z0-9_-]{1,64}\/?$/.test(path)) return true;
   if (req.method==='POST' && /^\/api\/m-review\/[A-Za-z0-9_-]{1,64}\/(update|submit)$/.test(path)) return true;
-  if (req.method==='GET' && path==='/pdf-address-splitter.js') return true;
+  if (req.method==='GET' && /^\/api\/(make-district-index|make-address-index|pdf-images(?:\/[^/]+)?|pdf-images\/export(?:\.zip)?)$/.test(path)) return true;
+  if (req.method==='POST' && path==='/api/brn-office-lookup') return true;
+  if (req.method==='POST' && (path==='/api/m/build-real-html' || path==='/api/m/generate-pdf' || path==='/api/generate-pdf' || path==='/api/qr')) return true;
+  if (req.method==='GET' && (
+    /^\/fonts\/[A-Za-z0-9._-]+$/.test(path) ||
+    path==='/govt-logo.png' || path==='/m/review/govt-logo.png' ||
+    decodeURIComponent(path)==='/birth Background_page-0001-550K.jpg' ||
+    /^\/original-office-images\/[A-Za-z0-9._-]+$/.test(path) ||
+    /^\/pdf-images\/[A-Za-z0-9._-]+$/.test(path) ||
+    /^\/images\/[A-Za-z0-9._-]+$/.test(path) ||
+    path==='/pdf-address-splitter.js'
+  )) return true;
   return false;
 }
+
+async function isActiveReviewReferer(req) {
+  try {
+    const referer = new URL(String(req.headers.referer || ''));
+    if (referer.host.toLowerCase() !== String(req.headers.host || '').toLowerCase()) return false;
+    const match = referer.pathname.match(/^\/m\/review\/([A-Za-z0-9_-]{1,64})\/?$/);
+    if (!match) return false;
+    const check = await new Promise((resolve) => {
+      const request = http.get({ hostname:'127.0.0.1', port:3000,
+        path:'/api/m-review/'+encodeURIComponent(match[1]), timeout:3000 }, response => {
+        response.resume();
+        response.on('end',()=>resolve(response.statusCode===200));
+      });
+      request.on('timeout',()=>request.destroy());
+      request.on('error',()=>resolve(false));
+    });
+    return check;
+  } catch (_) { return false; }
+}
+
 
 function proxyPublicReview(req,res,url) {
   const target=new URL('http://127.0.0.1:3000');
@@ -366,8 +397,9 @@ function proxyPublicReview(req,res,url) {
   delete headers['x-platform-user-id'];
   delete headers['x-platform-user-role'];
   delete headers['x-platform-gateway-key'];
+  const upstreamPath = url.pathname==='/m/review/govt-logo.png' ? '/govt-logo.png' : url.pathname;
   const upstream=http.request({hostname:target.hostname,port:target.port||80,
-    method:req.method,path:url.pathname+url.search,headers},upstreamRes=>{
+    method:req.method,path:upstreamPath+url.search,headers},upstreamRes=>{
       const responseHeaders={...upstreamRes.headers,'cache-control':'no-store','x-content-type-options':'nosniff'};
       delete responseHeaders['set-cookie'];
       res.writeHead(upstreamRes.statusCode||502,responseHeaders);
@@ -387,6 +419,7 @@ async function handleRequest(req, res) {
   }
   if (isPublicReviewRequest(req,url)) {
     if (!originAllowed(req)) return sendError(res,403,'অননুমোদিত Review Origin।');
+    if ((req.method==='POST' && (url.pathname==='/api/m/build-real-html' || url.pathname==='/api/m/generate-pdf' || url.pathname==='/api/generate-pdf' || url.pathname==='/api/qr')) && !(await isActiveReviewReferer(req))) return sendError(res,403,'সক্রিয় Review link প্রয়োজন।');
     return proxyPublicReview(req,res,url);
   }
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
